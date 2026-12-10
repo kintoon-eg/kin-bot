@@ -10,61 +10,73 @@ const HELP_WORDS = ['اوامر', 'الاوامر', 'مساعده', 'help', 'com
 export const COMMANDS = [
   {
     id: 'help',
+    section: 'main',
     usage: '.اوامر',
     description: 'تعرض القائمة دي',
   },
   {
     id: 'download',
+    section: 'main',
     usage: '.تحميل <رابط>',
     description: 'تنزّل الفيديو من تيك توك أو يوتيوب أو انستجرام',
   },
   {
     id: 'guess',
+    section: 'main',
     usage: '.احزر',
     description: 'تبدأ لعبة تخمين شخصية أنمي',
   },
   {
     id: 'score',
+    section: 'main',
     usage: '.نقاطي',
     description: 'بتقولك نقاطك في اللعبة',
   },
   {
     id: 'prayer',
+    section: 'main',
     usage: '.اذان',
     description: 'مواعيد الصلاة النهاردة، وابعت .اذان اسم المدينة عشان تغيّرها',
   },
   {
     id: 'sticker',
+    section: 'main',
     usage: '.ملصق',
     description: 'رد على صورة واكتب .ملصق تحوّلها لملصق',
   },
   {
     id: 'group_lock',
+    section: 'group',
     usage: '.قفل',
     description: 'تقفل الجروب للأدمنز بس (البوت لازم يكون أدمن)',
   },
   {
     id: 'group_unlock',
+    section: 'group',
     usage: '.فتح',
     description: 'تفتح الجروب للكل تاني',
   },
   {
     id: 'mention',
+    section: 'group',
     usage: '.منشن',
     description: 'تنبّه كل أدمنز الجروب في رسالة',
   },
   {
     id: 'mute',
+    section: 'group',
     usage: '.كتم تشغيل / إيقاف',
     description: 'تمنع غير الأدمنز من استخدام أوامر البوت في الجروب',
   },
   {
     id: 'github',
+    section: 'tools',
     usage: '.جيتهاب owner/repo',
     description: 'تنزّل ريبو جيتهاب عام وتبعتهولك زي ملف',
   },
   {
     id: 'welcome',
+    section: 'group',
     usage: '.ترحيب تشغيل / إيقاف',
     description: 'بتشغّل أو توقف رسايل الترحيب والوداع في الجروب',
   },
@@ -105,6 +117,12 @@ export const COMMAND_TRIGGERS = {
   mute: '.كتم',
   github: '.جيتهاب',
   welcome: '.ترحيب',
+};
+
+export const SECTIONS = {
+  main: 'الأوامر',
+  group: 'الجروب',
+  tools: 'أدوات',
 };
 
 export function normalize(text) {

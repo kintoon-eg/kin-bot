@@ -78,13 +78,12 @@ export const guessQuestion = ({ options, seconds = 60, attempts = 2 }) =>
 
 export const guessInteractiveBody = ({ seconds = 60, attempts = 2 }) =>
   [
-    'KIN TON — احزر الشخصية',
     'مين الشخصية دي؟',
     '',
     `عندك ${seconds} ثانية و${attempts === 2 ? 'تجربتين' : `${attempts} محاولات`}.`,
   ].join('\n');
 
-export const guessInteractiveFooter = () => 'دوس على الاسم، أو ابعت رقم الإجابة.';
+export const guessInteractiveFooter = () => 'KIN TON — دوس على الاسم، أو ابعت رقم الإجابة.';
 
 export const guessBusy = () =>
   'في لعبة شغالة هنا دلوقتي. خلّصها الأول وبعدين ابدأ واحدة تانية.';

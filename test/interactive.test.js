@@ -132,10 +132,12 @@ test('.اوامر sends the menu as one interactive message with a row per comma
   assert.equal(sent[0].kind, 'interactive');
   const button = sent[0].content.interactive.nativeFlow.buttons[0];
   assert.equal(button.type, 'single_select');
-  const rows = button.sections[0].rows;
+  const rows = button.sections.flatMap((section) => section.rows);
   assert.equal(rows.length, COMMANDS.length);
   assert.ok(rows.every((row) => row.id.startsWith('cmd:')));
   assert.ok(rows.some((row) => row.id === 'cmd:guess'));
+  assert.ok(button.sections.length >= 2, 'the list is split into sections');
+  assert.ok(button.sections.every((section) => section.title));
 });
 
 test('the menu falls back to text when the interactive send is rejected', async () => {

@@ -8,8 +8,8 @@
 // - one download at a time per chat
 
 import { existsSync } from 'node:fs';
-import { COMMANDS, COMMAND_TRIGGERS, parseCommand } from './commands.js';
-import { buildMenu, MENU_CAPTION_LIMIT } from './menu.js';
+import { COMMANDS, COMMAND_TRIGGERS, SECTIONS, parseCommand } from './commands.js';
+import { buildMenu, buildMenuSummary, MENU_CAPTION_LIMIT } from './menu.js';
 import { decideDelivery } from './downloader.js';
 import { pickRound } from './characters.js';
 import { DEFAULT_CITY, currentLocalTime, fetchTimings, nextPrayer } from './prayer.js';
@@ -97,6 +97,24 @@ export function createHandler({
     }
   }
 
+  // Commands grouped the way the menu shows them, so the list reads in sections
+  // instead of one long column.
+  function buildSections(commands) {
+    const order = ['main', 'group', 'tools'];
+    return order
+      .map((key) => ({
+        title: SECTIONS[key],
+        rows: commands
+          .filter((command) => (command.section || 'main') === key)
+          .map((command) => ({
+            id: `cmd:${command.id}`,
+            title: command.usage,
+            description: command.description,
+          })),
+      }))
+      .filter((section) => section.rows.length);
+  }
+
   async function sendMenu({ chatId, isGroup, quoted, senderName }) {
     const name = await Promise.resolve(nameResolver({ chatId, isGroup, senderName })).catch(() => '');
     const menu = buildMenu({
@@ -115,13 +133,14 @@ export function createHandler({
           chatId,
           content: menuContent({
             videoPath: menuMediaIsVideo ? menuMedia : null,
-            menuText: menu,
-            footer: 'دوس على الأوامر، أو اكتب الأمر بنفسك.',
-            rows: commands.map((command) => ({
-              id: `cmd:${command.id}`,
-              title: command.usage,
-              description: command.description,
-            })),
+            body: buildMenuSummary({
+              uptimeMs: Date.now() - startedAt,
+              recipientName: name,
+              isGroup,
+              commandCount: commands.length,
+            }),
+            footer: 'KIN TON — دوس على الأمر أو اكتبه بنفسك.',
+            sections: buildSections(commands),
           }),
           quoted,
         });

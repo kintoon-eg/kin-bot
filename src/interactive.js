@@ -11,43 +11,53 @@ export function readMedia(mediaPath) {
   return readFileSync(mediaPath);
 }
 
-// Four tappable character names under the character image.
-export function guessContent({ imagePath, question, options, footer }) {
+// Four tappable character names under the character image. The names are
+// numbered so the card reads like a quiz even before anyone taps.
+export function guessContent({ imagePath, title = 'KIN TON', question, options, footer }) {
   return {
     interactive: {
-      header: { image: readMedia(imagePath) },
+      header: { title, image: readMedia(imagePath) },
       body: question,
       footer,
       nativeFlow: {
         buttons: options.slice(0, QUICK_REPLY_LIMIT).map((option, index) => ({
           type: 'quick_reply',
           id: `guess:${index + 1}`,
-          text: option.name,
+          text: `${index + 1}. ${option.name}`,
         })),
       },
     },
   };
 }
 
-// The menu: his video header stays, and the commands become one tappable list
-// button so a tap runs the command.
-export function menuContent({ videoPath, menuText, rows, footer, title = 'KIN TON' }) {
+// The menu: his video header stays, the body carries the branding and the quick
+// view, and the commands sit in one tappable list split into sections so it reads
+// as a tidy menu instead of a wall of lines.
+export function menuContent({
+  videoPath,
+  title = 'KIN TON',
+  body,
+  footer,
+  sections,
+  buttonText = 'افتح الأوامر',
+}) {
   const content = {
     interactive: {
-      body: menuText,
+      header: { title },
+      body,
       footer,
       nativeFlow: {
         buttons: [
           {
             type: 'single_select',
-            title: 'الأوامر',
-            sections: [{ title, rows }],
+            title: buttonText,
+            sections,
           },
         ],
       },
     },
   };
-  if (videoPath) content.interactive.header = { video: readMedia(videoPath) };
+  if (videoPath) content.interactive.header.video = readMedia(videoPath);
   return content;
 }
 

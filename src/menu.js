@@ -66,3 +66,34 @@ export function buildMenu({
     TEXT.footer,
   ].join('\n');
 }
+
+// The body of the interactive menu: the branding and the quick view, without the
+// command lines, because the commands live in the tappable list underneath.
+export function buildMenuSummary({
+  uptimeMs = 0,
+  recipientName = '',
+  isGroup = false,
+  commandCount = 0,
+  mode = 'Public',
+  prefix = '.',
+}) {
+  const welcome = isGroup
+    ? TEXT.welcomeGroup(recipientName || 'الجروب')
+    : TEXT.welcomePerson(recipientName);
+
+  return [
+    TEXT.brand,
+    DECOR.rule,
+    welcome,
+    DECOR.rule,
+    'اختار الأمر من القايمة اللي تحت.',
+    '',
+    DECOR.quickView,
+    `Mode: ${mode}`,
+    `Prefix: ${prefix}`,
+    `Commands: ${commandCount}`,
+    `Uptime: ${formatUptime(uptimeMs)}`,
+    DECOR.rule,
+    TEXT.footer,
+  ].join('\n');
+}
