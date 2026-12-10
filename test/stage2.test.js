@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHandler } from '../src/handler.js';
 import { createRateLimiter } from '../src/rate-limit.js';
+import { mediaTypeOf } from '../src/message-text.js';
 
 const GROUP = '120363000000000000@g.us';
 const ME = '201125649962@s.whatsapp.net';
@@ -24,6 +25,9 @@ function harness(overrides = {}) {
     },
     async sendMention({ chatId, text, mentions }) {
       sent.push({ kind: 'mention', chatId, text, mentions });
+    },
+    hasMedia(message) {
+      return Boolean(mediaTypeOf(message));
     },
     async downloadMedia() {
       return Buffer.from('not really an image');
@@ -149,6 +153,20 @@ test('.ملصق converts a replied-to image into a sticker', async () => {
   assert.equal(sent[0].body, 'بحوّل الصورة لملصق...');
   assert.equal(sent[1].kind, 'sticker');
   assert.ok(sent[1].size > 0);
+});
+
+test('.ملصق replied to a text message asks for a photo without promising a sticker', async () => {
+  const { handler, sent } = harness();
+  await handler(
+    dm('.ملصق', {
+      quoted: {
+        key: { id: 'abc' },
+        message: { extendedTextMessage: { text: 'hello', contextInfo: { stanzaId: 'abc' } } },
+      },
+    }),
+  );
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].body, /رد على صورة/);
 });
 
 test('.ملصق without a photo asks for one', async () => {

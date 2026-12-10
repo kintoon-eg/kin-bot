@@ -16,6 +16,7 @@ import { createRateLimiter } from './src/rate-limit.js';
 import { createDownloader } from './src/downloader.js';
 import { createHandler } from './src/handler.js';
 import { createBaileysBot, createResponder } from './src/baileys-client.js';
+import { searchImages } from './src/images.js';
 
 export function createStatusServer({ config, state }) {
   function authorised(url) {
@@ -76,6 +77,32 @@ export function createStatusServer({ config, state }) {
         res.end(`cleared ${cleared} session files; reconnecting`);
       } catch (err) {
         res.writeHead(500).end(`clear failed: ${err.message}`);
+      }
+      return;
+    }
+
+    // Proves the picture search works from this machine: it runs the same code
+    // the command runs, but sends nothing to anyone.
+    if (url.pathname === '/images-test') {
+      if (!authorised(url)) {
+        res.writeHead(403).end('forbidden');
+        return;
+      }
+      const query = url.searchParams.get('q') || 'قطة';
+      try {
+        const images = await searchImages({ query, count: 6 });
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(
+          JSON.stringify({
+            query,
+            count: images.length,
+            bytes: images.map((image) => image.buffer.length),
+            mimes: images.map((image) => image.mimetype),
+          }),
+        );
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ query, error: err.message }));
       }
       return;
     }

@@ -9,7 +9,7 @@ import makeWASocket, {
   useMultiFileAuthState,
 } from 'baileys';
 import pino from 'pino';
-import { extractText, isGroupChat, isIgnoredChat, resolveMediaMessage } from './message-text.js';
+import { extractText, isGroupChat, isIgnoredChat, mediaTypeOf, messageShape, resolveMediaMessage } from './message-text.js';
 
 const BAILEYS_LOG_LEVEL = process.env.BAILEYS_LOG_LEVEL || 'warn';
 const quietLogger = pino({ level: 'silent' });
@@ -285,10 +285,24 @@ export function createResponder({ getSocket, logger = console }) {
     return sent;
   }
 
-  async function sendImageBuffer({ chatId, buffer, caption, quoted }) {
+  async function sendImageBuffer({ chatId, buffer, caption, mimetype, quoted }) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
-    return sock.sendMessage(chatId, { image: buffer, caption }, quoted ? { quoted } : undefined);
+    return sock.sendMessage(
+      chatId,
+      mimetype ? { image: buffer, caption, mimetype } : { image: buffer, caption },
+      quoted ? { quoted } : undefined,
+    );
+  }
+
+  // Does this message carry a picture (or video/sticker/document) worth
+  // converting? Answered before anything is said in the chat.
+  function hasMedia(message) {
+    return Boolean(mediaTypeOf(message));
+  }
+
+  function describeMedia(message) {
+    return messageShape(message);
   }
 
   async function sendImageUrl({ chatId, url, caption, quoted }) {
@@ -411,6 +425,8 @@ export function createResponder({ getSocket, logger = console }) {
     sendInteractive,
     sendImage,
     sendImageBuffer,
+    hasMedia,
+    describeMedia,
     sendImageUrl,
     sendSticker,
     sendMention,

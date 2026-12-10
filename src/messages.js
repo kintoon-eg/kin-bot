@@ -229,3 +229,13 @@ export const pinterestNotFound = () =>
   'مفيش صورة في اللينك ده. اتأكد إنه لينك بينتريست مظبوط.';
 
 export const pinterestFailed = () => 'حصلت مشكلة وأنا بجيب الصورة. جرب تاني.';
+
+// --- صور ---
+
+export const imagesUsage = () => 'اكتب الكلمة بعد الأمر كده:\n.صور قطة';
+
+export const imagesCaption = ({ query }) => `KIN TON — ${query}`;
+
+export const imagesEmpty = ({ query }) => `مفيش صور لـ«${query}». جرب كلمة تانية.`;
+
+export const imagesFailed = () => 'حصلت مشكلة وأنا بجيب الصور. جرب تاني.';

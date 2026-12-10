@@ -313,3 +313,12 @@ rights needed. To limit it to particular groups, list their JIDs in
 - YouTube blocks datacenter IPs, so the "الموقع رفض التحميل" reply will appear and
   TikTok will be the reliable one.
 - Fifty people sharing one number share one IP reputation and one ban risk.
+- `.صور <كلمة>` gets its pictures from Openverse (`api.openverse.org`), which needs
+  no key and indexes Creative Commons work. Its anonymous allowance is 100
+  requests a minute and 1000 a day; past that the command answers "حصلت مشكلة"
+  until the allowance refills. Search quality follows its index: Arabic words with
+  a lot of Creative Commons photos (قطة، انمي، بحر) return good pictures, rare
+  words can return nothing.
+- `.بينتريست <link>` reads one pin page and sends its `og:image`. Pinterest search
+  is not available: the search page is rendered by JavaScript and the search
+  endpoint refuses plain requests, so only single pin links work.

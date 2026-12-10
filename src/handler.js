@@ -16,6 +16,7 @@ import { DEFAULT_CITY, currentLocalTime, fetchTimings, nextPrayer } from './pray
 import { downloadRepoZip, parseRepo } from './github-zip.js';
 import { imageToSticker } from './sticker.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
+import { searchImages } from './images.js';
 import { guessContent, menuContent } from './interactive.js';
 import { messageForError } from './errors.js';
 import * as M from './messages.js';
@@ -38,6 +39,7 @@ export function createHandler({
   githubApi = { parseRepo, downloadRepoZip },
   stickerLib = { imageToSticker },
   pinterestApi = { fetchPinImage, findPinUrl },
+  imageApi = { searchImages },
 }) {
   // Group state that is read on every message (mute) is cached briefly so a busy
   // group does not turn into a Redis call per line.
@@ -309,7 +311,10 @@ export function createHandler({
   }
 
   async function makeSticker({ chatId, quoted }) {
-    if (!quoted) {
+    // Whether there is a picture to convert is decided before anything is said,
+    // so the bot never announces a sticker and then claims it saw no picture.
+    if (!quoted || !responder.hasMedia(quoted)) {
+      logger.log('sticker: the message is not a reply to a picture');
       await reply(chatId, M.stickerNeedsPhoto(), quoted);
       return;
     }
@@ -335,6 +340,44 @@ export function createHandler({
     } catch (err) {
       logger.warn(`sticker failed in ${chatId}: ${err.message}`);
       await reply(chatId, M.stickerFailed(), quoted);
+    }
+  }
+
+  async function sendImages({ chatId, query, quoted }) {
+    const word = String(query || '').trim();
+    if (!word) {
+      await reply(chatId, M.imagesUsage(), quoted);
+      return;
+    }
+    const lockKey = `images:${chatId}`;
+    if (busy.has(lockKey)) {
+      await reply(chatId, M.busy(), quoted);
+      return;
+    }
+    busy.add(lockKey);
+    try {
+      const images = await imageApi.searchImages({ query: word, count: 6 });
+      if (!images.length) {
+        await reply(chatId, M.imagesEmpty({ query: word }), quoted);
+        return;
+      }
+      for (let index = 0; index < images.length; index += 1) {
+        const image = images[index];
+        const first = index === 0;
+        await responder.sendImageBuffer({
+          chatId,
+          buffer: image.buffer,
+          mimetype: image.mimetype,
+          caption: first ? M.imagesCaption({ query: word }) : undefined,
+          quoted: first ? quoted : undefined,
+        });
+      }
+      logger.log(`images: sent ${images.length} for "${word}"`);
+    } catch (err) {
+      logger.warn(`images failed in ${chatId}: ${err.message}`);
+      await reply(chatId, M.imagesFailed(), quoted);
+    } finally {
+      busy.delete(lockKey);
     }
   }
 
@@ -553,6 +596,11 @@ export function createHandler({
         return;
       }
       await reply(chatId, wantOn ? M.muteOn() : M.muteOff(), quoted);
+      return;
+    }
+
+    if (command.type === 'images') {
+      await sendImages({ chatId, query: command.query, quoted });
       return;
     }
 

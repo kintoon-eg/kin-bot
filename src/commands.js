@@ -94,6 +94,7 @@ const MENTION_WORDS = ['منشن', 'mention', 'نادي'];
 const MUTE_WORDS = ['كتم', 'اسكت', 'mute'];
 const GITHUB_WORDS = ['جيتهاب', 'جيثب', 'github', 'ريبو'];
 const PINTEREST_WORDS = ['بينتريست', 'بنترست', 'pinterest'];
+const IMAGE_WORDS = ['صور', 'صوره', 'صورا', 'image', 'images', 'pics'];
 const WELCOME_ON = ['تشغيل', 'فعل', 'شغل', 'on'];
 const WELCOME_OFF = ['ايقاف', 'قفل', 'وقف', 'off'];
 
@@ -117,6 +118,7 @@ export const COMMAND_TRIGGERS = {
   mention: '.منشن',
   mute: '.كتم',
   github: '.جيتهاب',
+  images: '.صور',
   welcome: '.ترحيب',
 };
 
@@ -161,6 +163,10 @@ export function parseCommand(text) {
     if (WELCOME_ON.includes(words[1])) return { type: 'mute', action: 'on' };
     if (WELCOME_OFF.includes(words[1])) return { type: 'mute', action: 'off' };
     return { type: 'mute', action: 'status' };
+  }
+  if (IMAGE_WORDS.includes(words[0])) {
+    const query = raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim();
+    return { type: 'images', query };
   }
   if (PINTEREST_WORDS.includes(words[0])) {
     const link = extractUrl(raw);

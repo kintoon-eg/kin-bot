@@ -80,3 +80,24 @@ export function resolveMediaMessage(message) {
   }
   return null;
 }
+
+// What the message actually is, in one short token, for the log. Knowing that a
+// reply carried a text message rather than a picture is the difference between
+// a bug and a person typing the command without replying to a photo.
+export function messageShape(message) {
+  const inner = unwrapMessage(message?.message);
+  if (!inner) return 'empty';
+  const type = Object.keys(inner)[0] || 'unknown';
+  for (const value of Object.values(inner)) {
+    const context = value?.contextInfo;
+    if (!context) continue;
+    const quoted = unwrapMessage(context.quotedMessage);
+    if (!quoted) return `${type}>reply-without-content`;
+    return `${type}>reply:${Object.keys(quoted)[0] || 'unknown'}`;
+  }
+  return `${type}>no-reply`;
+}
+
+export function mediaTypeOf(message) {
+  return resolveMediaMessage(message)?.type || null;
+}
