@@ -65,6 +65,21 @@ export function createStatusServer({ config, state }) {
       return;
     }
 
+    if (url.pathname === '/clear-sessions') {
+      if (!authorised(url)) {
+        res.writeHead(403).end('forbidden');
+        return;
+      }
+      try {
+        const cleared = await state.clearSessions();
+        res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end(`cleared ${cleared} session files; reconnecting`);
+      } catch (err) {
+        res.writeHead(500).end(`clear failed: ${err.message}`);
+      }
+      return;
+    }
+
     if (url.pathname === '/interactive-test') {
       if (!authorised(url)) {
         res.writeHead(403).end('forbidden');
@@ -228,6 +243,24 @@ async function main() {
     kv: groupSettings,
     guess: config.guess,
   });
+
+  // Drops the per-contact signal sessions and reconnects. A stale session is
+  // what makes inbound messages fail with BadMac; the credentials stay, so no
+  // new pairing is needed.
+  state.clearSessions = async () => {
+    const { readdir, unlink } = await import('node:fs/promises');
+    const path = await import('node:path');
+    const files = await readdir(config.authDir).catch(() => []);
+    let cleared = 0;
+    for (const file of files) {
+      if (!file.startsWith('session-')) continue;
+      await unlink(path.join(config.authDir, file)).catch(() => {});
+      cleared += 1;
+    }
+    flusher.schedule();
+    await bot.restart();
+    return cleared;
+  };
 
   // Used once to prove a real interactive message is accepted by WhatsApp.
   state.interactiveTest = async (chatId, out) => {

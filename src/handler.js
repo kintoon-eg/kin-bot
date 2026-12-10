@@ -127,7 +127,7 @@ export function createHandler({
     // The menu goes out as one interactive message: his video as the header and
     // the commands as a tappable list. If WhatsApp or the phone refuses that,
     // the video-plus-caption version below is the fallback.
-    if (typeof responder.sendInteractive === 'function') {
+    if (config.interactive && typeof responder.sendInteractive === 'function') {
       try {
         await responder.sendInteractive({
           chatId,
@@ -203,7 +203,7 @@ export function createHandler({
 
     const seconds = Math.round(guess.durationMs / 1000);
     let sent = false;
-    if (typeof responder.sendInteractive === 'function') {
+    if (config.interactive && typeof responder.sendInteractive === 'function') {
       try {
         await responder.sendInteractive({
           chatId,

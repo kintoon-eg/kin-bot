@@ -52,7 +52,7 @@ function harness({ interactiveFails = false, withInteractive = true } = {}) {
   }
 
   const handler = createHandler({
-    config: { videoBytes: 64 * 1024 * 1024, documentBytes: 100 * 1024 * 1024 },
+    config: { interactive: true, videoBytes: 64 * 1024 * 1024, documentBytes: 100 * 1024 * 1024 },
     responder,
     downloader: {},
     limiter: createRateLimiter({ windowMs: 60000, max: 10, dailyMax: 100 }),

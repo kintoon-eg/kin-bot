@@ -98,6 +98,14 @@ export function createBaileysBot({
           logger.error('session was logged out; a new pairing is required');
           return;
         }
+
+        // 440 (conflict, replaced) means another instance of this session took
+        // over, usually the new container during a deploy. Reconnecting here
+        // makes the two fight over one identity and corrupts the keys, so stop.
+        if (statusCode === 440) {
+          logger.error('this session was replaced by another instance; not reconnecting');
+          return;
+        }
         if (stopped) return;
 
         // 515 (restartRequired) arrives right after a pairing code is accepted;

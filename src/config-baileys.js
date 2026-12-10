@@ -46,6 +46,10 @@ export function loadBaileysConfig(env = process.env) {
       dailyMax: Number(env.RATE_DAILY_MAX || DEFAULTS.perUserDailyMax),
     },
     charactersPath: String(env.CHARACTERS_PATH || DEFAULTS.charactersPath),
+    // Interactive buttons are off by default: WhatsApp answered the first real
+    // ones with ack errors 405 and 473, so the plain shapes are the safe path
+    // until a shape is confirmed to ack cleanly. INTERACTIVE=on turns them back on.
+    interactive: String(env.INTERACTIVE || '').toLowerCase() === 'on',
     guess: {
       durationMs: Number(env.GUESS_SECONDS || 60) * 1000,
       attempts: Number(env.GUESS_ATTEMPTS || DEFAULTS.guessAttempts),
