@@ -12,6 +12,9 @@ import { COMMANDS, parseCommand } from './commands.js';
 import { buildMenu, MENU_CAPTION_LIMIT } from './menu.js';
 import { decideDelivery } from './downloader.js';
 import { pickRound } from './characters.js';
+import { DEFAULT_CITY, currentLocalTime, fetchTimings, nextPrayer } from './prayer.js';
+import { downloadRepoZip, parseRepo } from './github-zip.js';
+import { imageToSticker } from './sticker.js';
 import { messageForError } from './errors.js';
 import * as M from './messages.js';
 
@@ -28,7 +31,14 @@ export function createHandler({
   scoreStore = { get: async () => 0, add: async () => null },
   guess = { durationMs: 60000, attempts: 2 },
   groupSettings = { welcomeEnabled: async () => true, setWelcome: async () => false },
+  kv = { getValue: async () => null, setValue: async () => false },
+  prayerApi = { fetchTimings },
+  githubApi = { parseRepo, downloadRepoZip },
+  stickerLib = { imageToSticker },
 }) {
+  // Group state that is read on every message (mute) is cached briefly so a busy
+  // group does not turn into a Redis call per line.
+  const groupState = new Map();
   // One live game per chat, keyed by chat id. The timer sends the reveal when
   // nobody answers in time.
   const games = new Map();
@@ -202,6 +212,131 @@ export function createHandler({
     return true;
   }
 
+  async function cachedValue(key, ttlMs = 60000) {
+    const hit = groupState.get(key);
+    if (hit && Date.now() - hit.at < ttlMs) return hit.value;
+    const value = await kv.getValue(key);
+    groupState.set(key, { value, at: Date.now() });
+    return value;
+  }
+
+  async function prayerFor({ chatId, city, quoted }) {
+    const key = `kinbot:city:${chatId}`;
+    if (city) {
+      const saved = await kv.setValue(key, city);
+      if (!saved) {
+        await reply(chatId, M.prayerFailed(), quoted);
+        return;
+      }
+      groupState.delete(key);
+      await reply(chatId, M.cityChanged({ city }), quoted);
+      return;
+    }
+
+    const stored = (await cachedValue(key, 300000)) || DEFAULT_CITY;
+    try {
+      const data = await prayerApi.fetchTimings({ city: stored });
+      const next = nextPrayer(data.timings, currentLocalTime(data.timezone));
+      await reply(chatId, M.prayerTimes({ ...data, next }), quoted);
+    } catch (err) {
+      logger.warn(`prayer times failed: ${err.message}`);
+      await reply(chatId, M.prayerFailed(), quoted);
+    }
+  }
+
+  async function makeSticker({ chatId, quoted }) {
+    if (!quoted) {
+      await reply(chatId, M.stickerNeedsPhoto(), quoted);
+      return;
+    }
+    await reply(chatId, M.stickerWorking(), quoted);
+    try {
+      const buffer = await responder.downloadMedia(quoted);
+      if (!buffer) {
+        await reply(chatId, M.stickerNeedsPhoto(), quoted);
+        return;
+      }
+      if (buffer.length > 8 * 1024 * 1024) {
+        await reply(chatId, M.stickerTooBig(), quoted);
+        return;
+      }
+      const { webp, cleanup } = await stickerLib.imageToSticker(buffer);
+      try {
+        await responder.sendSticker({ chatId, sticker: webp, quoted });
+      } finally {
+        if (cleanup) await cleanup();
+      }
+    } catch (err) {
+      logger.warn(`sticker failed in ${chatId}: ${err.message}`);
+      await reply(chatId, M.stickerFailed(), quoted);
+    }
+  }
+
+  async function setGroupLock({ chatId, senderId, quoted, lock }) {
+    if (!(await responder.isAdmin(chatId, senderId))) {
+      await reply(chatId, M.notAdmin(), quoted);
+      return;
+    }
+    if (!(await responder.isBotAdmin(chatId))) {
+      await reply(chatId, M.botNotAdmin(), quoted);
+      return;
+    }
+    try {
+      await responder.setGroupAnnouncement(chatId, lock);
+      await reply(chatId, lock ? M.groupLocked() : M.groupUnlocked(), quoted);
+    } catch (err) {
+      logger.warn(`group setting failed in ${chatId}: ${err.message}`);
+      await reply(chatId, M.groupSettingFailed(), quoted);
+    }
+  }
+
+  async function mentionAdmins({ chatId, quoted }) {
+    const admins = await responder.groupAdmins(chatId);
+    if (!admins.length) {
+      await reply(chatId, M.mentionNoAdmins(), quoted);
+      return;
+    }
+    await responder.sendMention({
+      chatId,
+      text: M.mentionLine({ count: admins.length }),
+      mentions: admins,
+      quoted,
+    });
+  }
+
+  async function downloadRepo({ chatId, repo, quoted }) {
+    const parsed = githubApi.parseRepo(repo);
+    if (!parsed) {
+      await reply(chatId, M.githubUsage(), quoted);
+      return;
+    }
+    await reply(chatId, M.githubWorking(), quoted);
+    let result = null;
+    try {
+      result = await githubApi.downloadRepoZip(parsed);
+      await responder.sendFile({
+        chatId,
+        filePath: result.filePath,
+        delivery: {
+          kind: 'document',
+          mimeType: 'application/zip',
+          fileName: result.fileName,
+        },
+        quoted,
+      });
+    } catch (err) {
+      logger.warn(`github download failed: ${err.message}`);
+      const message = /too large/.test(err.message)
+        ? M.githubTooLarge()
+        : err.status === 404
+          ? M.githubNotFound()
+          : M.githubFailed();
+      await reply(chatId, message, quoted);
+    } finally {
+      if (result?.cleanup) await result.cleanup();
+    }
+  }
+
   async function handleGroupParticipants({
     groupId,
     action,
@@ -247,6 +382,14 @@ export function createHandler({
       if (!config.allowedNumbers.includes(digits)) return;
     }
 
+    if (isGroup) {
+      const muted = (await cachedValue(`kinbot:mute:${chatId}`)) === '1';
+      if (muted) {
+        const admin = await responder.isAdmin(chatId, senderId);
+        if (!admin) return;
+      }
+    }
+
     const command = parseCommand(text);
     if (command.type === 'empty') return;
 
@@ -254,6 +397,65 @@ export function createHandler({
       await sendMenu({ chatId, isGroup, quoted, senderName: message.senderName });
       return;
     }
+    if (command.type === 'prayer') {
+      await prayerFor({ chatId, city: command.city, quoted });
+      return;
+    }
+
+    if (command.type === 'sticker') {
+      await makeSticker({ chatId, quoted });
+      return;
+    }
+
+    if (command.type === 'group_lock' || command.type === 'group_unlock') {
+      if (!isGroup) {
+        await reply(chatId, M.groupOnly(), quoted);
+        return;
+      }
+      await setGroupLock({ chatId, senderId, quoted, lock: command.type === 'group_lock' });
+      return;
+    }
+
+    if (command.type === 'mention') {
+      if (!isGroup) {
+        await reply(chatId, M.groupOnly(), quoted);
+        return;
+      }
+      await mentionAdmins({ chatId, quoted });
+      return;
+    }
+
+    if (command.type === 'mute') {
+      if (!isGroup) {
+        await reply(chatId, M.groupOnly(), quoted);
+        return;
+      }
+      if (command.action !== 'status' && !(await responder.isAdmin(chatId, senderId))) {
+        await reply(chatId, M.notAdmin(), quoted);
+        return;
+      }
+      const key = `kinbot:mute:${chatId}`;
+      if (command.action === 'status') {
+        const enabled = (await cachedValue(key)) === '1';
+        await reply(chatId, M.muteStatus({ enabled }), quoted);
+        return;
+      }
+      const wantOn = command.action === 'on';
+      const saved = await kv.setValue(key, wantOn ? '1' : '0');
+      groupState.delete(key);
+      if (!saved) {
+        await reply(chatId, M.groupSettingFailed(), quoted);
+        return;
+      }
+      await reply(chatId, wantOn ? M.muteOn() : M.muteOff(), quoted);
+      return;
+    }
+
+    if (command.type === 'github') {
+      await downloadRepo({ chatId, repo: command.repo, quoted });
+      return;
+    }
+
     if (command.type === 'welcome') {
       if (!isGroup) {
         await reply(chatId, M.welcomeOnlyGroups(), quoted);

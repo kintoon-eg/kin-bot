@@ -133,3 +133,78 @@ export const welcomeStatus = ({ enabled }) =>
     : 'رسايل الترحيب والوداع متوقفة هنا. عايز تشغّلها؟ اكتب .ترحيب تشغيل';
 
 export const welcomeOnlyGroups = () => 'الأمر ده للجروبات بس.';
+
+// --- مواعيد الصلاة ---
+
+export const prayerTimes = ({ city, date, timings, next }) =>
+  [
+    `KIN TON — مواعيد الصلاة في ${city}`,
+    date ? `${date}` : '',
+    '',
+    ...timings.map((entry) => `• ${entry.label}: ${entry.time}`),
+    '',
+    next ? `الصلاة الجاية: ${next.label} الساعة ${next.time}` : 'خلصت مواعيد النهاردة.',
+  ]
+    .filter((line) => line !== '')
+    .join('\n');
+
+export const prayerFailed = () =>
+  'مش قادر أجيب مواعيد الصلاة دلوقتي. جرب تاني بعد شوية.';
+
+export const cityChanged = ({ city }) =>
+  `تمام، المدينة بقت ${city}. ابعت .اذان تشوف المواعيد.`;
+
+// --- الملصقات ---
+
+export const stickerNeedsPhoto = () =>
+  'رد على صورة واكتب .ملصق، وأنا أحوّلها لملصق.';
+
+export const stickerWorking = () => 'بحوّل الصورة لملصق...';
+
+export const stickerFailed = () => 'مقدرتش أحوّل الصورة. جرب صورة تانية.';
+
+export const stickerTooBig = () => 'الصورة كبيرة أوي. جرب صورة أصغر.';
+
+// --- إدارة الجروب ---
+
+export const notAdmin = () => 'الأمر ده للأدمنز بس.';
+
+export const botNotAdmin = () =>
+  'لازم تخلّيني أدمن في الجروب الأول عشان أقدر أعمل ده.';
+
+export const groupLocked = () => 'تمام، الجروب اتقفل. الأدمنز بس اللي يكتبوا.';
+
+export const groupUnlocked = () => 'تمام، الجروب اتفتح للكل تاني.';
+
+export const groupSettingFailed = () => 'مقدرتش أغيّر إعدادات الجروب. جرب تاني.';
+
+export const mentionLine = ({ count }) =>
+  `تنبيه للأدمنز (${count}) — فيه حاجة محتاجة رأيكم.`;
+
+export const mentionNoAdmins = () => 'مفيش أدمنز أعرفهم في الجروب ده.';
+
+export const muteOn = () => 'تمام، الأوامر بقت للأدمنز بس في الجروب ده.';
+
+export const muteOff = () => 'تمام، الكل يقدر يستخدم الأوامر تاني.';
+
+export const muteStatus = ({ enabled }) =>
+  enabled
+    ? 'الأوامر هنا للأدمنز بس. عايز تفتحها للكل؟ اكتب .كتم إيقاف'
+    : 'الأوامر هنا مفتوحة للكل. عايز تقفلها على الأدمنز؟ اكتب .كتم تشغيل';
+
+export const groupOnly = () => 'الأمر ده في الجروبات بس.';
+
+// --- جيتهاب ---
+
+export const githubUsage = () =>
+  'ابعت الأمر ومعاه اسم الريبو كده:\n.جيتهاب owner/repo';
+
+export const githubWorking = () => 'بنزّل الريبو، استنى شوية...';
+
+export const githubNotFound = () =>
+  'مش لاقي الريبو ده. اتأكد إنه عام والاسم مكتوب صح (owner/repo).';
+
+export const githubTooLarge = () =>
+  'الريبو كبير أوي عشان أبعته على واتساب. جرب ريبو أصغر.';
+
+export const githubFailed = () => 'حصلت مشكلة وأنا بنزّل الريبو. جرب تاني.';

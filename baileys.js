@@ -203,6 +203,7 @@ async function main() {
     characters,
     scoreStore,
     groupSettings,
+    kv: groupSettings,
     guess: config.guess,
   });
 

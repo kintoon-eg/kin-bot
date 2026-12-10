@@ -1,0 +1,217 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHandler } from '../src/handler.js';
+import { createRateLimiter } from '../src/rate-limit.js';
+
+const GROUP = '120363000000000000@g.us';
+const ME = '201125649962@s.whatsapp.net';
+
+function harness(overrides = {}) {
+  const sent = [];
+  const values = new Map(overrides.values || []);
+  const responder = {
+    async sendText(chatId, body) {
+      sent.push({ kind: 'text', chatId, body });
+    },
+    async sendImage() {},
+    async sendImageUrl() {},
+    async sendVideo() {},
+    async sendFile({ chatId, filePath, delivery }) {
+      sent.push({ kind: 'file', chatId, filePath, delivery });
+    },
+    async sendSticker({ chatId, sticker }) {
+      sent.push({ kind: 'sticker', chatId, size: sticker.length });
+    },
+    async sendMention({ chatId, text, mentions }) {
+      sent.push({ kind: 'mention', chatId, text, mentions });
+    },
+    async downloadMedia() {
+      return Buffer.from('not really an image');
+    },
+    async groupAdmins() {
+      return overrides.admins ?? [`${ME}@s.whatsapp.net`, '201111111111@s.whatsapp.net'];
+    },
+    async isAdmin(chatId, jid) {
+      return (overrides.admins ?? [`${ME}@s.whatsapp.net`]).some(
+        (admin) => admin.split('@')[0] === String(jid).split('@')[0],
+      );
+    },
+    async isBotAdmin() {
+      return overrides.botAdmin ?? true;
+    },
+    async setGroupAnnouncement(chatId, locked) {
+      sent.push({ kind: 'setting', chatId, locked });
+    },
+  };
+
+  const kv = {
+    async getValue(key) {
+      return values.has(key) ? values.get(key) : null;
+    },
+    async setValue(key, value) {
+      values.set(key, value);
+      return true;
+    },
+  };
+
+  const handler = createHandler({
+    config: { videoBytes: 64 * 1024 * 1024, documentBytes: 100 * 1024 * 1024 },
+    responder,
+    downloader: {},
+    limiter: createRateLimiter({ windowMs: 60000, max: 10, dailyMax: 100 }),
+    logger: { log() {}, warn() {}, error() {} },
+    kv,
+    groupSettings: { welcomeEnabled: async () => true, setWelcome: async () => true },
+    prayerApi: {
+      async fetchTimings({ city }) {
+        return {
+          city,
+          timezone: 'Africa/Cairo',
+          date: '11 Dec 2026',
+          timings: [
+            { key: 'Fajr', label: 'الفجر', time: '05:02' },
+            { key: 'Dhuhr', label: 'الظهر', time: '11:46' },
+            { key: 'Asr', label: 'العصر', time: '14:42' },
+            { key: 'Maghrib', label: 'المغرب', time: '17:02' },
+            { key: 'Isha', label: 'العشاء', time: '18:22' },
+          ],
+        };
+      },
+    },
+    githubApi: {
+      parseRepo: (text) => {
+        const match = String(text).match(/^([\w.-]+)\/([\w.-]+)$/);
+        return match ? { owner: match[1], repo: match[2] } : null;
+      },
+      async downloadRepoZip({ repo }) {
+        return {
+          filePath: `/tmp/${repo}.zip`,
+          sizeBytes: 1024,
+          fileName: `${repo}.zip`,
+          cleanup: async () => {},
+        };
+      },
+    },
+    stickerLib: {
+      async imageToSticker() {
+        return { webp: Buffer.alloc(256), cleanup: async () => {} };
+      },
+    },
+  });
+
+  return { handler, sent, values };
+}
+
+const group = (text, overrides = {}) => ({
+  chatId: GROUP,
+  senderId: ME,
+  isGroup: true,
+  text,
+  quoted: null,
+  fromMe: false,
+  senderName: '',
+  ...overrides,
+});
+
+const dm = (text, overrides = {}) => ({
+  chatId: ME,
+  senderId: ME,
+  isGroup: false,
+  text,
+  quoted: null,
+  fromMe: false,
+  senderName: '',
+  ...overrides,
+});
+
+test('.اذان posts the day of prayer times for the default city', async () => {
+  const { handler, sent } = harness();
+  await handler(dm('.اذان'));
+  const body = sent[0].body;
+  assert.match(body, /مواعيد الصلاة في Sohag/);
+  assert.match(body, /الفجر: 05:02/);
+  assert.match(body, /العشاء: 18:22/);
+});
+
+test('.اذان with a city stores it for that chat and uses it next time', async () => {
+  const { handler, sent, values } = harness();
+  await handler(dm('.اذان اسيوط'));
+  assert.match(sent[0].body, /المدينة بقت اسيوط/);
+  assert.equal(values.get(`kinbot:city:${ME}`), 'اسيوط');
+
+  await handler(dm('.اذان'));
+  assert.match(sent[1].body, /مواعيد الصلاة في اسيوط/);
+});
+
+test('.ملصق converts a replied-to image into a sticker', async () => {
+  const { handler, sent } = harness();
+  await handler(dm('.ملصق', { quoted: { key: { id: 'abc' }, message: { imageMessage: {} } } }));
+  assert.equal(sent[0].body, 'بحوّل الصورة لملصق...');
+  assert.equal(sent[1].kind, 'sticker');
+  assert.ok(sent[1].size > 0);
+});
+
+test('.ملصق without a photo asks for one', async () => {
+  const { handler, sent } = harness();
+  await handler(dm('.ملصق'));
+  assert.match(sent[0].body, /رد على صورة/);
+});
+
+test('.قفل and .فتح change the group setting for an admin', async () => {
+  const { handler, sent } = harness();
+  await handler(group('.قفل'));
+  assert.deepEqual(sent[0], { kind: 'setting', chatId: GROUP, locked: true });
+  assert.match(sent[1].body, /الجروب اتقفل/);
+
+  await handler(group('.فتح'));
+  assert.equal(sent[2].locked, false);
+  assert.match(sent[3].body, /اتفتح للكل/);
+});
+
+test('.قفل from someone who is not an admin is refused', async () => {
+  const { handler, sent } = harness({ admins: ['201111111111@s.whatsapp.net'] });
+  await handler(group('.قفل', { senderId: '201999999999@s.whatsapp.net' }));
+  assert.match(sent[0].body, /للأدمنز بس/);
+  assert.equal(sent.length, 1);
+});
+
+test('.قفل says so when the bot itself is not an admin', async () => {
+  const { handler, sent } = harness({ botAdmin: false });
+  await handler(group('.قفل'));
+  assert.match(sent[0].body, /لازم تخلّيني أدمن/);
+});
+
+test('.منشن mentions every admin in the group', async () => {
+  const { handler, sent } = harness();
+  await handler(group('.منشن'));
+  assert.equal(sent[0].kind, 'mention');
+  assert.equal(sent[0].mentions.length, 2);
+  assert.match(sent[0].text, /تنبيه للأدمنز \(2\)/);
+});
+
+test('.كتم switches the group to admins-only and silences other members', async () => {
+  const { handler, sent } = harness();
+  await handler(group('.كتم تشغيل'));
+  assert.match(sent[0].body, /الأوامر بقت للأدمنز بس/);
+
+  await handler(group('.احزر', { senderId: '201999999999@s.whatsapp.net' }));
+  assert.equal(sent.length, 1, 'a non-admin command is ignored while muted');
+
+  await handler(group('.احزر'));
+  assert.equal(sent.length, 2, 'an admin still gets the game');
+});
+
+test('.جيتهاب sends the repository zip as a document', async () => {
+  const { handler, sent } = harness();
+  await handler(dm('.جيتهاب octocat/Hello-World'));
+  assert.match(sent[0].body, /بنزّل الريبو/);
+  assert.equal(sent[1].kind, 'file');
+  assert.equal(sent[1].delivery.fileName, 'hello-world.zip');
+  assert.equal(sent[1].delivery.mimeType, 'application/zip');
+});
+
+test('.جيتهاب with a bad name explains the format', async () => {
+  const { handler, sent } = harness();
+  await handler(dm('.جيتهاب'));
+  assert.match(sent[0].body, /owner\/repo/);
+});

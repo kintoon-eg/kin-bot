@@ -29,6 +29,41 @@ export const COMMANDS = [
     description: 'بتقولك نقاطك في اللعبة',
   },
   {
+    id: 'prayer',
+    usage: '.اذان',
+    description: 'مواعيد الصلاة النهاردة، وابعت .اذان اسم المدينة عشان تغيّرها',
+  },
+  {
+    id: 'sticker',
+    usage: '.ملصق',
+    description: 'رد على صورة واكتب .ملصق تحوّلها لملصق',
+  },
+  {
+    id: 'group_lock',
+    usage: '.قفل',
+    description: 'تقفل الجروب للأدمنز بس (البوت لازم يكون أدمن)',
+  },
+  {
+    id: 'group_unlock',
+    usage: '.فتح',
+    description: 'تفتح الجروب للكل تاني',
+  },
+  {
+    id: 'mention',
+    usage: '.منشن',
+    description: 'تنبّه كل أدمنز الجروب في رسالة',
+  },
+  {
+    id: 'mute',
+    usage: '.كتم تشغيل / إيقاف',
+    description: 'تمنع غير الأدمنز من استخدام أوامر البوت في الجروب',
+  },
+  {
+    id: 'github',
+    usage: '.جيتهاب owner/repo',
+    description: 'تنزّل ريبو جيتهاب عام وتبعتهولك زي ملف',
+  },
+  {
     id: 'welcome',
     usage: '.ترحيب تشغيل / إيقاف',
     description: 'بتشغّل أو توقف رسايل الترحيب والوداع في الجروب',
@@ -39,6 +74,13 @@ const GUESS_WORDS = ['احزر', 'لعبه', 'لعبة', 'game'];
 const SCORE_WORDS = ['نقاطي', 'نقطي', 'نقاط', 'score'];
 const ANSWER_WORD = 'جوابي';
 const WELCOME_WORDS = ['ترحيب', 'الترحيب', 'welcome'];
+const PRAYER_WORDS = ['اذان', 'الاذان', 'صلاه', 'مواقيت'];
+const STICKER_WORDS = ['ملصق', 'ستيكر', 'sticker'];
+const LOCK_WORDS = ['قفل', 'اقفل', 'lock'];
+const UNLOCK_WORDS = ['فتح', 'افتح', 'unlock'];
+const MENTION_WORDS = ['منشن', 'mention', 'نادي'];
+const MUTE_WORDS = ['كتم', 'اسكت', 'mute'];
+const GITHUB_WORDS = ['جيتهاب', 'جيثب', 'github', 'ريبو'];
 const WELCOME_ON = ['تشغيل', 'فعل', 'شغل', 'on'];
 const WELCOME_OFF = ['ايقاف', 'قفل', 'وقف', 'off'];
 
@@ -72,6 +114,21 @@ export function parseCommand(text) {
 
   if (GUESS_WORDS.includes(words[0])) return { type: 'guess' };
   if (SCORE_WORDS.includes(words[0])) return { type: 'score' };
+  if (PRAYER_WORDS.includes(words[0])) {
+    return { type: 'prayer', city: raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim() };
+  }
+  if (STICKER_WORDS.includes(words[0])) return { type: 'sticker' };
+  if (LOCK_WORDS.includes(words[0])) return { type: 'group_lock' };
+  if (UNLOCK_WORDS.includes(words[0])) return { type: 'group_unlock' };
+  if (MENTION_WORDS.includes(words[0])) return { type: 'mention' };
+  if (MUTE_WORDS.includes(words[0])) {
+    if (WELCOME_ON.includes(words[1])) return { type: 'mute', action: 'on' };
+    if (WELCOME_OFF.includes(words[1])) return { type: 'mute', action: 'off' };
+    return { type: 'mute', action: 'status' };
+  }
+  if (GITHUB_WORDS.includes(words[0])) {
+    return { type: 'github', repo: words[1] || '' };
+  }
   if (WELCOME_WORDS.includes(words[0])) {
     if (WELCOME_ON.includes(words[1])) return { type: 'welcome', action: 'on' };
     if (WELCOME_OFF.includes(words[1])) return { type: 'welcome', action: 'off' };

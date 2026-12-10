@@ -50,7 +50,36 @@ export function createGroupSettings({ url, token, keyPrefix = 'kinbot:group' }, 
     }
   }
 
+  // Generic string keys, used for the per-chat city and the mute switch.
+  async function getValue(key, fallback = null) {
+    if (!enabled) return fallback;
+    try {
+      const value = await command(`get/${encodeURIComponent(sanitize(key))}`);
+      return value === null || value === undefined ? fallback : String(value);
+    } catch (err) {
+      logger.warn(`value read failed: ${err.message}`);
+      return fallback;
+    }
+  }
+
+  async function setValue(key, value) {
+    if (!enabled) return false;
+    try {
+      await command(`set/${encodeURIComponent(sanitize(key))}/${encodeURIComponent(String(value))}`);
+      return true;
+    } catch (err) {
+      logger.warn(`value write failed: ${err.message}`);
+      return false;
+    }
+  }
+
+  function sanitize(key) {
+    return String(key || '').replace(/[^\w@.:-]/g, '');
+  }
+
   return {
+    getValue,
+    setValue,
     welcomeEnabled: (groupId) => getFlag(groupId, 'welcome', true),
     setWelcome: (groupId, value) => setFlag(groupId, 'welcome', value),
     enabled,
