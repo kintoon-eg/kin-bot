@@ -15,6 +15,7 @@ const BAILEYS_LOG_LEVEL = process.env.BAILEYS_LOG_LEVEL || 'warn';
 export function createBaileysBot({
   config,
   onIncoming,
+  onGroupParticipants = async () => {},
   onQr = () => {},
   onPairCode = () => {},
   onStatus = () => {},
@@ -120,6 +121,61 @@ export function createBaileysBot({
       }
     });
 
+    // Welcome and goodbye. The event carries ids only, so the group name and
+    // photo are fetched here; both are best effort and never block the message.
+    const groupCache = new Map();
+    // Names seen in chats, so a welcome can say a person's name instead of their
+    // number. The participants event itself carries ids only.
+    const nameCache = new Map();
+    async function groupInfo(groupId) {
+      const cached = groupCache.get(groupId);
+      if (cached && Date.now() - cached.at < 10 * 60 * 1000) return cached.value;
+      const value = { subject: '', photoUrl: '' };
+      try {
+        const metadata = await sock.groupMetadata(groupId);
+        value.subject = metadata?.subject || '';
+      } catch (err) {
+        logger.warn(`group metadata failed for ${groupId}: ${err.message}`);
+      }
+      try {
+        value.photoUrl = (await sock.profilePictureUrl(groupId, 'image')) || '';
+      } catch {
+        // no photo, or not allowed to see it
+      }
+      groupCache.set(groupId, { value, at: Date.now() });
+      return value;
+    }
+
+    sock.ev.on('group-participants.update', async (update) => {
+      try {
+        const { id: groupId, participants = [], action } = update || {};
+        if (!groupId) return;
+        const selfId = (sock.user?.id || '').split(':')[0].split('@')[0];
+        const people = participants
+          .map((participant) => (typeof participant === 'string' ? participant : participant?.id))
+          .filter(Boolean)
+          .map((jid) => String(jid))
+          .filter((jid) => !selfId || !jid.startsWith(selfId))
+          .map((jid) => ({
+            jid,
+            name:
+              nameCache.get(String(jid).split('@')[0]) ||
+              String(jid).split('@')[0].replace(/^\+/, ''),
+          }));
+        if (!people.length) return;
+        const info = await groupInfo(groupId);
+        await onGroupParticipants({
+          groupId,
+          action,
+          participants: people,
+          subject: info.subject,
+          photoUrl: info.photoUrl,
+        });
+      } catch (err) {
+        logger.warn(`group participants handling failed: ${err.message}`);
+      }
+    });
+
     sock.ev.on('messages.upsert', ({ messages, type }) => {
       if (type !== 'notify') return;
       for (const message of messages) {
@@ -130,6 +186,9 @@ export function createBaileysBot({
 
         const text = extractText(message.message);
         if (!text) continue;
+
+        const senderKey = String(message.key.participant || chatId).split('@')[0];
+        if (message.pushName && senderKey) nameCache.set(senderKey, message.pushName);
 
         onIncoming({
           chatId,
@@ -207,6 +266,16 @@ export function createResponder({ getSocket, logger = console }) {
     );
   }
 
+  async function sendImageUrl({ chatId, url, caption, quoted }) {
+    const sock = getSocket();
+    if (!sock) throw new Error('not connected');
+    return sock.sendMessage(
+      chatId,
+      { image: { url }, caption },
+      quoted ? { quoted } : undefined,
+    );
+  }
+
   async function sendVideo({ chatId, videoPath, caption, quoted }) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
@@ -237,5 +306,5 @@ export function createResponder({ getSocket, logger = console }) {
     return sock.sendMessage(chatId, content, quoted ? { quoted } : undefined);
   }
 
-  return { sendText, sendImage, sendVideo, sendFile };
+  return { sendText, sendImage, sendImageUrl, sendVideo, sendFile };
 }

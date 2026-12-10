@@ -18,8 +18,29 @@ export const COMMANDS = [
     usage: '.تحميل <رابط>',
     description: 'تنزّل الفيديو من تيك توك أو يوتيوب أو انستجرام',
   },
+  {
+    id: 'guess',
+    usage: '.احزر',
+    description: 'تبدأ لعبة تخمين شخصية أنمي',
+  },
+  {
+    id: 'score',
+    usage: '.نقاطي',
+    description: 'بتقولك نقاطك في اللعبة',
+  },
+  {
+    id: 'welcome',
+    usage: '.ترحيب تشغيل / إيقاف',
+    description: 'بتشغّل أو توقف رسايل الترحيب والوداع في الجروب',
+  },
 ];
 const DOWNLOAD_WORD = 'تحميل';
+const GUESS_WORDS = ['احزر', 'لعبه', 'لعبة', 'game'];
+const SCORE_WORDS = ['نقاطي', 'نقطي', 'نقاط', 'score'];
+const ANSWER_WORD = 'جوابي';
+const WELCOME_WORDS = ['ترحيب', 'الترحيب', 'welcome'];
+const WELCOME_ON = ['تشغيل', 'فعل', 'شغل', 'on'];
+const WELCOME_OFF = ['ايقاف', 'قفل', 'وقف', 'off'];
 
 const SUPPORTED_HOSTS = [
   { platform: 'tiktok', hosts: ['tiktok.com', 'vm.tiktok.com', 'vt.tiktok.com'] },
@@ -49,6 +70,22 @@ export function parseCommand(text) {
   const words = normalized.split(' ');
   if (HELP_WORDS.includes(words[0])) return { type: 'help' };
 
+  if (GUESS_WORDS.includes(words[0])) return { type: 'guess' };
+  if (SCORE_WORDS.includes(words[0])) return { type: 'score' };
+  if (WELCOME_WORDS.includes(words[0])) {
+    if (WELCOME_ON.includes(words[1])) return { type: 'welcome', action: 'on' };
+    if (WELCOME_OFF.includes(words[1])) return { type: 'welcome', action: 'off' };
+    return { type: 'welcome', action: 'status' };
+  }
+  if (words[0] === ANSWER_WORD) {
+    const choice = answerNumber(words[1]);
+    return choice ? { type: 'answer', choice } : { type: 'answer_missing' };
+  }
+  // A bare number is an answer only while a game is live; the handler decides.
+  if (words.length === 1 && answerNumber(words[0])) {
+    return { type: 'answer', choice: answerNumber(words[0]), bare: true };
+  }
+
   if (words[0] === DOWNLOAD_WORD) {
     const url = extractUrl(raw);
     return url ? { type: 'download', url, explicit: true } : { type: 'download_missing_url' };
@@ -62,6 +99,13 @@ export function parseCommand(text) {
   }
 
   return { type: 'unknown' };
+}
+
+function answerNumber(word) {
+  const digits = String(word || '').replace(/[^\d]/g, '');
+  if (!digits) return null;
+  const value = Number(digits);
+  return value >= 1 && value <= 4 ? value : null;
 }
 
 export function extractUrl(text) {

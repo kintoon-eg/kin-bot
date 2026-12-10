@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { COMMANDS } from '../src/commands.js';
 import { createHandler } from '../src/handler.js';
 import { createRateLimiter } from '../src/rate-limit.js';
 import { DownloadError } from '../src/downloader.js';
@@ -83,7 +84,7 @@ test('the menu goes out as one video with the caption', async () => {
   assert.equal(calls[0].kind, 'video');
   assert.equal(calls[0].videoPath, VIDEO);
   assert.match(calls[0].caption, /KIN TON/);
-  assert.match(calls[0].caption, /Commands: 2/);
+  assert.match(calls[0].caption, new RegExp(`Commands: ${COMMANDS.length}`));
   assert.match(calls[0].caption, /Uptime: 1h 05m/);
 });
 

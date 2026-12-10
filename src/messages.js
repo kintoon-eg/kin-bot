@@ -62,3 +62,74 @@ export const notAllowed = () => 'الرقم ده مش مسموح له يستخد
 
 export const unknown = () =>
   'مش فاهم الأمر. ابعت .اوامر عشان تشوف الأوامر المتاحة.';
+
+// --- لعبة احزر ---
+
+export const guessQuestion = ({ options, seconds = 60, attempts = 2 }) =>
+  [
+    'KIN TON — احزر الشخصية',
+    'مين الشخصية دي؟',
+    '',
+    ...options.map((option, index) => `${index + 1}. ${option.name}`),
+    '',
+    `عندك ${seconds} ثانية و${attempts === 2 ? 'تجربتين' : `${attempts} محاولات`}.`,
+    'ابعت رقم الإجابة، أو اكتب .جوابي 1',
+  ].join('\n');
+
+export const guessBusy = () =>
+  'في لعبة شغالة هنا دلوقتي. خلّصها الأول وبعدين ابدأ واحدة تانية.';
+
+export const guessCorrect = ({ name, anime, points, total }) =>
+  [
+    `صح! ${name}${anime ? ` من ${anime}` : ''}`,
+    total === null || total === undefined
+      ? `+${points} نقطة`
+      : `+${points} نقطة — مجموعك بقى ${total}`,
+    'ابعت .احزر لو عايز لعبة جديدة.',
+  ].join('\n');
+
+export const guessWrong = ({ attemptsLeft }) =>
+  attemptsLeft === 1
+    ? 'غلط. فاضل لك محاولة واحدة بس.'
+    : `غلط. فاضل لك ${attemptsLeft} محاولات.`;
+
+export const guessReveal = ({ name, anime }) =>
+  `خلصت المحاولات. الإجابة كانت ${name}${anime ? ` من ${anime}` : ''}.`;
+
+export const guessTimeout = ({ name, anime }) =>
+  `الوقت خلص. الإجابة كانت ${name}${anime ? ` من ${anime}` : ''}.`;
+
+export const guessNeedNumber = () => 'ابعت رقم من 1 لـ 4، زي: .جوابي 2';
+
+export const guessNoGame = () => 'مفيش لعبة شغالة دلوقتي. ابعت .احزر تبدأ واحدة.';
+
+export const scoreLine = ({ points }) =>
+  [`نقاطك: ${points}`, 'ابعت .احزر عشان تزوّدها.'].join('\n');
+
+export const scoreNotSaved = () =>
+  'نقاطك اتسجلت بس مخزون النقاط مش راضي يستجيب دلوقتي. جرب .نقاطي تاني بعد شوية.';
+
+export const gameImageFailed = () => 'مقدرتش أبعت صورة الشخصية. جرب .احزر تاني.';
+
+// --- ترحيب ووداع الجروبات ---
+
+export const groupWelcome = ({ name, group }) =>
+  [
+    'KIN TON',
+    `أهلاً ${name} في ${group}`,
+    'نوّرت الجروب. اكتب .اوامر عشان تشوف اللي البوت بيعمله.',
+  ].join('\n');
+
+export const groupGoodbye = ({ name, group }) =>
+  ['KIN TON', `${name} ساب ${group}.`, 'بالتوفيق في اللي جاي.'].join('\n');
+
+export const welcomeOn = () => 'تمام، رسايل الترحيب والوداع شغالة في الجروب ده.';
+
+export const welcomeOff = () => 'تمام، رسايل الترحيب والوداع اتوقفت في الجروب ده.';
+
+export const welcomeStatus = ({ enabled }) =>
+  enabled
+    ? 'رسايل الترحيب والوداع شغالة هنا. عايز توقفها؟ اكتب .ترحيب إيقاف'
+    : 'رسايل الترحيب والوداع متوقفة هنا. عايز تشغّلها؟ اكتب .ترحيب تشغيل';
+
+export const welcomeOnlyGroups = () => 'الأمر ده للجروبات بس.';

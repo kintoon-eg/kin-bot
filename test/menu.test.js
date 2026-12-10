@@ -14,8 +14,8 @@ test('the command count is computed, not typed', () => {
     commands: [...COMMANDS, { id: 'x', usage: '.شيء', description: 'أمر تجريبي' }],
     uptimeMs: 0,
   });
-  assert.match(two, /Commands: 2/);
-  assert.match(three, /Commands: 3/);
+  assert.match(two, new RegExp(`Commands: ${COMMANDS.length}`));
+  assert.match(three, new RegExp(`Commands: ${COMMANDS.length + 1}`));
 });
 
 test('uptime is computed and readable', () => {
@@ -52,7 +52,7 @@ test('the quick view carries mode, prefix and the command count', () => {
   const menu = buildMenu({ commands: COMMANDS, uptimeMs: 0, mode: 'Public', prefix: '.' });
   assert.match(menu, /Mode: Public/);
   assert.match(menu, /Prefix: \./);
-  assert.match(menu, /Commands: 2/);
+  assert.match(menu, new RegExp(`Commands: ${COMMANDS.length}`));
 });
 
 test('every command in the list appears in the menu', () => {

@@ -11,6 +11,7 @@ import { existsSync } from 'node:fs';
 import { COMMANDS, parseCommand } from './commands.js';
 import { buildMenu, MENU_CAPTION_LIMIT } from './menu.js';
 import { decideDelivery } from './downloader.js';
+import { pickRound } from './characters.js';
 import { messageForError } from './errors.js';
 import * as M from './messages.js';
 
@@ -23,7 +24,14 @@ export function createHandler({
   startedAt = Date.now(),
   commands = COMMANDS,
   nameResolver = async () => '',
+  characters = [],
+  scoreStore = { get: async () => 0, add: async () => null },
+  guess = { durationMs: 60000, attempts: 2 },
+  groupSettings = { welcomeEnabled: async () => true, setWelcome: async () => false },
 }) {
+  // One live game per chat, keyed by chat id. The timer sends the reveal when
+  // nobody answers in time.
+  const games = new Map();
   const busy = new Set();
   const menuMedia =
     config.menuMediaPath && existsSync(config.menuMediaPath) ? config.menuMediaPath : null;
@@ -112,7 +120,123 @@ export function createHandler({
     }
   }
 
-  return async function handleIncoming(message) {
+  function clearGame(chatId) {
+    const game = games.get(chatId);
+    if (game?.timer) clearTimeout(game.timer);
+    games.delete(chatId);
+  }
+
+  async function startGame({ chatId, quoted }) {
+    if (games.has(chatId)) {
+      await reply(chatId, M.guessBusy(), quoted);
+      return;
+    }
+    if (!characters.length) {
+      logger.warn('the character pool is empty: .احزر cannot start');
+      await reply(chatId, M.gameImageFailed(), quoted);
+      return;
+    }
+
+    const round = pickRound(characters);
+    const game = {
+      round,
+      attemptsLeft: guess.attempts,
+      timer: null,
+      startedAt: Date.now(),
+    };
+    games.set(chatId, game);
+
+    try {
+      await responder.sendImage({
+        chatId,
+        imagePath: round.character.path,
+        caption: M.guessQuestion({
+          options: round.options,
+          seconds: Math.round(guess.durationMs / 1000),
+          attempts: guess.attempts,
+        }),
+        quoted,
+      });
+    } catch (err) {
+      logger.warn(`guess image failed in ${chatId}: ${err.message}`);
+      clearGame(chatId);
+      await reply(chatId, M.gameImageFailed(), quoted);
+      return;
+    }
+
+    game.timer = setTimeout(() => {
+      const live = games.get(chatId);
+      if (live !== game) return;
+      clearGame(chatId);
+      reply(
+        chatId,
+        M.guessTimeout({ name: round.character.name, anime: round.character.anime }),
+      ).catch(() => {});
+    }, guess.durationMs);
+    if (typeof game.timer.unref === 'function') game.timer.unref();
+  }
+
+  async function answerGame({ chatId, senderId, choice, quoted }) {
+    const game = games.get(chatId);
+    if (!game) return false;
+    const { character } = game.round;
+
+    if (choice === game.round.answerIndex + 1) {
+      clearGame(chatId);
+      const total = await scoreStore.add(senderId, 1);
+      await reply(
+        chatId,
+        M.guessCorrect({ name: character.name, anime: character.anime, points: 1, total }),
+        quoted,
+      );
+      return true;
+    }
+
+    game.attemptsLeft -= 1;
+    if (game.attemptsLeft <= 0) {
+      clearGame(chatId);
+      await reply(chatId, M.guessReveal({ name: character.name, anime: character.anime }), quoted);
+      return true;
+    }
+    await reply(chatId, M.guessWrong({ attemptsLeft: game.attemptsLeft }), quoted);
+    return true;
+  }
+
+  async function handleGroupParticipants({
+    groupId,
+    action,
+    participants = [],
+    subject = '',
+    photoUrl = '',
+  }) {
+    if (action !== 'add' && action !== 'remove') return;
+    if (!groupId || !participants.length) return;
+
+    const enabled = await groupSettings.welcomeEnabled(groupId);
+    if (!enabled) return;
+
+    const names = participants
+      .map((participant) => String(participant.name || participant.jid || '').trim())
+      .filter(Boolean)
+      .join(' و ');
+    if (!names) return;
+
+    const group = subject || 'الجروب';
+    const body =
+      action === 'add' ? M.groupWelcome({ name: names, group }) : M.groupGoodbye({ name: names, group });
+
+    if (photoUrl) {
+      try {
+        await responder.sendImageUrl({ chatId: groupId, url: photoUrl, caption: body });
+        return;
+      } catch (err) {
+        logger.warn(`welcome image failed in ${groupId}: ${err.message}`);
+      }
+    }
+    await reply(groupId, body);
+  }
+
+  async function handleIncoming(message) {
     const { chatId, senderId, isGroup, text, quoted, fromMe } = message;
     if (fromMe) return;
 
@@ -130,6 +254,52 @@ export function createHandler({
       await sendMenu({ chatId, isGroup, quoted, senderName: message.senderName });
       return;
     }
+    if (command.type === 'welcome') {
+      if (!isGroup) {
+        await reply(chatId, M.welcomeOnlyGroups(), quoted);
+        return;
+      }
+      if (command.action === 'status') {
+        const enabled = await groupSettings.welcomeEnabled(chatId);
+        await reply(chatId, M.welcomeStatus({ enabled }), quoted);
+        return;
+      }
+      const wantOn = command.action === 'on';
+      const saved = await groupSettings.setWelcome(chatId, wantOn);
+      if (!saved) {
+        await reply(chatId, M.scoreNotSaved(), quoted);
+        return;
+      }
+      await reply(chatId, wantOn ? M.welcomeOn() : M.welcomeOff(), quoted);
+      return;
+    }
+
+    if (command.type === 'guess') {
+      await startGame({ chatId, quoted });
+      return;
+    }
+    if (command.type === 'score') {
+      const points = await scoreStore.get(senderId);
+      await reply(chatId, M.scoreLine({ points }), quoted);
+      return;
+    }
+    if (command.type === 'answer' || command.type === 'answer_missing') {
+      const live = games.has(chatId);
+      if (!live) {
+        // A stray number in a chat with no game is not worth an answer.
+        if (command.type === 'answer_missing' || !command.bare) {
+          await reply(chatId, M.guessNoGame(), quoted);
+        }
+        return;
+      }
+      if (command.type === 'answer_missing') {
+        await reply(chatId, M.guessNeedNumber(), quoted);
+        return;
+      }
+      await answerGame({ chatId, senderId, choice: command.choice, quoted });
+      return;
+    }
+
     if (command.type === 'download_missing_url') {
       await reply(chatId, M.missingUrl(), quoted);
       return;
@@ -152,5 +322,8 @@ export function createHandler({
     }
 
     await runDownload({ chatId, url: command.url, quoted });
-  };
+  }
+
+  handleIncoming.groupParticipants = handleGroupParticipants;
+  return handleIncoming;
 }

@@ -1,0 +1,505 @@
+{
+ "source": "anilist top characters by favourites, images converted to 360px jpeg",
+ "characters": [
+  {
+   "file": "c001.jpg",
+   "name": "Satoru Gojou",
+   "anime": "Jujutsu Kaisen"
+  },
+  {
+   "file": "c002.jpg",
+   "name": "Levi",
+   "anime": "Shingeki no Kyojin"
+  },
+  {
+   "file": "c003.jpg",
+   "name": "Luffy Monkey",
+   "anime": "ONE PIECE"
+  },
+  {
+   "file": "c004.jpg",
+   "name": "Killua Zoldyck",
+   "anime": "HUNTER×HUNTER"
+  },
+  {
+   "file": "c005.jpg",
+   "name": "Eren Yeager",
+   "anime": "Shingeki no Kyojin"
+  },
+  {
+   "file": "c006.jpg",
+   "name": "Zoro Roronoa",
+   "anime": "ONE PIECE"
+  },
+  {
+   "file": "c007.jpg",
+   "name": "Lelouch Lamperouge",
+   "anime": "Code Geass: Hangyaku no Lelouch"
+  },
+  {
+   "file": "c008.jpg",
+   "name": "Emilia",
+   "anime": "Re:Zero kara Hajimeru Isekai Seikatsu"
+  },
+  {
+   "file": "c009.jpg",
+   "name": "L Lawliet",
+   "anime": "DEATH NOTE"
+  },
+  {
+   "file": "c010.jpg",
+   "name": "Ken Kaneki",
+   "anime": "Tokyo Ghoul"
+  },
+  {
+   "file": "c011.jpg",
+   "name": "Mikasa Ackerman",
+   "anime": "Shingeki no Kyojin"
+  },
+  {
+   "file": "c012.jpg",
+   "name": "Arataka Reigen",
+   "anime": "Mob Psycho 100"
+  },
+  {
+   "file": "c013.jpg",
+   "name": "Guts",
+   "anime": "Kenpuu Denki Berserk"
+  },
+  {
+   "file": "c014.jpg",
+   "name": "Maomao",
+   "anime": "Kusuriya no Hitorigoto"
+  },
+  {
+   "file": "c015.jpg",
+   "name": "Frieren",
+   "anime": "Sousou no Frieren"
+  },
+  {
+   "file": "c016.jpg",
+   "name": "Kurisu Makise",
+   "anime": "Steins;Gate"
+  },
+  {
+   "file": "c017.jpg",
+   "name": "Thorfinn Karlsefni",
+   "anime": "Vinland Saga"
+  },
+  {
+   "file": "c018.jpg",
+   "name": "Makima",
+   "anime": "Chainsaw Man"
+  },
+  {
+   "file": "c019.jpg",
+   "name": "Itachi Uchiha",
+   "anime": "NARUTO"
+  },
+  {
+   "file": "c020.jpg",
+   "name": "Kakashi Hatake",
+   "anime": "NARUTO"
+  },
+  {
+   "file": "c021.jpg",
+   "name": "Rintarou Okabe",
+   "anime": "Steins;Gate"
+  },
+  {
+   "file": "c022.jpg",
+   "name": "Yuuji Itadori",
+   "anime": "Jujutsu Kaisen"
+  },
+  {
+   "file": "c023.jpg",
+   "name": "Mai Sakurajima",
+   "anime": "Seishun Buta Yarou wa Bunny Girl Senpai no Yume wo Minai"
+  },
+  {
+   "file": "c024.jpg",
+   "name": "Denji",
+   "anime": "Chainsaw Man"
+  },
+  {
+   "file": "c025.jpg",
+   "name": "Kurapika",
+   "anime": "HUNTER×HUNTER"
+  },
+  {
+   "file": "c026.jpg",
+   "name": "Light Yagami",
+   "anime": "DEATH NOTE"
+  },
+  {
+   "file": "c027.jpg",
+   "name": "Shigeo Kageyama",
+   "anime": "Mob Psycho 100"
+  },
+  {
+   "file": "c028.jpg",
+   "name": "Power",
+   "anime": "Chainsaw Man"
+  },
+  {
+   "file": "c029.jpg",
+   "name": "Violet Evergarden",
+   "anime": "Violet Evergarden"
+  },
+  {
+   "file": "c030.jpg",
+   "name": "Kaguya Shinomiya",
+   "anime": "Kaguya-sama wa Kokurasetai: Tensaitachi no Renai Zunousen"
+  },
+  {
+   "file": "c031.jpg",
+   "name": "Edward Elric",
+   "anime": "Hagane no Renkinjutsushi"
+  },
+  {
+   "file": "c032.jpg",
+   "name": "Naruto Uzumaki",
+   "anime": "NARUTO"
+  },
+  {
+   "file": "c033.jpg",
+   "name": "Tanjirou Kamado",
+   "anime": "Kimetsu no Yaiba"
+  },
+  {
+   "file": "c034.jpg",
+   "name": "Sakura Matou",
+   "anime": "Fate/stay night"
+  },
+  {
+   "file": "c035.jpg",
+   "name": "Megumi Fushiguro",
+   "anime": "Jujutsu Kaisen"
+  },
+  {
+   "file": "c036.jpg",
+   "name": "Marin Kitagawa",
+   "anime": "Sono Bisque Doll wa Koi wo Suru"
+  },
+  {
+   "file": "c037.jpg",
+   "name": "Joseph Joestar",
+   "anime": "JoJo no Kimyou na Bouken (2000)"
+  },
+  {
+   "file": "c038.jpg",
+   "name": "Shouto Todoroki",
+   "anime": "Boku no Hero Academia"
+  },
+  {
+   "file": "c039.jpg",
+   "name": "Askeladd",
+   "anime": "Vinland Saga"
+  },
+  {
+   "file": "c040.jpg",
+   "name": "Megumin",
+   "anime": "Kono Subarashii Sekai ni Shukufuku wo!"
+  },
+  {
+   "file": "c041.jpg",
+   "name": "Rem",
+   "anime": "Re:Zero kara Hajimeru Isekai Seikatsu"
+  },
+  {
+   "file": "c042.jpg",
+   "name": "Katsuki Bakugou",
+   "anime": "Boku no Hero Academia"
+  },
+  {
+   "file": "c043.jpg",
+   "name": "Osamu Dazai",
+   "anime": "Bungou Stray Dogs"
+  },
+  {
+   "file": "c044.jpg",
+   "name": "Subaru Natsuki",
+   "anime": "Re:Zero kara Hajimeru Isekai Seikatsu"
+  },
+  {
+   "file": "c045.jpg",
+   "name": "Gintoki Sakata",
+   "anime": "Gintama"
+  },
+  {
+   "file": "c046.jpg",
+   "name": "Chika Fujiwara",
+   "anime": "Kaguya-sama wa Kokurasetai: Tensaitachi no Renai Zunousen"
+  },
+  {
+   "file": "c047.jpg",
+   "name": "Itsuki Nakano",
+   "anime": "Go-toubun no Hanayome"
+  },
+  {
+   "file": "c048.jpg",
+   "name": "Ichigo",
+   "anime": "Darling in the Franxx"
+  },
+  {
+   "file": "c049.jpg",
+   "name": "Kiyotaka Ayanokouji",
+   "anime": "Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e"
+  },
+  {
+   "file": "c050.jpg",
+   "name": "Gon Freecss",
+   "anime": "HUNTER×HUNTER"
+  },
+  {
+   "file": "c051.jpg",
+   "name": "Senkuu Ishigami",
+   "anime": "Dr. STONE"
+  },
+  {
+   "file": "c052.jpg",
+   "name": "Sanji",
+   "anime": "ONE PIECE"
+  },
+  {
+   "file": "c053.jpg",
+   "name": "Saitama",
+   "anime": "One Punch Man"
+  },
+  {
+   "file": "c054.jpg",
+   "name": "Miko Iino",
+   "anime": "Kaguya-sama wa Kokurasetai: Tensaitachi no Renai Zunousen"
+  },
+  {
+   "file": "c055.jpg",
+   "name": "Jin-U Seong",
+   "anime": "Na Honjaman Level Up"
+  },
+  {
+   "file": "c056.jpg",
+   "name": "Robin Nico",
+   "anime": "ONE PIECE"
+  },
+  {
+   "file": "c057.jpg",
+   "name": "Kusuo Saiki",
+   "anime": "Saiki Kusuo no Ψ-nan (ONA)"
+  },
+  {
+   "file": "c058.jpg",
+   "name": "Asuka Langley Souryuu",
+   "anime": "Shin Seiki Evangelion"
+  },
+  {
+   "file": "c059.jpg",
+   "name": "Ichigo Kurosaki",
+   "anime": "BLEACH"
+  },
+  {
+   "file": "c060.jpg",
+   "name": "Hitagi Senjougahara",
+   "anime": "Bakemonogatari"
+  },
+  {
+   "file": "c061.jpg",
+   "name": "Aki Hayakawa",
+   "anime": "Chainsaw Man"
+  },
+  {
+   "file": "c062.jpg",
+   "name": "Zero Two",
+   "anime": "Darling in the Franxx"
+  },
+  {
+   "file": "c063.jpg",
+   "name": "Izumi Miyamura",
+   "anime": "Hori-san to Miyamura-kun"
+  },
+  {
+   "file": "c064.jpg",
+   "name": "Inosuke Hashibira",
+   "anime": "Kimetsu no Yaiba"
+  },
+  {
+   "file": "c065.jpg",
+   "name": "Roy Mustang",
+   "anime": "Hagane no Renkinjutsushi"
+  },
+  {
+   "file": "c066.jpg",
+   "name": "Shouyou Hinata",
+   "anime": "Haikyuu!!"
+  },
+  {
+   "file": "c067.jpg",
+   "name": "Nezuko Kamado",
+   "anime": "Kimetsu no Yaiba"
+  },
+  {
+   "file": "c068.jpg",
+   "name": "Yuu Ishigami",
+   "anime": "Kaguya-sama wa Kokurasetai: Tensaitachi no Renai Zunousen"
+  },
+  {
+   "file": "c069.jpg",
+   "name": "Yor Forger",
+   "anime": "SPY×FAMILY"
+  },
+  {
+   "file": "c070.jpg",
+   "name": "Spike Spiegel",
+   "anime": "Cowboy Bebop"
+  },
+  {
+   "file": "c071.jpg",
+   "name": "Joutarou Kuujou",
+   "anime": "JoJo no Kimyou na Bouken (2000)"
+  },
+  {
+   "file": "c072.jpg",
+   "name": "Armin Arlert",
+   "anime": "Shingeki no Kyojin"
+  },
+  {
+   "file": "c073.jpg",
+   "name": "Hisoka Morow",
+   "anime": "HUNTER×HUNTER"
+  },
+  {
+   "file": "c074.jpg",
+   "name": "Hange Zoe",
+   "anime": "Shingeki no Kyojin"
+  },
+  {
+   "file": "c075.jpg",
+   "name": "Izuku Midoriya",
+   "anime": "Boku no Hero Academia"
+  },
+  {
+   "file": "c076.jpg",
+   "name": "Shinobu Oshino",
+   "anime": "Bakemonogatari"
+  },
+  {
+   "file": "c077.jpg",
+   "name": "Zenitsu Agatsuma",
+   "anime": "Kimetsu no Yaiba"
+  },
+  {
+   "file": "c078.jpg",
+   "name": "Kento Nanami",
+   "anime": "Jujutsu Kaisen"
+  },
+  {
+   "file": "c079.jpg",
+   "name": "Rimuru Tempest",
+   "anime": "Tensei Shitara Slime Datta Ken"
+  },
+  {
+   "file": "c080.jpg",
+   "name": "Sasuke Uchiha",
+   "anime": "NARUTO"
+  },
+  {
+   "file": "c081.jpg",
+   "name": "Nobara Kugisaki",
+   "anime": "Jujutsu Kaisen"
+  },
+  {
+   "file": "c082.jpg",
+   "name": "Anya Forger",
+   "anime": "SPY×FAMILY"
+  },
+  {
+   "file": "c083.jpg",
+   "name": "Erwin Smith",
+   "anime": "Shingeki no Kyojin"
+  },
+  {
+   "file": "c084.jpg",
+   "name": "Maki Zenin",
+   "anime": "Jujutsu Kaisen"
+  },
+  {
+   "file": "c085.jpg",
+   "name": "Yato",
+   "anime": "Noragami"
+  },
+  {
+   "file": "c086.jpg",
+   "name": "Rin Toosaka",
+   "anime": "Fate/stay night"
+  },
+  {
+   "file": "c087.jpg",
+   "name": "Hitori Gotou",
+   "anime": "Bocchi the Rock!"
+  },
+  {
+   "file": "c088.jpg",
+   "name": "Hachiman Hikigaya",
+   "anime": "Yahari Ore no Seishun Love Come wa Machigatteiru."
+  },
+  {
+   "file": "c089.jpg",
+   "name": "Homura Akemi",
+   "anime": "Mahou Shoujo Madoka☆Magica"
+  },
+  {
+   "file": "c090.jpg",
+   "name": "Koyomi Araragi",
+   "anime": "Bakemonogatari"
+  },
+  {
+   "file": "c091.jpg",
+   "name": "Tobio Kageyama",
+   "anime": "Haikyuu!!"
+  },
+  {
+   "file": "c092.jpg",
+   "name": "Giyuu Tomioka",
+   "anime": "Kimetsu no Yaiba"
+  },
+  {
+   "file": "c093.jpg",
+   "name": "Artoria Pendragon",
+   "anime": "Fate/stay night"
+  },
+  {
+   "file": "c094.jpg",
+   "name": "Sukuna",
+   "anime": "Jujutsu Kaisen"
+  },
+  {
+   "file": "c095.jpg",
+   "name": "Kana Arima",
+   "anime": "Kaguya-sama wa Kokurasetai: Tensaitachi no Renai Zunousen"
+  },
+  {
+   "file": "c096.jpg",
+   "name": "Kyouko Hori",
+   "anime": "Hori-san to Miyamura-kun"
+  },
+  {
+   "file": "c097.jpg",
+   "name": "Yuuta Okkotsu",
+   "anime": "Jujutsu Kaisen"
+  },
+  {
+   "file": "c098.jpg",
+   "name": "Rei Ayanami",
+   "anime": "Shin Seiki Evangelion"
+  },
+  {
+   "file": "c099.jpg",
+   "name": "Shouko Nishimiya",
+   "anime": "Koe no Katachi"
+  },
+  {
+   "file": "c100.jpg",
+   "name": "Roxy Migurdia",
+   "anime": "Mushoku Tensei: Isekai Ittara Honki Dasu"
+  }
+ ]
+}

@@ -11,6 +11,9 @@ const DEFAULTS = {
   perUserWindowMs: 10 * 60 * 1000,
   perUserMax: 3,
   perUserDailyMax: 20,
+  charactersPath: 'assets/characters',
+  guessDurationMs: 60000,
+  guessAttempts: 2,
 };
 
 export function loadBaileysConfig(env = process.env) {
@@ -41,6 +44,11 @@ export function loadBaileysConfig(env = process.env) {
       windowMs: Number(env.RATE_WINDOW_MS || DEFAULTS.perUserWindowMs),
       max: Number(env.RATE_MAX || DEFAULTS.perUserMax),
       dailyMax: Number(env.RATE_DAILY_MAX || DEFAULTS.perUserDailyMax),
+    },
+    charactersPath: String(env.CHARACTERS_PATH || DEFAULTS.charactersPath),
+    guess: {
+      durationMs: Number(env.GUESS_SECONDS || 60) * 1000,
+      attempts: Number(env.GUESS_ATTEMPTS || DEFAULTS.guessAttempts),
     },
     store: {
       url: storeUrl,

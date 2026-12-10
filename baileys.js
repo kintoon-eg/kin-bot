@@ -9,6 +9,9 @@ import QRCode from 'qrcode';
 import qrcodeTerminal from 'qrcode-terminal';
 import { loadBaileysConfig } from './src/config-baileys.js';
 import { createSessionStore } from './src/session-store.js';
+import { createScoreStore } from './src/score-store.js';
+import { createGroupSettings } from './src/group-settings.js';
+import { loadCharacters } from './src/characters.js';
 import { createRateLimiter } from './src/rate-limit.js';
 import { createDownloader } from './src/downloader.js';
 import { createHandler } from './src/handler.js';
@@ -131,6 +134,8 @@ async function main() {
   const bot = createBaileysBot({
     config,
     onIncoming: (message) => handler(message).catch((err) => console.error(err.message)),
+    onGroupParticipants: (event) =>
+      handler.groupParticipants(event).catch((err) => console.error(err.message)),
     onQr: (qr) => {
       state.qr = qr;
       if (qr) {
@@ -177,6 +182,17 @@ async function main() {
     }
   }
 
+  const scoreStore = createScoreStore(config.store);
+  const groupSettings = createGroupSettings(config.store);
+
+  let characters = [];
+  try {
+    characters = loadCharacters(config.charactersPath);
+    console.log(`character pool loaded: ${characters.length}`);
+  } catch (err) {
+    console.warn(`character pool missing: ${err.message}`);
+  }
+
   const handler = createHandler({
     config,
     responder,
@@ -184,6 +200,10 @@ async function main() {
     limiter,
     nameResolver,
     startedAt: Date.now(),
+    characters,
+    scoreStore,
+    groupSettings,
+    guess: config.guess,
   });
 
   const server = createStatusServer({ config, state });
