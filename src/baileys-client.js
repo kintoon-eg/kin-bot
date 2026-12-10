@@ -97,6 +97,18 @@ export function createBaileysBot({
         }
         if (stopped) return;
 
+        // 515 (restartRequired) arrives right after a pairing code is accepted;
+        // the socket has to come straight back, so do not back off for it.
+        if (statusCode === DisconnectReason.restartRequired) {
+          logger.log('restart required after pairing; reconnecting now');
+          clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(() => {
+            start().catch((err) => logger.error(`reconnect failed: ${err.message}`));
+          }, 50);
+          if (typeof reconnectTimer.unref === 'function') reconnectTimer.unref();
+          return;
+        }
+
         attempt += 1;
         const delay = Math.min(30000, 2000 * attempt);
         logger.warn(`connection closed (${statusCode || 'unknown'}), reconnecting in ${delay}ms`);
