@@ -47,20 +47,29 @@ export function createBaileysBot({
       onCredsSaved();
     });
 
-    // The pairing code can only be requested once the socket has reached the
-    // point where it would show a QR, so it is requested on the first qr event
-    // rather than straight after makeWASocket.
+    // The pairing-code flow starts right after the socket is created: Baileys
+    // expects requestPairingCode to be called while the socket is still linking,
+    // not after it has committed to the QR handshake. A short wait lets the
+    // websocket open, and a couple of retries cover the moment it is not ready.
     let pairRequested = false;
     async function requestPairCode() {
       if (pairRequested) return;
       pairRequested = true;
-      try {
-        const code = await sock.requestPairingCode(config.pairPhone);
-        onPairCode(code);
-        logger.log(`pairing code: ${code}`);
-      } catch (err) {
-        logger.error(`pairing code failed: ${err.message}`);
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          await new Promise((r) => setTimeout(r, 1200 + attempt * 1500));
+          const code = await sock.requestPairingCode(config.pairPhone);
+          onPairCode(code);
+          logger.log(`pairing code: ${code}`);
+          return;
+        } catch (err) {
+          logger.error(`pairing code attempt ${attempt + 1} failed: ${err.message}`);
+        }
       }
+    }
+
+    if (config.pairPhone && !state.creds.registered) {
+      requestPairCode();
     }
 
     sock.ev.on('connection.update', (update) => {
