@@ -139,7 +139,7 @@ export function createBaileysBot({
   // at first-qr did not produce a code (for example when PAIR_PHONE was missing
   // from the environment at boot). The number comes from the caller.
   async function requestPairingCode(phone) {
-    const s = getSocket();
+    const s = sock;
     if (!s) throw new Error('no socket yet');
     const digits = String(phone || '').replace(/\D/g, '');
     if (!digits) throw new Error('no phone number');
