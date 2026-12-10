@@ -36,3 +36,54 @@ test('group and ignored chats are told apart', () => {
   assert.equal(isIgnoredChat('201125649962@s.whatsapp.net'), false);
   assert.equal(isIgnoredChat(undefined), true);
 });
+
+import { resolveMediaMessage, unwrapMessage } from '../src/message-text.js';
+
+test('resolveMediaMessage finds media in the message itself', () => {
+  const message = { key: { remoteJid: 'x@s.whatsapp.net' }, message: { imageMessage: { url: 'u' } } };
+  const resolved = resolveMediaMessage(message);
+  assert.equal(resolved.type, 'imageMessage');
+  assert.equal(resolved.target, message);
+});
+
+test('resolveMediaMessage finds the picture a command replied to', () => {
+  const message = {
+    key: { remoteJid: 'x@s.whatsapp.net' },
+    message: {
+      extendedTextMessage: {
+        text: '.ملصق',
+        contextInfo: {
+          stanzaId: 'QUOTED',
+          participant: 'p@s.whatsapp.net',
+          quotedMessage: { imageMessage: { url: 'u' } },
+        },
+      },
+    },
+  };
+  const resolved = resolveMediaMessage(message);
+  assert.equal(resolved.type, 'imageMessage');
+  assert.equal(resolved.target.key.id, 'QUOTED');
+  assert.ok(resolved.target.message.imageMessage);
+});
+
+test('resolveMediaMessage unwraps an ephemeral quoted picture', () => {
+  const message = {
+    key: { remoteJid: 'x@s.whatsapp.net' },
+    message: {
+      extendedTextMessage: {
+        text: '.ملصق',
+        contextInfo: {
+          stanzaId: 'Q2',
+          quotedMessage: { ephemeralMessage: { message: { imageMessage: { url: 'u' } } } },
+        },
+      },
+    },
+  };
+  assert.equal(resolveMediaMessage(message).type, 'imageMessage');
+  assert.equal(unwrapMessage({ ephemeralMessage: { message: { imageMessage: {} } } }).imageMessage !== undefined, true);
+});
+
+test('resolveMediaMessage returns null when nothing carries media', () => {
+  assert.equal(resolveMediaMessage({ key: {}, message: { extendedTextMessage: { text: 'hi' } } }), null);
+  assert.equal(resolveMediaMessage({}), null);
+});

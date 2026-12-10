@@ -9,7 +9,7 @@ import makeWASocket, {
   useMultiFileAuthState,
 } from 'baileys';
 import pino from 'pino';
-import { extractText, isGroupChat, isIgnoredChat } from './message-text.js';
+import { extractText, isGroupChat, isIgnoredChat, resolveMediaMessage } from './message-text.js';
 
 const BAILEYS_LOG_LEVEL = process.env.BAILEYS_LOG_LEVEL || 'warn';
 const quietLogger = pino({ level: 'silent' });
@@ -333,13 +333,13 @@ export function createResponder({ getSocket, logger = console }) {
   async function downloadMedia(message) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
-    const inner = message?.message;
-    if (!inner) return null;
-    const type = Object.keys(inner)[0];
-    const usable = ['imageMessage', 'videoMessage', 'stickerMessage', 'documentMessage'];
-    if (!usable.includes(type)) return null;
+    const resolved = resolveMediaMessage(message);
+    if (!resolved) return null;
     const { downloadMediaMessage } = await import('baileys');
-    return downloadMediaMessage(message, 'buffer', {}, { logger: quietLogger, reuploadRequest: sock.updateMediaMessage });
+    return downloadMediaMessage(resolved.target, 'buffer', {}, {
+      logger: quietLogger,
+      reuploadRequest: sock.updateMediaMessage,
+    });
   }
 
   async function groupMetadata(chatId) {

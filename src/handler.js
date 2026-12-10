@@ -315,9 +315,11 @@ export function createHandler({
     try {
       const buffer = await responder.downloadMedia(quoted);
       if (!buffer) {
+        logger.log('sticker: no image found in the replied message');
         await reply(chatId, M.stickerNeedsPhoto(), quoted);
         return;
       }
+      logger.log(`sticker: got ${buffer.length} bytes, converting`);
       if (buffer.length > 8 * 1024 * 1024) {
         await reply(chatId, M.stickerTooBig(), quoted);
         return;

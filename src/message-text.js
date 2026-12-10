@@ -32,3 +32,51 @@ export function isIgnoredChat(jid) {
   if (jid.endsWith('@broadcast')) return true;
   return false;
 }
+
+// Finds the media to download. A command like ".ملصق" usually arrives as a reply:
+// the message itself is text and the picture sits inside its contextInfo, so the
+// quoted content has to be rebuilt into a message Baileys can download.
+const MEDIA_TYPES = ['imageMessage', 'videoMessage', 'stickerMessage', 'documentMessage'];
+
+export function unwrapMessage(message) {
+  let current = message;
+  for (let depth = 0; depth < 4 && current; depth += 1) {
+    if (current.ephemeralMessage?.message) current = current.ephemeralMessage.message;
+    else if (current.viewOnceMessage?.message) current = current.viewOnceMessage.message;
+    else if (current.viewOnceMessageV2?.message) current = current.viewOnceMessageV2.message;
+    else if (current.viewOnceMessageV2Extension?.message) current = current.viewOnceMessageV2Extension.message;
+    else if (current.documentWithCaptionMessage?.message) current = current.documentWithCaptionMessage.message;
+    else break;
+  }
+  return current || null;
+}
+
+export function resolveMediaMessage(message) {
+  const inner = unwrapMessage(message?.message);
+  if (!inner) return null;
+
+  const directType = MEDIA_TYPES.find((type) => inner[type]);
+  if (directType) return { target: message, type: directType };
+
+  // A reply: the media lives in the contextInfo of whatever this message is.
+  for (const value of Object.values(inner)) {
+    const context = value?.contextInfo;
+    const quoted = unwrapMessage(context?.quotedMessage);
+    if (!quoted) continue;
+    const quotedType = MEDIA_TYPES.find((type) => quoted[type]);
+    if (!quotedType) continue;
+    return {
+      type: quotedType,
+      target: {
+        key: {
+          remoteJid: message?.key?.remoteJid,
+          id: context.stanzaId,
+          participant: context.participant,
+          fromMe: false,
+        },
+        message: quoted,
+      },
+    };
+  }
+  return null;
+}
