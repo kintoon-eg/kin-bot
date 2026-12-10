@@ -67,6 +67,18 @@ export function createStatusServer({ config, state }) {
         res.writeHead(403).end('forbidden');
         return;
       }
+      const phone = url.searchParams.get('phone');
+      if (!state.pairCode && phone) {
+        try {
+          const code = await state.requestPairCode(phone);
+          res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end(code);
+        } catch (err) {
+          res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end(`pairing request failed: ${err.message}`);
+        }
+        return;
+      }
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end(state.pairCode || 'no pairing code right now');
       return;
@@ -117,6 +129,8 @@ async function main() {
     },
     onCredsSaved: () => flusher.schedule(),
   });
+
+  state.requestPairCode = (phone) => bot.requestPairingCode(phone);
 
   const responder = createResponder({ getSocket: bot.getSocket });
 

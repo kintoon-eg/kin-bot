@@ -135,7 +135,21 @@ export function createBaileysBot({
     }
   }
 
-  return { start, stop, getSocket: () => sock };
+  // On-demand request, used by the /pair endpoint when the automatic request
+  // at first-qr did not produce a code (for example when PAIR_PHONE was missing
+  // from the environment at boot). The number comes from the caller.
+  async function requestPairingCode(phone) {
+    const s = getSocket();
+    if (!s) throw new Error('no socket yet');
+    const digits = String(phone || '').replace(/\D/g, '');
+    if (!digits) throw new Error('no phone number');
+    const code = await s.requestPairingCode(digits);
+    onPairCode(code);
+    logger.log(`pairing code (on demand): ${code}`);
+    return code;
+  }
+
+  return { start, stop, getSocket: () => sock, requestPairingCode };
 }
 
 // Sends through the live socket. Everything the handler does goes through here,
