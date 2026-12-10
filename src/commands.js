@@ -90,6 +90,23 @@ const SUPPORTED_HOSTS = [
   { platform: 'instagram', hosts: ['instagram.com', 'instagr.am'] },
 ];
 
+// What a tapped row in the menu runs. A tap sends the command as if it had been
+// typed, so there is one code path for both.
+export const COMMAND_TRIGGERS = {
+  help: '.اوامر',
+  download: '.تحميل',
+  guess: '.احزر',
+  score: '.نقاطي',
+  prayer: '.اذان',
+  sticker: '.ملصق',
+  group_lock: '.قفل',
+  group_unlock: '.فتح',
+  mention: '.منشن',
+  mute: '.كتم',
+  github: '.جيتهاب',
+  welcome: '.ترحيب',
+};
+
 export function normalize(text) {
   return String(text || '')
     .replace(/[\u200b-\u200f\u202a-\u202e\ufeff]/g, '') // invisible marks

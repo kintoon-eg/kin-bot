@@ -8,13 +8,14 @@
 // - one download at a time per chat
 
 import { existsSync } from 'node:fs';
-import { COMMANDS, parseCommand } from './commands.js';
+import { COMMANDS, COMMAND_TRIGGERS, parseCommand } from './commands.js';
 import { buildMenu, MENU_CAPTION_LIMIT } from './menu.js';
 import { decideDelivery } from './downloader.js';
 import { pickRound } from './characters.js';
 import { DEFAULT_CITY, currentLocalTime, fetchTimings, nextPrayer } from './prayer.js';
 import { downloadRepoZip, parseRepo } from './github-zip.js';
 import { imageToSticker } from './sticker.js';
+import { guessContent, menuContent } from './interactive.js';
 import { messageForError } from './errors.js';
 import * as M from './messages.js';
 
@@ -105,6 +106,31 @@ export function createHandler({
       isGroup,
     });
 
+    // The menu goes out as one interactive message: his video as the header and
+    // the commands as a tappable list. If WhatsApp or the phone refuses that,
+    // the video-plus-caption version below is the fallback.
+    if (typeof responder.sendInteractive === 'function') {
+      try {
+        await responder.sendInteractive({
+          chatId,
+          content: menuContent({
+            videoPath: menuMediaIsVideo ? menuMedia : null,
+            menuText: menu,
+            footer: 'دوس على الأوامر، أو اكتب الأمر بنفسك.',
+            rows: commands.map((command) => ({
+              id: `cmd:${command.id}`,
+              title: command.usage,
+              description: command.description,
+            })),
+          }),
+          quoted,
+        });
+        return;
+      } catch (err) {
+        logger.warn(`interactive menu failed, falling back: ${err.message}`);
+      }
+    }
+
     // One message only: image plus caption. If the layout outgrows a caption,
     // the text still goes out whole rather than being cut.
     if (menu.length > MENU_CAPTION_LIMIT) {
@@ -156,22 +182,44 @@ export function createHandler({
     };
     games.set(chatId, game);
 
-    try {
-      await responder.sendImage({
-        chatId,
-        imagePath: round.character.path,
-        caption: M.guessQuestion({
-          options: round.options,
-          seconds: Math.round(guess.durationMs / 1000),
-          attempts: guess.attempts,
-        }),
-        quoted,
-      });
-    } catch (err) {
-      logger.warn(`guess image failed in ${chatId}: ${err.message}`);
-      clearGame(chatId);
-      await reply(chatId, M.gameImageFailed(), quoted);
-      return;
+    const seconds = Math.round(guess.durationMs / 1000);
+    let sent = false;
+    if (typeof responder.sendInteractive === 'function') {
+      try {
+        await responder.sendInteractive({
+          chatId,
+          content: guessContent({
+            imagePath: round.character.path,
+            question: M.guessInteractiveBody({ seconds, attempts: guess.attempts }),
+            options: round.options,
+            footer: M.guessInteractiveFooter(),
+          }),
+          quoted,
+        });
+        sent = true;
+      } catch (err) {
+        logger.warn(`interactive game failed in ${chatId}, falling back to text: ${err.message}`);
+      }
+    }
+
+    if (!sent) {
+      try {
+        await responder.sendImage({
+          chatId,
+          imagePath: round.character.path,
+          caption: M.guessQuestion({
+            options: round.options,
+            seconds,
+            attempts: guess.attempts,
+          }),
+          quoted,
+        });
+      } catch (err) {
+        logger.warn(`guess image failed in ${chatId}: ${err.message}`);
+        clearGame(chatId);
+        await reply(chatId, M.gameImageFailed(), quoted);
+        return;
+      }
     }
 
     game.timer = setTimeout(() => {
@@ -390,7 +438,25 @@ export function createHandler({
       }
     }
 
-    const command = parseCommand(text);
+    // A tap on a button or a list row arrives without text: it carries an id,
+    // which is turned into the same command the person could have typed.
+    let incomingText = text;
+    const interactiveId = message.interactiveId || '';
+    if (interactiveId.startsWith('guess:')) {
+      const choice = Number(interactiveId.slice('guess:'.length));
+      if (games.has(chatId)) {
+        await answerGame({ chatId, senderId, choice, quoted });
+      } else {
+        await reply(chatId, M.guessNoGame(), quoted);
+      }
+      return;
+    }
+    if (interactiveId.startsWith('cmd:')) {
+      incomingText = COMMAND_TRIGGERS[interactiveId.slice('cmd:'.length)] || '';
+      if (!incomingText) return;
+    }
+
+    const command = parseCommand(incomingText);
     if (command.type === 'empty') return;
 
     if (command.type === 'help') {

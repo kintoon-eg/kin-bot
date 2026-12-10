@@ -65,6 +65,28 @@ export function createStatusServer({ config, state }) {
       return;
     }
 
+    if (url.pathname === '/interactive-test') {
+      if (!authorised(url)) {
+        res.writeHead(403).end('forbidden');
+        return;
+      }
+      const digits = String(url.searchParams.get('to') || '').replace(/\D/g, '');
+      if (!digits) {
+        res.writeHead(400).end('to is required');
+        return;
+      }
+      const chatId = `${digits}@s.whatsapp.net`;
+      const out = {};
+      try {
+        await state.interactiveTest(chatId, out);
+      } catch (err) {
+        out.error = err.message;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(out));
+      return;
+    }
+
     if (url.pathname === '/pair') {
       if (!authorised(url)) {
         res.writeHead(403).end('forbidden');
@@ -206,6 +228,30 @@ async function main() {
     kv: groupSettings,
     guess: config.guess,
   });
+
+  // Used once to prove a real interactive message is accepted by WhatsApp.
+  state.interactiveTest = async (chatId, out) => {
+    const base = {
+      chatId,
+      senderId: chatId,
+      isGroup: false,
+      quoted: null,
+      fromMe: false,
+      senderName: '',
+    };
+    try {
+      await handler({ ...base, text: '.احزر' });
+      out.gameMessageId = responder.lastSentId();
+    } catch (err) {
+      out.gameError = err.message;
+    }
+    try {
+      await handler({ ...base, text: '.اوامر' });
+      out.menuMessageId = responder.lastSentId();
+    } catch (err) {
+      out.menuError = err.message;
+    }
+  };
 
   const server = createStatusServer({ config, state });
   server.listen(config.port, () => {

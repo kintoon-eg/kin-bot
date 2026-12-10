@@ -5,6 +5,7 @@ import makeWASocket, {
   Browsers,
   DisconnectReason,
   fetchLatestBaileysVersion,
+  getInteractiveResponse,
   useMultiFileAuthState,
 } from 'baileys';
 import pino from 'pino';
@@ -185,8 +186,11 @@ export function createBaileysBot({
         const chatId = message.key?.remoteJid;
         if (isIgnoredChat(chatId)) continue;
 
-        const text = extractText(message.message);
-        if (!text) continue;
+        // A tap on a button or a list row carries no text, only an id.
+        const response = getInteractiveResponse(message);
+        const interactiveId = response?.id || '';
+        const text = extractText(message.message) || response?.text || response?.title || '';
+        if (!text && !interactiveId) continue;
 
         const senderKey = String(message.key.participant || chatId).split('@')[0];
         if (message.pushName && senderKey) nameCache.set(senderKey, message.pushName);
@@ -196,6 +200,7 @@ export function createBaileysBot({
           senderId: message.key.participant || chatId,
           isGroup: isGroupChat(chatId),
           text,
+          interactiveId,
           quoted: message,
           senderName: message.pushName || '',
           fromMe: Boolean(message.key?.fromMe),
@@ -250,6 +255,9 @@ export function createBaileysBot({
 // Sends through the live socket. Everything the handler does goes through here,
 // and every call is a reply in an existing chat.
 export function createResponder({ getSocket, logger = console }) {
+  // The id of the last message WhatsApp accepted, so a self test can prove a send
+  // really landed instead of being dropped.
+  let lastSentId = null;
   async function sendText(chatId, body, quoted) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
@@ -260,11 +268,13 @@ export function createResponder({ getSocket, logger = console }) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
     const { createReadStream } = await import('node:fs');
-    return sock.sendMessage(
+    const sent = await sock.sendMessage(
       chatId,
       { image: { stream: createReadStream(imagePath) }, caption },
       quoted ? { quoted } : undefined,
     );
+    lastSentId = sent?.key?.id || null;
+    return sent;
   }
 
   async function sendImageUrl({ chatId, url, caption, quoted }) {
@@ -286,6 +296,16 @@ export function createResponder({ getSocket, logger = console }) {
       { video: { stream: createReadStream(videoPath) }, caption },
       quoted ? { quoted } : undefined,
     );
+  }
+
+  // Buttons and lists. Returns the sent message so a caller can check that
+  // WhatsApp actually gave it an id instead of dropping it.
+  async function sendInteractive({ chatId, content, quoted }) {
+    const sock = getSocket();
+    if (!sock) throw new Error('not connected');
+    const sent = await sock.sendMessage(chatId, content, quoted ? { quoted } : undefined);
+    lastSentId = sent?.key?.id || null;
+    return sent;
   }
 
   async function sendSticker({ chatId, sticker, quoted }) {
@@ -372,7 +392,9 @@ export function createResponder({ getSocket, logger = console }) {
   }
 
   return {
+    lastSentId: () => lastSentId,
     sendText,
+    sendInteractive,
     sendImage,
     sendImageUrl,
     sendSticker,
