@@ -15,6 +15,7 @@ import { pickRound } from './characters.js';
 import { DEFAULT_CITY, currentLocalTime, fetchTimings, nextPrayer } from './prayer.js';
 import { downloadRepoZip, parseRepo } from './github-zip.js';
 import { imageToSticker } from './sticker.js';
+import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { guessContent, menuContent } from './interactive.js';
 import { messageForError } from './errors.js';
 import * as M from './messages.js';
@@ -36,6 +37,7 @@ export function createHandler({
   prayerApi = { fetchTimings },
   githubApi = { parseRepo, downloadRepoZip },
   stickerLib = { imageToSticker },
+  pinterestApi = { fetchPinImage, findPinUrl },
 }) {
   // Group state that is read on every message (mute) is cached briefly so a busy
   // group does not turn into a Redis call per line.
@@ -336,6 +338,27 @@ export function createHandler({
     }
   }
 
+  async function sendPin({ chatId, url, quoted }) {
+    const link = pinterestApi.findPinUrl(url);
+    if (!link) {
+      await reply(chatId, M.pinterestUsage(), quoted);
+      return;
+    }
+    try {
+      const pin = await pinterestApi.fetchPinImage({ url: link });
+      await responder.sendImageBuffer({
+        chatId,
+        buffer: pin.buffer,
+        caption: M.pinterestCaption(),
+        quoted,
+      });
+    } catch (err) {
+      logger.warn(`pinterest failed: ${err.message}`);
+      const missing = /no image|placeholder|not a pin/.test(err.message);
+      await reply(chatId, missing ? M.pinterestNotFound() : M.pinterestFailed(), quoted);
+    }
+  }
+
   async function setGroupLock({ chatId, senderId, quoted, lock }) {
     if (!(await responder.isAdmin(chatId, senderId))) {
       await reply(chatId, M.notAdmin(), quoted);
@@ -530,6 +553,11 @@ export function createHandler({
         return;
       }
       await reply(chatId, wantOn ? M.muteOn() : M.muteOff(), quoted);
+      return;
+    }
+
+    if (command.type === 'pinterest') {
+      await sendPin({ chatId, url: command.url, quoted });
       return;
     }
 

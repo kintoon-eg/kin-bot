@@ -217,3 +217,15 @@ export const githubTooLarge = () =>
   'الريبو كبير أوي عشان أبعته على واتساب. جرب ريبو أصغر.';
 
 export const githubFailed = () => 'حصلت مشكلة وأنا بنزّل الريبو. جرب تاني.';
+
+// --- بينتريست ---
+
+export const pinterestUsage = () =>
+  'ابعت الأمر ومعاه لينك البينتريست كده:\n.بينتريست https://www.pinterest.com/pin/1234/';
+
+export const pinterestCaption = () => 'KIN TON — بينتريست';
+
+export const pinterestNotFound = () =>
+  'مفيش صورة في اللينك ده. اتأكد إنه لينك بينتريست مظبوط.';
+
+export const pinterestFailed = () => 'حصلت مشكلة وأنا بجيب الصورة. جرب تاني.';

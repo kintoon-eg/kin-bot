@@ -285,6 +285,12 @@ export function createResponder({ getSocket, logger = console }) {
     return sent;
   }
 
+  async function sendImageBuffer({ chatId, buffer, caption, quoted }) {
+    const sock = getSocket();
+    if (!sock) throw new Error('not connected');
+    return sock.sendMessage(chatId, { image: buffer, caption }, quoted ? { quoted } : undefined);
+  }
+
   async function sendImageUrl({ chatId, url, caption, quoted }) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
@@ -404,6 +410,7 @@ export function createResponder({ getSocket, logger = console }) {
     sendText,
     sendInteractive,
     sendImage,
+    sendImageBuffer,
     sendImageUrl,
     sendSticker,
     sendMention,

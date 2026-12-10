@@ -93,6 +93,7 @@ const UNLOCK_WORDS = ['فتح', 'افتح', 'unlock'];
 const MENTION_WORDS = ['منشن', 'mention', 'نادي'];
 const MUTE_WORDS = ['كتم', 'اسكت', 'mute'];
 const GITHUB_WORDS = ['جيتهاب', 'جيثب', 'github', 'ريبو'];
+const PINTEREST_WORDS = ['بينتريست', 'بنترست', 'pinterest'];
 const WELCOME_ON = ['تشغيل', 'فعل', 'شغل', 'on'];
 const WELCOME_OFF = ['ايقاف', 'قفل', 'وقف', 'off'];
 
@@ -160,6 +161,10 @@ export function parseCommand(text) {
     if (WELCOME_ON.includes(words[1])) return { type: 'mute', action: 'on' };
     if (WELCOME_OFF.includes(words[1])) return { type: 'mute', action: 'off' };
     return { type: 'mute', action: 'status' };
+  }
+  if (PINTEREST_WORDS.includes(words[0])) {
+    const link = extractUrl(raw);
+    return { type: 'pinterest', url: link || '' };
   }
   if (GITHUB_WORDS.includes(words[0])) {
     return { type: 'github', repo: words[1] || '' };
