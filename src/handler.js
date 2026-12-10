@@ -9,7 +9,7 @@
 
 import { existsSync } from 'node:fs';
 import { COMMANDS, COMMAND_TRIGGERS, SECTIONS, parseCommand } from './commands.js';
-import { buildMenu, buildMenuSummary, MENU_CAPTION_LIMIT } from './menu.js';
+import { buildMenu, MENU_CAPTION_LIMIT } from './menu.js';
 import { decideDelivery } from './downloader.js';
 import { pickRound } from './characters.js';
 import { DEFAULT_CITY, currentLocalTime, fetchTimings, nextPrayer } from './prayer.js';
@@ -133,12 +133,7 @@ export function createHandler({
           chatId,
           content: menuContent({
             videoPath: menuMediaIsVideo ? menuMedia : null,
-            body: buildMenuSummary({
-              uptimeMs: Date.now() - startedAt,
-              recipientName: name,
-              isGroup,
-              commandCount: commands.length,
-            }),
+            body: menu,
             footer: 'KIN TON — دوس على الأمر أو اكتبه بنفسك.',
             sections: buildSections(commands),
           }),

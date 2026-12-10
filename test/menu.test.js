@@ -1,74 +1,41 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { COMMANDS } from '../src/commands.js';
-import { buildMenu, formatUptime, MENU_CAPTION_LIMIT, DECOR, TEXT } from '../src/menu.js';
+import { buildMenu, MENU_CAPTION_LIMIT, MENU_TEXT } from '../src/menu.js';
 
 test('the menu fits inside one WhatsApp caption', () => {
-  const menu = buildMenu({ commands: COMMANDS, uptimeMs: 90 * 60 * 1000, recipientName: 'أحمد' });
-  assert.ok(menu.length <= MENU_CAPTION_LIMIT, `menu was ${menu.length} characters`);
+  assert.ok(buildMenu().length <= MENU_CAPTION_LIMIT);
 });
 
-test('the command count is computed, not typed', () => {
-  const two = buildMenu({ commands: COMMANDS, uptimeMs: 0 });
-  const three = buildMenu({
-    commands: [...COMMANDS, { id: 'x', usage: '.شيء', description: 'أمر تجريبي' }],
-    uptimeMs: 0,
-  });
-  assert.match(two, new RegExp(`Commands: ${COMMANDS.length}`));
-  assert.match(three, new RegExp(`Commands: ${COMMANDS.length + 1}`));
+test('the menu is the fixed block Kin wrote, line for line', () => {
+  assert.equal(buildMenu(), MENU_TEXT);
+  assert.equal(buildMenu().split('\n')[0], 'KIN TON');
+  assert.match(MENU_TEXT, /\*الأوامر\*/);
+  assert.match(MENU_TEXT, /\*الجروب\*/);
+  assert.match(MENU_TEXT, /\*أدوات\*/);
+  assert.match(MENU_TEXT, /\*معلومات\*/);
 });
 
-test('uptime is computed and readable', () => {
-  assert.equal(formatUptime(0), '0m');
-  assert.equal(formatUptime(90 * 1000), '1m');
-  assert.equal(formatUptime(65 * 60 * 1000), '1h 05m');
-  assert.equal(formatUptime(26 * 60 * 60 * 1000), '1d 2h');
+test('the caption carries no English words and no bullet characters', () => {
+  const text = buildMenu().split('\n').slice(1).join('\n'); // the brand line is his, in Latin
+  assert.doesNotMatch(text, /[A-Za-z]/);
+  assert.doesNotMatch(text, /[•▪◆◈━]/);
 });
 
-test('the blocks appear in his order', () => {
-  const menu = buildMenu({ commands: COMMANDS, uptimeMs: 1000, recipientName: 'أحمد' });
-  const positions = [
-    menu.indexOf(TEXT.brand),
-    menu.indexOf(DECOR.rule),
-    menu.indexOf(TEXT.welcomePerson('أحمد')),
-    menu.indexOf(DECOR.mainMenu),
-    menu.indexOf(DECOR.quickView),
-    menu.indexOf('Mode: Public'),
-    menu.indexOf('Uptime:'),
-  ];
-  assert.ok(positions.every((p) => p >= 0), 'every block is present');
-  assert.deepEqual([...positions].sort((a, b) => a - b), positions, 'blocks are in order');
-});
-
-test('a group gets the group welcome, a person gets theirs', () => {
-  const group = buildMenu({ commands: COMMANDS, isGroup: true, recipientName: 'أصحاب كين' });
-  const person = buildMenu({ commands: COMMANDS, isGroup: false, recipientName: 'أحمد' });
-  assert.match(group, /أصحاب كين/);
-  assert.match(person, /يا أحمد/);
-  assert.ok(!person.includes('أهلاً بيكم'));
-});
-
-test('the quick view carries mode, prefix and the command count', () => {
-  const menu = buildMenu({ commands: COMMANDS, uptimeMs: 0, mode: 'Public', prefix: '.' });
-  assert.match(menu, /Mode: Public/);
-  assert.match(menu, /Prefix: \./);
-  assert.match(menu, new RegExp(`Commands: ${COMMANDS.length}`));
-});
-
-test('every command in the list appears in the menu', () => {
-  const menu = buildMenu({ commands: COMMANDS, uptimeMs: 0 });
-  for (const command of COMMANDS) {
-    assert.ok(menu.includes(command.usage), `missing ${command.usage}`);
-    assert.ok(menu.includes(command.description), `missing description of ${command.usage}`);
+test('every line is short enough to stay on one line', () => {
+  for (const line of buildMenu().split('\n')) {
+    assert.ok(line.length <= 34, `line too long: ${line}`);
   }
 });
 
-test('a menu that outgrows a caption is detectable before sending', () => {
-  const many = Array.from({ length: 40 }, (_, i) => ({
-    id: `c${i}`,
-    usage: `.أمر${i}`,
-    description: 'وصف طويل نسبياً للأمر ده عشان نوصل للحد',
-  }));
-  const menu = buildMenu({ commands: many, uptimeMs: 0 });
-  assert.ok(menu.length > MENU_CAPTION_LIMIT);
+test('each command has one line in the right section', () => {
+  const lines = buildMenu().split('\n');
+  const section = (title) => {
+    const start = lines.indexOf(title);
+    const rest = lines.slice(start + 1);
+    const end = rest.findIndex((line) => line.startsWith('*') || line === '');
+    return (end === -1 ? rest : rest.slice(0, end)).filter(Boolean);
+  };
+  assert.equal(section('*الأوامر*').length, 3);
+  assert.equal(section('*الجروب*').length, 5);
+  assert.equal(section('*أدوات*').length, 3);
 });

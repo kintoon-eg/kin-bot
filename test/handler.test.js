@@ -84,8 +84,7 @@ test('the menu goes out as one video with the caption', async () => {
   assert.equal(calls[0].kind, 'video');
   assert.equal(calls[0].videoPath, VIDEO);
   assert.match(calls[0].caption, /KIN TON/);
-  assert.match(calls[0].caption, new RegExp(`Commands: ${COMMANDS.length}`));
-  assert.match(calls[0].caption, /Uptime: 1h 05m/);
+  assert.match(calls[0].caption, /\*الأوامر\*/);
 });
 
 test('without media the same menu goes as text', async () => {
@@ -105,7 +104,7 @@ test('a still image still works as the header', async () => {
   assert.equal(calls[0].imagePath, png);
 });
 
-test('a menu too long for a caption is sent whole as text, not cut', async () => {
+test('the caption stays inside one message however many commands exist', async () => {
   const many = Array.from({ length: 40 }, (_, i) => ({
     id: `c${i}`,
     usage: `.أمر${i}`,
@@ -113,14 +112,15 @@ test('a menu too long for a caption is sent whole as text, not cut', async () =>
   }));
   const { handler, calls } = setup({ commands: many });
   await handler(dm('.اوامر'));
-  assert.equal(calls[0].kind, 'text');
-  assert.match(calls[0].body, /\.أمر39/);
+  assert.equal(calls[0].kind, 'video');
+  assert.ok(calls[0].caption.length <= 1024);
 });
 
-test('a group menu greets the group by name', async () => {
+test('the group menu is the same fixed caption', async () => {
   const { handler, calls } = setup({ nameResolver: async () => 'أصحاب كين' });
   await handler(group('.اوامر'));
-  assert.match(calls[0].caption, /أصحاب كين/);
+  assert.match(calls[0].caption, /^KIN TON/);
+  assert.match(calls[0].caption, /\*الجروب\*/);
 });
 
 test('a download in a DM acknowledges, then sends the video', async () => {
