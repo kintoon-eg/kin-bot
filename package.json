@@ -1,0 +1,21 @@
+{
+  "name": "kin-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KIN BOT - WhatsApp Cloud API bot: command list + video downloader",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "start:baileys": "node baileys.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "baileys": "^7.2.0",
+    "pino": "^9.14.0",
+    "qrcode": "^1.5.4",
+    "qrcode-terminal": "^0.12.0"
+  }
+}

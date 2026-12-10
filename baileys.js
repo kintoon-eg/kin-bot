@@ -1,0 +1,181 @@
+// Entry point for the linked-device build (Baileys).
+// Pairs once by QR or pairing code, keeps the WhatsApp Business app untouched,
+// and stores the session in Upstash Redis so a restart does not need a new QR.
+
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import QRCode from 'qrcode';
+import qrcodeTerminal from 'qrcode-terminal';
+import { loadBaileysConfig } from './src/config-baileys.js';
+import { createSessionStore } from './src/session-store.js';
+import { createRateLimiter } from './src/rate-limit.js';
+import { createDownloader } from './src/downloader.js';
+import { createHandler } from './src/handler.js';
+import { createBaileysBot, createResponder } from './src/baileys-client.js';
+
+export function createStatusServer({ config, state }) {
+  function authorised(url) {
+    if (!config.pairToken) return false; // no token set: never expose the QR
+    return url.searchParams.get('key') === config.pairToken;
+  }
+
+  return http.createServer(async (req, res) => {
+    const url = new URL(req.url || '/', 'http://localhost');
+
+    if (url.pathname === '/health') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end('ok');
+      return;
+    }
+
+    if (url.pathname === '/status') {
+      if (!authorised(url)) {
+        res.writeHead(403).end('forbidden');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          connected: state.connection === 'open',
+          hasQr: Boolean(state.qr),
+          pairCode: state.pairCode || null,
+          lastStatus: state.lastStatus || null,
+        }),
+      );
+      return;
+    }
+
+    if (url.pathname === '/qr') {
+      if (!authorised(url)) {
+        res.writeHead(403).end('forbidden');
+        return;
+      }
+      if (!state.qr) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('no qr right now');
+        return;
+      }
+      const svg = await QRCode.toString(state.qr, { type: 'svg', margin: 1 });
+      res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
+      res.end(svg);
+      return;
+    }
+
+    if (url.pathname === '/pair') {
+      if (!authorised(url)) {
+        res.writeHead(403).end('forbidden');
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end(state.pairCode || 'no pairing code right now');
+      return;
+    }
+
+    res.writeHead(404).end('not found');
+  });
+}
+
+async function main() {
+  const config = loadBaileysConfig();
+  const state = { connection: 'starting', qr: null, pairCode: null, lastStatus: null };
+
+  const store = createSessionStore(config.store);
+  if (!store.enabled) {
+    console.warn(
+      'no session store configured: the session lives only on this host and a restart will need a new QR',
+    );
+  } else {
+    await store.load(config.authDir);
+  }
+  const flusher = store.createFlusher(config.authDir);
+
+  const downloader = createDownloader({ ...config, downloadConcurrency: 1 });
+  const limiter = createRateLimiter(config.rateLimit);
+
+  const bot = createBaileysBot({
+    config,
+    onIncoming: (message) => handler(message).catch((err) => console.error(err.message)),
+    onQr: (qr) => {
+      state.qr = qr;
+      if (qr) {
+        console.log('scan this QR in WhatsApp > Linked devices > Link a device');
+        qrcodeTerminal.generate(qr, { small: true });
+      }
+    },
+    onPairCode: (code) => {
+      state.pairCode = code;
+    },
+    onStatus: (status) => {
+      state.lastStatus = status;
+      state.connection = status.state;
+      if (status.loggedOut) {
+        state.qr = null;
+        store.clear();
+        console.error('logged out: the session was removed, a new pairing is required');
+      }
+    },
+    onCredsSaved: () => flusher.schedule(),
+  });
+
+  const responder = createResponder({ getSocket: bot.getSocket });
+
+  // Group subjects are fetched once and cached, so a busy group does not turn
+  // every menu request into an extra API call.
+  const nameCache = new Map();
+  const NAME_TTL_MS = 10 * 60 * 1000;
+  async function nameResolver({ chatId, isGroup, senderName }) {
+    if (!isGroup) return senderName || '';
+    const hit = nameCache.get(chatId);
+    if (hit && Date.now() - hit.at < NAME_TTL_MS) return hit.name;
+    const sock = bot.getSocket();
+    if (!sock) return '';
+    try {
+      const meta = await sock.groupMetadata(chatId);
+      nameCache.set(chatId, { name: meta.subject, at: Date.now() });
+      return meta.subject;
+    } catch {
+      return '';
+    }
+  }
+
+  const handler = createHandler({
+    config,
+    responder,
+    downloader,
+    limiter,
+    nameResolver,
+    startedAt: Date.now(),
+  });
+
+  const server = createStatusServer({ config, state });
+  server.listen(config.port, () => {
+    console.log(`KIN BOT (linked device) status server on port ${config.port}`);
+    if (!config.pairToken) {
+      console.warn('PAIR_TOKEN is not set: /qr and /pair are disabled on purpose');
+    }
+  });
+
+  await bot.start();
+
+  const keepAlive = setInterval(() => flusher.schedule(), 5 * 60 * 1000);
+  keepAlive.unref();
+
+  const shutdown = async () => {
+    console.log('shutting down, saving session');
+    clearInterval(keepAlive);
+    await flusher.flushNow();
+    bot.stop();
+    process.exit(0);
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+}
+
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+if (isMain) {
+  main().catch((err) => {
+    console.error(`fatal: ${err.message}`);
+    process.exit(1);
+  });
+}

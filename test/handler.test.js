@@ -1,0 +1,257 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createHandler } from '../src/handler.js';
+import { createRateLimiter } from '../src/rate-limit.js';
+import { DownloadError } from '../src/downloader.js';
+
+const VIDEO = new URL('../assets/menu.mp4', import.meta.url).pathname;
+
+function setup(overrides = {}) {
+  const calls = [];
+  const responder = {
+    sendText: async (chatId, body, quoted) => calls.push({ kind: 'text', chatId, body, quoted }),
+    sendImage: async ({ chatId, imagePath, caption, quoted }) =>
+      calls.push({ kind: 'image', chatId, imagePath, caption, quoted }),
+    sendVideo: async ({ chatId, videoPath, caption, quoted }) =>
+      calls.push({ kind: 'video', chatId, videoPath, caption, quoted }),
+    sendFile: async ({ chatId, filePath, delivery }) =>
+      calls.push({ kind: 'file', chatId, filePath, delivery }),
+    ...overrides.responder,
+  };
+  const downloads = [];
+  const downloader = {
+    download: async (url) => {
+      downloads.push(url);
+      return {
+        filePath: '/tmp/x/video.mp4',
+        sizeBytes: 3 * 1024 * 1024,
+        delivery: { kind: 'video', mimeType: 'video/mp4' },
+        cleanup: async () => {},
+      };
+    },
+    ...overrides.downloader,
+  };
+  const config = {
+    videoBytes: 64 * 1024 * 1024,
+    documentBytes: 100 * 1024 * 1024,
+    allowedGroups: [],
+    allowedNumbers: [],
+    menuMediaPath: VIDEO,
+    ...overrides.config,
+  };
+  const limiter =
+    overrides.limiter ||
+    createRateLimiter({ windowMs: 10 * 60 * 1000, max: 3, dailyMax: 20 });
+  const logger = { log() {}, warn() {}, error() {} };
+  const handler = createHandler({
+    config,
+    responder,
+    downloader,
+    limiter,
+    logger,
+    startedAt: Date.now() - 65 * 60 * 1000,
+    nameResolver: overrides.nameResolver || (async () => 'أحمد'),
+    ...(overrides.commands ? { commands: overrides.commands } : {}),
+  });
+  return { handler, calls, downloads };
+}
+
+const dm = (text, extra = {}) => ({
+  chatId: '201125649962@s.whatsapp.net',
+  senderId: '201125649962@s.whatsapp.net',
+  isGroup: false,
+  text,
+  senderName: 'كين',
+  ...extra,
+});
+
+const group = (text, extra = {}) => ({
+  chatId: '120363000000000000@g.us',
+  senderId: '201000000000@s.whatsapp.net',
+  isGroup: true,
+  text,
+  ...extra,
+});
+
+test('the menu goes out as one video with the caption', async () => {
+  const { handler, calls } = setup();
+  await handler(dm('.اوامر'));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].kind, 'video');
+  assert.equal(calls[0].videoPath, VIDEO);
+  assert.match(calls[0].caption, /KIN TON/);
+  assert.match(calls[0].caption, /Commands: 2/);
+  assert.match(calls[0].caption, /Uptime: 1h 05m/);
+});
+
+test('without media the same menu goes as text', async () => {
+  const { handler, calls } = setup({ config: { menuMediaPath: '/nonexistent.mp4' } });
+  await handler(dm('.اوامر'));
+  assert.equal(calls[0].kind, 'text');
+  assert.match(calls[0].body, /KIN TON/);
+});
+
+test('a still image still works as the header', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'kinbot-media-'));
+  const png = path.join(dir, 'header.png');
+  await writeFile(png, Buffer.from('89504e470d0a1a0a', 'hex'));
+  const { handler, calls } = setup({ config: { menuMediaPath: png } });
+  await handler(dm('.اوامر'));
+  assert.equal(calls[0].kind, 'image');
+  assert.equal(calls[0].imagePath, png);
+});
+
+test('a menu too long for a caption is sent whole as text, not cut', async () => {
+  const many = Array.from({ length: 40 }, (_, i) => ({
+    id: `c${i}`,
+    usage: `.أمر${i}`,
+    description: 'وصف طويل نسبياً للأمر ده عشان نوصل للحد',
+  }));
+  const { handler, calls } = setup({ commands: many });
+  await handler(dm('.اوامر'));
+  assert.equal(calls[0].kind, 'text');
+  assert.match(calls[0].body, /\.أمر39/);
+});
+
+test('a group menu greets the group by name', async () => {
+  const { handler, calls } = setup({ nameResolver: async () => 'أصحاب كين' });
+  await handler(group('.اوامر'));
+  assert.match(calls[0].caption, /أصحاب كين/);
+});
+
+test('a download in a DM acknowledges, then sends the video', async () => {
+  const { handler, calls, downloads } = setup();
+  await handler(dm('.تحميل https://vm.tiktok.com/ZMabc123/'));
+  assert.deepEqual(downloads, ['https://vm.tiktok.com/ZMabc123/']);
+  assert.equal(calls[0].kind, 'text');
+  assert.match(calls[0].body, /بنزّل/);
+  assert.equal(calls[1].kind, 'file');
+  assert.equal(calls[1].delivery.kind, 'video');
+});
+
+test('the explicit command works in a group', async () => {
+  const { handler, calls, downloads } = setup();
+  await handler(group('.تحميل https://vm.tiktok.com/ZMabc123/'));
+  assert.equal(downloads.length, 1);
+  assert.equal(calls[1].kind, 'file');
+});
+
+test('a bare link in a group is just a link', async () => {
+  const { handler, calls, downloads } = setup();
+  await handler(group('https://vm.tiktok.com/ZMabc123/'));
+  assert.equal(downloads.length, 0);
+  assert.equal(calls.length, 0);
+});
+
+test('ordinary group chatter is ignored, but a stranger gets an answer in a DM', async () => {
+  const { handler, calls } = setup();
+  await handler(group('ازيك يا جماعة'));
+  assert.equal(calls.length, 0);
+  await handler(dm('ازيك'));
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].body, /\.اوامر/);
+});
+
+test('a group outside the allow list gets nothing', async () => {
+  const { handler, calls } = setup({ config: { allowedGroups: ['999@g.us'] } });
+  await handler(group('.اوامر'));
+  assert.equal(calls.length, 0);
+});
+
+test('a DM from a number outside the allow list gets nothing', async () => {
+  const { handler, calls } = setup({ config: { allowedNumbers: ['201000000000'] } });
+  await handler(dm('.اوامر'));
+  assert.equal(calls.length, 0);
+});
+
+test('the fourth download in ten minutes is refused, and only once', async () => {
+  const { handler, calls, downloads } = setup();
+  for (let i = 0; i < 3; i += 1) {
+    await handler(dm('.تحميل https://vm.tiktok.com/ZMabc123/'));
+  }
+  const before = calls.length;
+  await handler(dm('.تحميل https://vm.tiktok.com/ZMabc123/'));
+  await handler(dm('.تحميل https://vm.tiktok.com/ZMabc123/'));
+  assert.equal(downloads.length, 3);
+  assert.equal(calls.length, before + 1, 'one limit reply, not two');
+  assert.match(calls.at(-1).body, /الحد/);
+});
+
+test('a second command in the same chat while downloading gets a busy reply', async () => {
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  const { handler, calls } = setup({
+    downloader: {
+      download: async () => {
+        await gate;
+        return {
+          filePath: '/tmp/x/video.mp4',
+          sizeBytes: 1024,
+          delivery: { kind: 'video', mimeType: 'video/mp4' },
+          cleanup: async () => {},
+        };
+      },
+    },
+  });
+  const first = handler(dm('.تحميل https://vm.tiktok.com/ZMabc123/'));
+  await new Promise((r) => setTimeout(r, 10));
+  await handler(dm('.تحميل https://vm.tiktok.com/ZMabc123/'));
+  assert.ok(calls.some((call) => call.kind === 'text' && /بيتنزّل/.test(call.body)));
+  release();
+  await first;
+});
+
+test('a blocked download still produces a readable Arabic reply', async () => {
+  const { handler, calls } = setup({
+    downloader: {
+      download: async () => {
+        throw new DownloadError('blocked');
+      },
+    },
+  });
+  await handler(dm('.تحميل https://youtu.be/abc'));
+  assert.equal(calls.at(-1).kind, 'text');
+  assert.match(calls.at(-1).body, /رفض التحميل/);
+});
+
+test('a video over the cap is refused with the real number', async () => {
+  const { handler, calls } = setup({
+    downloader: {
+      download: async () => ({
+        filePath: '/tmp/x/big.mp4',
+        sizeBytes: 200 * 1024 * 1024,
+        delivery: { kind: 'too_large' },
+        cleanup: async () => {},
+      }),
+    },
+  });
+  await handler(dm('.تحميل https://youtu.be/abc'));
+  assert.match(calls.at(-1).body, /64 ميجا/);
+});
+
+test('a big video goes as a document when the transport allows it', async () => {
+  const { handler, calls } = setup({
+    downloader: {
+      download: async () => ({
+        filePath: '/tmp/x/big.mp4',
+        sizeBytes: 40 * 1024 * 1024,
+        delivery: { kind: 'document', mimeType: 'video/mp4', fileName: 'big.mp4' },
+        cleanup: async () => {},
+      }),
+    },
+  });
+  await handler(dm('.تحميل https://youtu.be/abc'));
+  assert.equal(calls.at(-1).kind, 'file');
+  assert.equal(calls.at(-1).delivery.kind, 'document');
+});
+
+test('the bot never answers its own messages', async () => {
+  const { handler, calls } = setup();
+  await handler(dm('.اوامر', { fromMe: true }));
+  assert.equal(calls.length, 0);
+});

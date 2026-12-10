@@ -1,0 +1,59 @@
+// Settings for the unofficial (Baileys, linked-device) build. Separate from the
+// official Cloud API settings so the two builds never read each other's variables.
+
+const DEFAULTS = {
+  port: 3000,
+  authDir: '/tmp/kinbot-auth',
+  downloadConcurrency: 1,
+  downloadTimeoutMs: 240000,
+  videoBytes: 64 * 1024 * 1024,
+  documentBytes: 100 * 1024 * 1024,
+  perUserWindowMs: 10 * 60 * 1000,
+  perUserMax: 3,
+  perUserDailyMax: 20,
+};
+
+export function loadBaileysConfig(env = process.env) {
+  const sessionSecret = String(env.SESSION_SECRET || '').trim();
+  const storeUrl = String(env.UPSTASH_REDIS_REST_URL || '').trim();
+  const storeToken = String(env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+
+  if (storeUrl && storeToken && sessionSecret.length < 16) {
+    throw new Error('SESSION_SECRET must be at least 16 characters when remote session storage is on');
+  }
+
+  return {
+    port: Number(env.PORT || DEFAULTS.port),
+    authDir: String(env.AUTH_DIR || DEFAULTS.authDir),
+    pairPhone: String(env.PAIR_PHONE || '').replace(/[^\d]/g, ''),
+    pairToken: String(env.PAIR_TOKEN || '').trim(),
+    allowedGroups: parseList(env.ALLOWED_GROUPS || ''),
+    allowedNumbers: parseList(env.ALLOWED_NUMBERS || ''),
+    // The menu header can be a video or a still image; the extension decides.
+    menuMediaPath: String(env.MENU_MEDIA_PATH || env.MENU_IMAGE_PATH || 'assets/menu.mp4'),
+    ytdlpBin: String(env.YTDLP_BIN || 'yt-dlp').trim(),
+    cookiesFile: String(env.YTDLP_COOKIES_FILE || '').trim(),
+    downloadConcurrency: Number(env.DOWNLOAD_CONCURRENCY || DEFAULTS.downloadConcurrency),
+    downloadTimeoutMs: Number(env.DOWNLOAD_TIMEOUT_MS || DEFAULTS.downloadTimeoutMs),
+    videoBytes: Number(env.VIDEO_MAX_BYTES || DEFAULTS.videoBytes),
+    documentBytes: Number(env.DOCUMENT_MAX_BYTES || DEFAULTS.documentBytes),
+    rateLimit: {
+      windowMs: Number(env.RATE_WINDOW_MS || DEFAULTS.perUserWindowMs),
+      max: Number(env.RATE_MAX || DEFAULTS.perUserMax),
+      dailyMax: Number(env.RATE_DAILY_MAX || DEFAULTS.perUserDailyMax),
+    },
+    store: {
+      url: storeUrl,
+      token: storeToken,
+      key: String(env.SESSION_KEY || 'kinbot:baileys-session'),
+      secret: sessionSecret,
+    },
+  };
+}
+
+function parseList(raw) {
+  return String(raw)
+    .split(/[,\s]+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}

@@ -1,0 +1,182 @@
+// Baileys connection: linked device, QR or pairing code, reconnect with backoff.
+// This is the piece that talks to WhatsApp; all message logic lives in handler.js.
+
+import makeWASocket, {
+  Browsers,
+  DisconnectReason,
+  fetchLatestBaileysVersion,
+  useMultiFileAuthState,
+} from 'baileys';
+import pino from 'pino';
+import { extractText, isGroupChat, isIgnoredChat } from './message-text.js';
+
+const BAILEYS_LOG_LEVEL = process.env.BAILEYS_LOG_LEVEL || 'warn';
+
+export function createBaileysBot({
+  config,
+  onIncoming,
+  onQr = () => {},
+  onPairCode = () => {},
+  onStatus = () => {},
+  onCredsSaved = () => {},
+  logger = console,
+}) {
+  let sock = null;
+  let stopped = false;
+  let attempt = 0;
+  let reconnectTimer = null;
+
+  async function start() {
+    if (stopped) return;
+    const { state, saveCreds } = await useMultiFileAuthState(config.authDir);
+    const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: undefined }));
+
+    sock = makeWASocket({
+      version,
+      auth: state,
+      logger: pino({ level: BAILEYS_LOG_LEVEL }),
+      browser: Browsers.ubuntu('Chrome'),
+      markOnlineOnConnect: false, // his phone keeps getting notifications
+      syncFullHistory: false,
+      generateHighQualityLinkPreview: false,
+      getMessage: async () => undefined,
+    });
+
+    sock.ev.on('creds.update', async () => {
+      await saveCreds();
+      onCredsSaved();
+    });
+
+    if (config.pairPhone && !state.creds.registered) {
+      try {
+        const code = await sock.requestPairingCode(config.pairPhone);
+        onPairCode(code);
+        logger.log(`pairing code: ${code}`);
+      } catch (err) {
+        logger.error(`pairing code failed: ${err.message}`);
+      }
+    }
+
+    sock.ev.on('connection.update', (update) => {
+      const { connection, lastDisconnect, qr } = update;
+
+      if (qr) onQr(qr);
+      if (connection === 'open') {
+        attempt = 0;
+        onQr(null);
+        onStatus({ state: 'open' });
+        logger.log('connected to WhatsApp');
+      }
+      if (connection === 'close') {
+        const statusCode = lastDisconnect?.error?.output?.statusCode;
+        const loggedOut = statusCode === DisconnectReason.loggedOut;
+        onStatus({ state: 'close', statusCode, loggedOut });
+
+        if (loggedOut) {
+          logger.error('session was logged out; a new pairing is required');
+          return;
+        }
+        if (stopped) return;
+
+        attempt += 1;
+        const delay = Math.min(30000, 2000 * attempt);
+        logger.warn(`connection closed (${statusCode || 'unknown'}), reconnecting in ${delay}ms`);
+        clearTimeout(reconnectTimer);
+        reconnectTimer = setTimeout(() => {
+          start().catch((err) => logger.error(`reconnect failed: ${err.message}`));
+        }, delay);
+        if (typeof reconnectTimer.unref === 'function') reconnectTimer.unref();
+      }
+    });
+
+    sock.ev.on('messages.upsert', ({ messages, type }) => {
+      if (type !== 'notify') return;
+      for (const message of messages) {
+        if (!message?.message) continue;
+        if (message.key?.fromMe) continue;
+        const chatId = message.key?.remoteJid;
+        if (isIgnoredChat(chatId)) continue;
+
+        const text = extractText(message.message);
+        if (!text) continue;
+
+        onIncoming({
+          chatId,
+          senderId: message.key.participant || chatId,
+          isGroup: isGroupChat(chatId),
+          text,
+          quoted: message,
+          senderName: message.pushName || '',
+          fromMe: Boolean(message.key?.fromMe),
+        });
+      }
+    });
+
+    return sock;
+  }
+
+  function stop() {
+    stopped = true;
+    clearTimeout(reconnectTimer);
+    try {
+      sock?.end(undefined);
+    } catch {
+      // already closed
+    }
+  }
+
+  return { start, stop, getSocket: () => sock };
+}
+
+// Sends through the live socket. Everything the handler does goes through here,
+// and every call is a reply in an existing chat.
+export function createResponder({ getSocket, logger = console }) {
+  async function sendText(chatId, body, quoted) {
+    const sock = getSocket();
+    if (!sock) throw new Error('not connected');
+    return sock.sendMessage(chatId, { text: body }, quoted ? { quoted } : undefined);
+  }
+
+  async function sendImage({ chatId, imagePath, caption, quoted }) {
+    const sock = getSocket();
+    if (!sock) throw new Error('not connected');
+    const { createReadStream } = await import('node:fs');
+    return sock.sendMessage(
+      chatId,
+      { image: { stream: createReadStream(imagePath) }, caption },
+      quoted ? { quoted } : undefined,
+    );
+  }
+
+  async function sendVideo({ chatId, videoPath, caption, quoted }) {
+    const sock = getSocket();
+    if (!sock) throw new Error('not connected');
+    const { createReadStream } = await import('node:fs');
+    return sock.sendMessage(
+      chatId,
+      { video: { stream: createReadStream(videoPath) }, caption },
+      quoted ? { quoted } : undefined,
+    );
+  }
+
+  async function sendFile({ chatId, filePath, delivery, quoted }) {
+    const sock = getSocket();
+    if (!sock) throw new Error('not connected');
+    const { createReadStream } = await import('node:fs');
+    const stream = createReadStream(filePath);
+
+    const content =
+      delivery.kind === 'video'
+        ? { video: { stream }, mimetype: delivery.mimeType, caption: '' }
+        : {
+            document: { stream },
+            mimetype: delivery.mimeType,
+            fileName: delivery.fileName,
+            caption: '',
+          };
+
+    return sock.sendMessage(chatId, content, quoted ? { quoted } : undefined);
+  }
+
+  return { sendText, sendImage, sendVideo, sendFile };
+}
