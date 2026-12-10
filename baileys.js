@@ -69,10 +69,33 @@ export function createStatusServer({ config, state }) {
       }
       const phone = url.searchParams.get('phone');
       if (!state.pairCode && phone) {
-        try {
-          const code = await state.requestPairCode(phone);
+        const digits = String(phone).replace(/\D/g, '');
+        if (!digits) {
           res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-          res.end(code);
+          res.end('pairing request failed: no phone number');
+          return;
+        }
+        try {
+          // Ask on the live socket when it can take it; otherwise start a fresh
+          // socket with the number set, so the first qr event requests the code.
+          let code = null;
+          try {
+            code = await state.requestPairCode(digits);
+          } catch (err) {
+            console.log(`pairing code on the live socket failed: ${err.message}`);
+          }
+          if (!code) {
+            config.pairPhone = digits;
+            state.pairCode = null;
+            await state.restartBot();
+            const deadline = Date.now() + 25000;
+            while (!state.pairCode && Date.now() < deadline) {
+              await new Promise((r) => setTimeout(r, 500));
+            }
+            code = state.pairCode;
+          }
+          res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+          res.end(code || 'pairing request failed: no code after restart');
         } catch (err) {
           res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
           res.end(`pairing request failed: ${err.message}`);
@@ -131,6 +154,7 @@ async function main() {
   });
 
   state.requestPairCode = (phone) => bot.requestPairingCode(phone);
+  state.restartBot = () => bot.restart();
 
   const responder = createResponder({ getSocket: bot.getSocket });
 

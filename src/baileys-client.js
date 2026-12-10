@@ -135,6 +135,20 @@ export function createBaileysBot({
     }
   }
 
+  // Restarts the connection from a clean socket. Used when a pairing code has
+  // to be requested and the current socket is already closed.
+  async function restart() {
+    stopped = false;
+    clearTimeout(reconnectTimer);
+    try {
+      sock?.end(undefined);
+    } catch {
+      // already closed
+    }
+    sock = null;
+    return start();
+  }
+
   // On-demand request, used by the /pair endpoint when the automatic request
   // at first-qr did not produce a code (for example when PAIR_PHONE was missing
   // from the environment at boot). The number comes from the caller.
@@ -149,7 +163,7 @@ export function createBaileysBot({
     return code;
   }
 
-  return { start, stop, getSocket: () => sock, requestPairingCode };
+  return { start, stop, restart, getSocket: () => sock, requestPairingCode };
 }
 
 // Sends through the live socket. Everything the handler does goes through here,
