@@ -47,7 +47,13 @@ export function createBaileysBot({
       onCredsSaved();
     });
 
-    if (config.pairPhone && !state.creds.registered) {
+    // The pairing code can only be requested once the socket has reached the
+    // point where it would show a QR, so it is requested on the first qr event
+    // rather than straight after makeWASocket.
+    let pairRequested = false;
+    async function requestPairCode() {
+      if (pairRequested) return;
+      pairRequested = true;
       try {
         const code = await sock.requestPairingCode(config.pairPhone);
         onPairCode(code);
@@ -60,7 +66,11 @@ export function createBaileysBot({
     sock.ev.on('connection.update', (update) => {
       const { connection, lastDisconnect, qr } = update;
 
-      if (qr) onQr(qr);
+      if (qr && config.pairPhone && !state.creds.registered) {
+        requestPairCode();
+      } else if (qr) {
+        onQr(qr);
+      }
       if (connection === 'open') {
         attempt = 0;
         onQr(null);
