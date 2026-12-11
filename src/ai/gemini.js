@@ -3,7 +3,10 @@
 // and never a log line.
 
 export const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
-export const GEMINI_MODEL = 'gemini-2.0-flash';
+// Google retires pinned flash names for new accounts (2.0 and 2.5 both answer
+// 404 'no longer available' today), so the default is the alias that always
+// points at the current flash model. AI_MODEL overrides it when needed.
+export const GEMINI_MODEL = 'gemini-flash-latest';
 
 export async function askGemini(provider, { messages, maxTokens, timeoutMs }, { fetchImpl = fetch } = {}) {
   if (!provider?.enabled) throw new Error('provider disabled');
