@@ -237,3 +237,33 @@ test('.اسأل with no key says it cannot answer, once', async () => {
   await handler(dm('.اسأل ايه الأخبار'));
   assert.equal(sent.length, 0, 'a disabled model does not even answer .اسأل');
 });
+
+test('a busy model is tried once more before the answer counts as failed', async () => {
+  const provider = providerFromEnv({ AI_API_KEY: 'k' });
+  let calls = 0;
+  const text = await askModel(
+    provider,
+    { messages: [{ role: 'user', content: 'hi' }], maxTokens: 20, timeoutMs: 2000 },
+    {
+      fetchImpl: async () => {
+        calls += 1;
+        if (calls === 1) return { ok: false, status: 503 };
+        return { ok: true, async json() { return { candidates: [{ content: { parts: [{ text: 'أهلاً' }] } }] }; } };
+      },
+    },
+  );
+  assert.equal(calls, 2);
+  assert.equal(text, 'أهلاً');
+});
+
+test('two busy answers in a row still report the status', async () => {
+  const provider = providerFromEnv({ AI_API_KEY: 'k' });
+  let calls = 0;
+  await assert.rejects(
+    askModel(provider, { messages: [], maxTokens: 10, timeoutMs: 2000 }, {
+      fetchImpl: async () => { calls += 1; return { ok: false, status: 503 }; },
+    }),
+    /model 503/,
+  );
+  assert.equal(calls, 2);
+});
