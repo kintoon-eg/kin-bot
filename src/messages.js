@@ -217,6 +217,8 @@ export const stickerTooBig = () => 'الصورة كبيرة أوي. جرب صو�
 export const voiceStickerUsage = () =>
   'رد على فيديو واكتب .ملصق صوتي، وأنا أعملك ملصق بصوت الفيديو.';
 
+export const voiceStickerWorking = () => 'بجهز الملصق الصوتي... استنى شوية.';
+
 export const voiceStickerSent = () => 'الملصق الصوتي جاهز.';
 
 export const voiceStickerFailed = () =>

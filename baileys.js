@@ -87,8 +87,7 @@ export function createStatusServer({ config, state, responder }) {
     }
 
     // Temporary, token-guarded proof that a command answers: it runs the real
-    // handler with a synthetic inbound message, stubbing only the download of
-    // the media the command replies to.
+    // handler with a synthetic inbound message through state.cmdTest.
     if (req.method === 'POST' && url.pathname === '/cmdtest') {
       const expected = String(process.env.AI_SELFTEST || '');
       if (!expected || String(req.headers['x-selftest'] || '') !== expected) {
@@ -96,35 +95,14 @@ export function createStatusServer({ config, state, responder }) {
         res.end('not found');
         return;
       }
-      const out = { ok: true, text: url.searchParams.get('text') || '' };
-      const asset = url.searchParams.get('asset') || '';
-      const hasMedia = responder.hasMedia;
-      const downloadMedia = responder.downloadMedia;
-      let fake = null;
+      let out;
       try {
-        const fs = await import('node:fs/promises');
-        const path = await import('node:path');
-        const here = path.dirname(fileURLToPath(import.meta.url));
-        const media = asset ? await fs.readFile(path.join(here, 'assets', asset)) : null;
-        fake = media ? { key: { id: 'cmdtest' }, media } : null;
-        responder.hasMedia = (m) => (m === fake ? true : hasMedia(m));
-        responder.downloadMedia = async (m) => (m === fake ? media : downloadMedia(m));
-        await handler({
-          chatId: '201125649962@s.whatsapp.net',
-          senderId: '201125649962@s.whatsapp.net',
-          isGroup: false,
-          quoted: fake,
-          fromMe: false,
-          senderName: '',
-          text: out.text,
+        out = await state.cmdTest({
+          text: url.searchParams.get('text') || '',
+          asset: url.searchParams.get('asset') || '',
         });
-        out.id = responder.lastSentId();
       } catch (err) {
-        out.ok = false;
-        out.error = err.message;
-      } finally {
-        responder.hasMedia = hasMedia;
-        responder.downloadMedia = downloadMedia;
+        out = { ok: false, error: err.message };
       }
       console.log(`cmdtest: text=${out.text} id=${out.id || 'none'} ok=${out.ok}${out.error ? ` error=${out.error}` : ''}`);
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -454,6 +432,41 @@ async function main() {
     } catch (err) {
       out.menuError = err.message;
     }
+  };
+
+  // Temporary: runs one command through the real handler for the probe route,
+  // stubbing only the download of the media the command replies to.
+  state.cmdTest = async ({ text = '', asset = '' }) => {
+    const out = { ok: true, text };
+    const hasMedia = responder.hasMedia;
+    const downloadMedia = responder.downloadMedia;
+    let fake = null;
+    try {
+      const fs = await import('node:fs/promises');
+      const path = await import('node:path');
+      const here = path.dirname(fileURLToPath(import.meta.url));
+      const media = asset ? await fs.readFile(path.join(here, 'assets', asset)) : null;
+      fake = media ? { key: { id: 'cmdtest' }, media } : null;
+      responder.hasMedia = (m) => (m === fake ? true : hasMedia(m));
+      responder.downloadMedia = async (m) => (m === fake ? media : downloadMedia(m));
+      await handler({
+        chatId: '201125649962@s.whatsapp.net',
+        senderId: '201125649962@s.whatsapp.net',
+        isGroup: false,
+        quoted: fake,
+        fromMe: false,
+        senderName: '',
+        text,
+      });
+      out.id = responder.lastSentId();
+    } catch (err) {
+      out.ok = false;
+      out.error = err.message;
+    } finally {
+      responder.hasMedia = hasMedia;
+      responder.downloadMedia = downloadMedia;
+    }
+    return out;
   };
 
   const server = createStatusServer({ config, state, responder });

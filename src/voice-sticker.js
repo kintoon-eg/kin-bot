@@ -82,12 +82,13 @@ export async function videoToVoiceSticker(buffer, { ffmpegBin = 'ffmpeg', size =
     // settings fall until it fits inside WhatsApp's 500 KB animated ceiling.
     // Eleven seconds inside 500 KB is a tight budget, so the ladder keeps
     // trading resolution and frame rate for bytes. A sticker is small on screen.
+    // The first rung is the setting that is known to fit eleven seconds, so the
+    // usual case is one encode instead of five. The rest are the fallbacks for a
+    // busy clip that will not fit at that size.
     const ladder = [
-      { size, fps: 10, quality: 50 },
-      { size: 384, fps: 10, quality: 45 },
-      { size: 320, fps: 10, quality: 40 },
+      { size: Math.min(size, 320), fps: 10, quality: 40 },
       { size: 256, fps: 8, quality: 35 },
-      { size: 240, fps: 8, quality: 30 },
+      { size: 224, fps: 8, quality: 30 },
       { size: 200, fps: 6, quality: 28 },
     ];
     let sticker = null;

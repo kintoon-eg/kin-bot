@@ -272,11 +272,12 @@ test('a video replied to with .ملصق صوتي comes back as a voice sticker',
   const { handler, calls } = setup();
   const media = await readFile(VIDEO);
   await handler(dm('.ملصق صوتي', { quoted: { key: { id: 'q1' }, media } }));
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].kind, 'voice-sticker');
-  assert.ok(calls[0].sticker.length > 1000, 'a real webp went out');
-  assert.ok(calls[0].audio.length > 1000, 'and its audio');
-  assert.equal(calls[0].seconds, 11);
+  assert.equal(calls[0].kind, 'text', 'it answers at once, before the slow part');
+  const sent = calls.find((call) => call.kind === 'voice-sticker');
+  assert.ok(sent, 'the sticker went out');
+  assert.ok(sent.sticker.length > 1000, 'a real webp');
+  assert.ok(sent.audio.length > 1000, 'and its audio');
+  assert.equal(sent.seconds, 11);
   const built = await videoToVoiceSticker(media);
   assert.ok(Math.abs(built.animationSeconds - built.audioSeconds) < 0.1, 'sound and picture end together');
 });

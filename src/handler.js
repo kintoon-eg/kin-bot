@@ -1287,10 +1287,16 @@ export function createHandler({
         await reply(chatId, M.voiceStickerUsage(), quoted);
         return;
       }
+      // Encoding eleven seconds takes a while on a small instance, so the bot
+      // answers at once instead of leaving the chat silent.
+      await reply(chatId, M.voiceStickerWorking(), quoted);
+      const started = Date.now();
       try {
         const media = await responder.downloadMedia(quoted);
         if (!media || !media.length) throw new Error('no media');
+        const downloaded = Date.now();
         const built = await videoToVoiceSticker(media);
+        const builtAt = Date.now();
         await responder.sendVoiceSticker({
           chatId,
           sticker: built.sticker,
@@ -1301,7 +1307,8 @@ export function createHandler({
         });
         logger.log(
           `voice-sticker: sent (${built.sticker.length} webp, ${built.frames || 0} frames, ` +
-            `anim=${built.animationSeconds}s, ${built.audio.length} opus, audio=${built.audioSeconds}s)`,
+            `anim=${built.animationSeconds}s, ${built.audio.length} opus, audio=${built.audioSeconds}s, ` +
+            `download=${downloaded - started}ms build=${builtAt - downloaded}ms send=${Date.now() - builtAt}ms)`,
         );
       } catch (err) {
         logger.warn(`voice-sticker: failed (${err.message})`);
