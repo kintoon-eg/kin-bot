@@ -32,6 +32,24 @@ const SEARCH_QUERY = `
   }
 `;
 
+const ANY_QUERY = `
+  query ($search: String, $page: Int) {
+    Page(page: $page, perPage: 5) {
+      media(search: $search, type: MANGA, sort: SEARCH_MATCH) {
+        ${MEDIA_FIELDS}
+      }
+    }
+  }
+`;
+
+const BY_ID_QUERY = `
+  query ($id: Int) {
+    Media(id: $id, type: MANGA) {
+      ${MEDIA_FIELDS}
+    }
+  }
+`;
+
 const GENRE_QUERY = `
   query ($genre: String, $page: Int) {
     Page(page: $page, perPage: 3) {
@@ -110,6 +128,7 @@ export function normalise(media) {
     genres: media.genres || [],
     chapters: media.chapters || null,
     status: media.status || '',
+    country: media.countryOfOrigin || '',
     siteUrl: media.siteUrl || '',
     links: officialLinks(media),
   };
@@ -127,6 +146,36 @@ export async function searchManhwa(name, { fetchImpl = fetch, page = 1 } = {}) {
   const payload = await response.json();
   const media = payload?.data?.Page?.media || [];
   return media.map(normalise).filter(Boolean);
+}
+
+// Anything AniList has, Korean or not. Used only when nothing Korean matches,
+// so the answer can say plainly that the title is Japanese or Chinese.
+export async function searchAnyManga(name, { fetchImpl = fetch, page = 1 } = {}) {
+  const query = String(name || '').trim();
+  if (!query) return [];
+  const response = await fetchImpl(ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ query: ANY_QUERY, variables: { search: query, page } }),
+  });
+  if (!response.ok) throw new Error(`anilist ${response.status}`);
+  const payload = await response.json();
+  const media = payload?.data?.Page?.media || [];
+  return media.map(normalise).filter(Boolean);
+}
+
+// One title by id, for the description and the official links the index does
+// not carry.
+export async function mediaById(id, { fetchImpl = fetch } = {}) {
+  if (!id) return null;
+  const response = await fetchImpl(ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ query: BY_ID_QUERY, variables: { id: Number(id) } }),
+  });
+  if (!response.ok) throw new Error(`anilist ${response.status}`);
+  const payload = await response.json();
+  return normalise(payload?.data?.Media);
 }
 
 export async function popularByGenre(genre, { fetchImpl = fetch, page = 1 } = {}) {

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHandler } from '../src/handler.js';
+import { manhwaNotFound } from '../src/messages.js';
 import { createRateLimiter } from '../src/rate-limit.js';
 import { parseCommand } from '../src/commands.js';
 import { arabicLineFor, searchTermFor } from '../src/arabic.js';
@@ -122,7 +123,13 @@ test('.مانهوا sends the cover with an Arabic card', async () => {
 test('.مانهوا says so when nothing matches', async () => {
   const { handler, sent } = harness();
   await handler(dm('.مانهوا شيءغيرموجود'));
-  assert.match(sent[0].body, /مفيش مانهوا/);
+  assert.match(sent[0].body, /مفيش نتيجة/);
+});
+
+test('the no-result line never tells someone to try English after they did', () => {
+  assert.doesNotMatch(manhwaNotFound({ name: 'one piece two' }), /بالإنجليزي/);
+  assert.match(manhwaNotFound({ name: 'one piece two' }), /الرومانجي/);
+  assert.match(manhwaNotFound({ name: 'شيءغيرموجود' }), /بالإنجليزي/);
 });
 
 test('.مانهوا with no name explains how to use it', async () => {

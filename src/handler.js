@@ -515,7 +515,8 @@ export function createHandler({
   async function sendManhwaCard({ chatId, media, quoted }) {
     const arabic = await arabicApi.arabicDescription(media, { kv });
     const description = arabic.text ? arabic.text.slice(0, 420) : '';
-    const caption = [M.manhwaCard({ ...media, description }), M.manhwaLinks(media)]
+    const origin = media.country && media.country !== 'KR' ? M.manhwaOrigin({ country: media.country }) : '';
+    const caption = [origin, M.manhwaCard({ ...media, description }), M.manhwaLinks(media)]
       .filter(Boolean)
       .join('\n');
     let coverUrl = media.cover;
@@ -543,6 +544,26 @@ export function createHandler({
     await reply(chatId, caption.slice(0, 1024), quoted);
   }
 
+  // Local index first (fast, 2000+ Korean titles), then a live Korean search
+  // for anything newer, then everything AniList has so a Japanese title is
+  // answered as a Japanese title instead of a dead end.
+  async function findManhwa(term, word) {
+    if (manhwaApi.searchIndex) {
+      const hits = manhwaApi.searchIndex(term);
+      if (hits.length) return hits[0];
+    }
+    if (manhwaApi.searchManhwa) {
+      let results = await manhwaApi.searchManhwa(term);
+      if (!results.length && term !== word) results = await manhwaApi.searchManhwa(word);
+      if (results.length) return results[0];
+    }
+    if (manhwaApi.searchAnyManga) {
+      const any = await manhwaApi.searchAnyManga(term);
+      if (any.length) return any[0];
+    }
+    return null;
+  }
+
   async function sendManhwa({ chatId, senderId, name, quoted }) {
     const word = String(name || '').trim();
     if (!word) {
@@ -551,13 +572,20 @@ export function createHandler({
     }
     try {
       const term = arabicApi.searchTermFor(word);
-      let results = await manhwaApi.searchManhwa(term);
-      if (!results.length && term !== word) results = await manhwaApi.searchManhwa(word);
-      if (!results.length) {
+      let media = await findManhwa(term, word);
+      if (!media) {
         await reply(chatId, M.manhwaNotFound({ name: word }), quoted);
         return;
       }
-      const media = results[0];
+      // The index carries no description or links: fetch them for this one title.
+      if (media.fromIndex && manhwaApi.mediaById) {
+        try {
+          const full = await manhwaApi.mediaById(media.id);
+          if (full) media = { ...media, ...full };
+        } catch {
+          // the card still works from the index alone
+        }
+      }
       lastManhwa.set(senderId, { media, at: Date.now() });
       await sendManhwaCard({ chatId, media, quoted });
     } catch (err) {
@@ -631,12 +659,11 @@ export function createHandler({
             return;
           }
           const term = arabicApi.searchTermFor(word);
-          const results = await manhwaApi.searchManhwa(term);
-          if (!results.length) {
+          media = await findManhwa(term, word);
+          if (!media) {
             await reply(chatId, M.manhwaNotFound({ name: word }), quoted);
             return;
           }
-          media = results[0];
         }
         const items = await readFavorites(senderId);
         if (items.some((item) => item.id === media.id)) {

@@ -15,6 +15,8 @@ import { loadCharacters } from './src/characters.js';
 import { createRateLimiter } from './src/rate-limit.js';
 import { createDownloader } from './src/downloader.js';
 import { createHandler } from './src/handler.js';
+import { mediaById, popularByGenre, searchAnyManga, searchManhwa, genreFor } from './src/anilist.js';
+import { preload as preloadManhwaIndex, search as searchManhwaIndex } from './src/manhwa-index.js';
 import { createBaileysBot, createResponder } from './src/baileys-client.js';
 import { searchImages } from './src/images.js';
 
@@ -257,9 +259,24 @@ async function main() {
     console.warn(`character pool missing: ${err.message}`);
   }
 
+  let manhwaCount = 0; // logged by preload()
+  try {
+    manhwaCount = await preloadManhwaIndex(console);
+  } catch (err) {
+    console.warn(`manhwa index failed: ${err.message}`);
+  }
+
   const handler = createHandler({
     config,
     responder,
+    manhwaApi: {
+      searchManhwa,
+      searchAnyManga,
+      mediaById,
+      popularByGenre,
+      genreFor,
+      searchIndex: (query) => searchManhwaIndex(query),
+    },
     downloader,
     limiter,
     nameResolver,

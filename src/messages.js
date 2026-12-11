@@ -254,8 +254,23 @@ const statusWords = {
 
 export const manhwaUsage = () => 'اكتب اسم المانهوا بعد الأمر كده:\n.مانهوا solo leveling';
 
-export const manhwaNotFound = ({ name }) =>
-  `مفيش مانهوا اسمها «${name}» عندي. جرب الاسم بالإنجليزي أو بالرومانجي.`;
+// Never tell someone to try English when they already typed English.
+export const manhwaNotFound = ({ name }) => {
+  const latin = /[a-z]/i.test(String(name || ''));
+  const hint = latin
+    ? 'جرب الاسم الرومانجي أو العربي اللي تعرفه.'
+    : 'جرب الاسم بالإنجليزي أو بالرومانجي.';
+  return `مفيش نتيجة لـ«${name}». ${hint}`;
+};
+
+// A title that exists but is not Korean says so before the card.
+const ORIGIN_WORDS = {
+  JP: 'مانجا يابانية مش مانهوا',
+  CN: 'مانجا صينية مش مانهوا',
+  TW: 'مانجا تايوانية مش مانهوا',
+};
+
+export const manhwaOrigin = ({ country }) => ORIGIN_WORDS[country] || 'مش مانهوا كورية';
 
 export const manhwaFailed = () => 'حصلت مشكلة وأنا بجيب المانهوا. جرب تاني.';
 
