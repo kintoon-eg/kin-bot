@@ -102,6 +102,15 @@ export function mediaTypeOf(message) {
   return resolveMediaMessage(message)?.type || null;
 }
 
+// The media the message itself carries, ignoring any picture it merely replies
+// to. The last-image cache uses this: a command written as a reply must not
+// overwrite the photo it is replying to.
+export function directMediaTypeOf(message) {
+  const inner = unwrapMessage(message?.message);
+  if (!inner) return null;
+  return MEDIA_TYPES.find((type) => inner[type]) || null;
+}
+
 // A photo can carry a command as its caption: ".ملصق" written on the picture
 // itself. Only images get this treatment; a video shared with the caption
 // "تحميل" stays an ordinary video.

@@ -24,6 +24,30 @@ import {
 const BAILEYS_LOG_LEVEL = process.env.BAILEYS_LOG_LEVEL || 'warn';
 const quietLogger = pino({ level: 'silent' });
 
+// Baileys deletes contextInfo from whatever object is handed to
+// sendMessage({ quoted }) -- it strips "redundant properties" from the quoted
+// message, and its protobuf create() keeps the same nested content object, so
+// the delete lands on OUR inbound message. That is what made ".ملصق" announce a
+// conversion and then claim the reply carried no picture: the announcement was
+// itself a quoted reply, and it wiped the quote before the download read it.
+// Every quote therefore goes out as a copy with fresh content objects.
+export function quoteCopy(message) {
+  if (!message || typeof message !== 'object') return message;
+  const copy = { ...message };
+  if (message.key && typeof message.key === 'object') copy.key = { ...message.key };
+  if (message.message && typeof message.message === 'object') {
+    copy.message = {};
+    for (const [type, value] of Object.entries(message.message)) {
+      copy.message[type] = value && typeof value === 'object' ? { ...value } : value;
+    }
+  }
+  return copy;
+}
+
+function quoteOption(quoted) {
+  return quoted ? { quoted: quoteCopy(quoted) } : undefined;
+}
+
 export function createBaileysBot({
   config,
   onIncoming,
@@ -200,10 +224,14 @@ export function createBaileysBot({
     // command runs twice and the second copy answers as if nothing was attached.
     const seenMessages = new Map();
     const SEEN_LIMIT = 500;
+    const STALE_INBOUND_MS = 90 * 1000;
     function alreadyHandled(message) {
       const id = message?.key?.id;
       if (!id) return false;
-      if (seenMessages.has(id)) return true;
+      if (seenMessages.has(id)) {
+        logger.log(`duplicate dropped id=${id}`);
+        return true;
+      }
       seenMessages.set(id, Date.now());
       if (seenMessages.size > SEEN_LIMIT) {
         const oldest = seenMessages.keys().next().value;
@@ -220,6 +248,13 @@ export function createBaileysBot({
         if (alreadyHandled(message)) continue;
         const chatId = message.key?.remoteJid;
         if (isIgnoredChat(chatId)) continue;
+        // Anything older than this is history being replayed, not a command
+        // typed now. Ninety seconds still covers a cold start on a free plan.
+        const ageMs = Date.now() - Number(message.messageTimestamp || 0) * 1000;
+        if (ageMs > STALE_INBOUND_MS) {
+          logger.log(`stale inbound dropped id=${message.key?.id} age=${Math.round(ageMs / 1000)}s`);
+          continue;
+        }
 
         // A tap on a button or a list row carries no text, only an id.
         const response = getInteractiveResponse(message);
@@ -227,7 +262,10 @@ export function createBaileysBot({
         const typed = extractText(message.message);
         const caption = extractImageCaption(message.message);
         const text = typed || response?.text || response?.title || caption;
-        if (!text && !interactiveId) continue;
+        // A photo with no caption carries no command, but it does have to reach
+        // the handler: it is the last picture ".ملصق" can fall back to. The
+        // handler drops it after caching it.
+        if (!text && !interactiveId && !mediaTypeOf(message)) continue;
 
         const senderKey = String(message.key.participant || chatId).split('@')[0];
         if (message.pushName && senderKey) nameCache.set(senderKey, message.pushName);
@@ -299,7 +337,7 @@ export function createResponder({ getSocket, logger = console }) {
   async function sendText(chatId, body, quoted) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
-    return sock.sendMessage(chatId, { text: body }, quoted ? { quoted } : undefined);
+    return sock.sendMessage(chatId, { text: body }, quoteOption(quoted));
   }
 
   async function sendImage({ chatId, imagePath, caption, quoted }) {
@@ -309,7 +347,7 @@ export function createResponder({ getSocket, logger = console }) {
     const sent = await sock.sendMessage(
       chatId,
       { image: { stream: createReadStream(imagePath) }, caption },
-      quoted ? { quoted } : undefined,
+      quoteOption(quoted),
     );
     lastSentId = sent?.key?.id || null;
     return sent;
@@ -325,7 +363,7 @@ export function createResponder({ getSocket, logger = console }) {
       content.width = width;
       content.height = height;
     }
-    return sock.sendMessage(chatId, content, quoted ? { quoted } : undefined);
+    return sock.sendMessage(chatId, content, quoteOption(quoted));
   }
 
   // Does this message carry a picture (or video/sticker/document) worth
@@ -349,7 +387,7 @@ export function createResponder({ getSocket, logger = console }) {
     return sock.sendMessage(
       chatId,
       { image: { url }, caption },
-      quoted ? { quoted } : undefined,
+      quoteOption(quoted),
     );
   }
 
@@ -360,7 +398,7 @@ export function createResponder({ getSocket, logger = console }) {
     return sock.sendMessage(
       chatId,
       { video: { stream: createReadStream(videoPath) }, caption },
-      quoted ? { quoted } : undefined,
+      quoteOption(quoted),
     );
   }
 
@@ -369,7 +407,7 @@ export function createResponder({ getSocket, logger = console }) {
   async function sendInteractive({ chatId, content, quoted }) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
-    const sent = await sock.sendMessage(chatId, content, quoted ? { quoted } : undefined);
+    const sent = await sock.sendMessage(chatId, content, quoteOption(quoted));
     lastSentId = sent?.key?.id || null;
     return sent;
   }
@@ -377,13 +415,13 @@ export function createResponder({ getSocket, logger = console }) {
   async function sendSticker({ chatId, sticker, quoted }) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
-    return sock.sendMessage(chatId, { sticker }, quoted ? { quoted } : undefined);
+    return sock.sendMessage(chatId, { sticker }, quoteOption(quoted));
   }
 
   async function sendMention({ chatId, text, mentions, quoted }) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
-    return sock.sendMessage(chatId, { text, mentions }, quoted ? { quoted } : undefined);
+    return sock.sendMessage(chatId, { text, mentions }, quoteOption(quoted));
   }
 
   // The developer card: his own number as a contact, his profile picture, and
@@ -411,7 +449,7 @@ export function createResponder({ getSocket, logger = console }) {
       await sock.sendMessage(
         chatId,
         { contacts: { displayName: name, contacts: [{ vcard }] } },
-        quoted ? { quoted } : undefined,
+        quoteOption(quoted),
       ),
     );
 
@@ -422,7 +460,7 @@ export function createResponder({ getSocket, logger = console }) {
           await sock.sendMessage(
             chatId,
             { image: { url: photo }, caption: 'KIN TON' },
-            quoted ? { quoted } : undefined,
+            quoteOption(quoted),
           ),
         );
       }
@@ -436,11 +474,18 @@ export function createResponder({ getSocket, logger = console }) {
         await sock.sendMessage(
           chatId,
           { audio: { stream: createReadStream(songPath) }, mimetype: 'audio/mp4', ptt: false },
-          quoted ? { quoted } : undefined,
+          quoteOption(quoted),
         ),
       );
     }
     return sent;
+  }
+
+  // The download target for the media a command points at, resolved while the
+  // inbound message still has its quote. Callers snapshot this before replying,
+  // because a quoted reply mutates the message it quotes.
+  function mediaTarget(message) {
+    return resolveMediaMessage(message)?.target || null;
   }
 
   // Pulls the image (or video, sticker, document) out of the message a command
@@ -511,7 +556,7 @@ export function createResponder({ getSocket, logger = console }) {
             caption: '',
           };
 
-    return sock.sendMessage(chatId, content, quoted ? { quoted } : undefined);
+    return sock.sendMessage(chatId, content, quoteOption(quoted));
   }
 
   return {
@@ -521,6 +566,7 @@ export function createResponder({ getSocket, logger = console }) {
     sendImage,
     sendImageBuffer,
     hasMedia,
+    mediaTarget,
     isEphemeralMedia,
     describeMedia,
     sendImageUrl,

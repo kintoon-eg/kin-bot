@@ -15,6 +15,7 @@ import { pickRound } from './characters.js';
 import { DEFAULT_CITY, currentLocalTime, fetchTimings, nextPrayer } from './prayer.js';
 import { downloadRepoZip, parseRepo } from './github-zip.js';
 import { imageToSticker } from './sticker.js';
+import { directMediaTypeOf } from './message-text.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
 import { genreFor, popularByGenre, searchManhwa } from './anilist.js';
@@ -337,32 +338,60 @@ export function createHandler({
 
   function rememberPicture({ chatId, senderId, isGroup, quoted }) {
     if (isGroup || !quoted) return;
-    if (!responder.hasMedia || !responder.hasMedia(quoted)) return;
+    // Only a picture the message itself carries. A command written as a reply
+    // to a photo must not overwrite that photo in the cache.
+    if (!directMediaTypeOf(quoted)) return;
     if (responder.isEphemeralMedia && responder.isEphemeralMedia(quoted)) return;
     if (lastPictures.size >= LAST_PICTURE_LIMIT) {
       const oldest = lastPictures.keys().next().value;
       lastPictures.delete(oldest);
     }
     lastPictures.set(chatId, {
-      key: quoted.key,
-      message: quoted.message,
+      key: { ...quoted.key },
+      message: snapshotContent(quoted.message),
       senderId,
       at: Date.now(),
     });
   }
 
+  // What the private-chat picture cache holds for this person right now, with
+  // the reason it was used or skipped, so the log can say which.
+  function cachedPicture(chatId, senderId) {
+    const saved = lastPictures.get(chatId);
+    if (!saved) return { saved: null, ageMs: 0, reason: 'empty' };
+    const ageMs = Date.now() - saved.at;
+    if (String(saved.senderId) !== String(senderId)) return { saved: null, ageMs, reason: 'other-sender' };
+    if (ageMs > LAST_PICTURE_MS) {
+      lastPictures.delete(chatId);
+      return { saved: null, ageMs, reason: 'expired' };
+    }
+    return { saved, ageMs, reason: 'hit' };
+  }
+
+  function cachedSource(saved) {
+    return { key: { ...saved.key }, message: snapshotContent(saved.message) };
+  }
+
+  function snapshotContent(message) {
+    if (!message || typeof message !== 'object') return message;
+    const copy = {};
+    for (const [type, value] of Object.entries(message)) {
+      copy[type] = value && typeof value === 'object' ? { ...value } : value;
+    }
+    return copy;
+  }
+
   async function resolveStickerSource({ chatId, senderId, quoted }) {
     if (quoted && responder.hasMedia && responder.hasMedia(quoted)) {
-      return { source: quoted, from: 'reply' };
+      // Snapshotted before anything is said: a quoted reply mutates the inbound
+      // message it quotes, and this target has to survive that.
+      const target = responder.mediaTarget ? responder.mediaTarget(quoted) : quoted;
+      if (target) return { source: target, from: 'reply' };
     }
-    const saved = lastPictures.get(chatId);
+    const { saved, ageMs, reason } = cachedPicture(chatId, senderId);
+    logger.log(`sticker: cache ${reason} age=${Math.round(ageMs / 1000)}s`);
     if (!saved) return null;
-    if (String(saved.senderId) !== String(senderId)) return null;
-    if (Date.now() - saved.at > LAST_PICTURE_MS) {
-      lastPictures.delete(chatId);
-      return null;
-    }
-    return { source: { key: saved.key, message: saved.message }, from: 'last-image' };
+    return { source: cachedSource(saved), from: 'last-image' };
   }
 
   async function makeSticker({ chatId, senderId, quoted }) {
@@ -376,9 +405,16 @@ export function createHandler({
     }
     await reply(chatId, M.stickerWorking(), quoted);
     try {
-      const buffer = await responder.downloadMedia(resolved.source);
+      let buffer = await responder.downloadMedia(resolved.source);
+      if (!buffer && resolved.from === 'reply') {
+        // The quoted picture could not be fetched. A picture he sent in this
+        // chat a moment ago is the next best thing, and better than an error.
+        const { saved, ageMs, reason } = cachedPicture(chatId, senderId);
+        logger.log(`sticker: reply download empty, cache ${reason} age=${Math.round(ageMs / 1000)}s`);
+        if (saved) buffer = await responder.downloadMedia(cachedSource(saved));
+      }
       if (!buffer) {
-        logger.log(`sticker: no image found in the replied message (${shapeOf(quoted)})`);
+        logger.log(`sticker: no image found (${shapeOf(quoted)})`);
         await reply(chatId, M.stickerNeedsPhoto(), quoted);
         return;
       }
