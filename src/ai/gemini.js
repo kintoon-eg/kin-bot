@@ -20,7 +20,7 @@ export async function askGemini(provider, { messages, maxTokens, timeoutMs }, { 
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
+  async function attemptOnce(attempt) {
     const response = await fetchImpl(
       `${provider.baseUrl}/models/${provider.model}:generateContent`,
       {
@@ -45,12 +45,24 @@ export async function askGemini(provider, { messages, maxTokens, timeoutMs }, { 
         signal: controller.signal,
       },
     );
-    if (!response.ok) throw new Error(`model ${response.status}`);
+    if (!response.ok) {
+      // Google answers 503 when it is busy and 429 when we are over the limit.
+      // Both are worth one more try before we call the answer a failure.
+      const retryable = response.status === 503 || response.status === 429;
+      if (retryable && attempt === 0) {
+        await new Promise((done) => setTimeout(done, 900));
+        return attemptOnce(1);
+      }
+      throw new Error(`model ${response.status}`);
+    }
     const payload = await response.json();
     const parts = payload?.candidates?.[0]?.content?.parts || [];
     const text = parts.map((part) => part?.text || '').join('').trim();
     if (!text) throw new Error('model empty');
     return text;
+  }
+  try {
+    return await attemptOnce(0);
   } finally {
     clearTimeout(timer);
   }

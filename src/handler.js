@@ -1109,7 +1109,9 @@ export function createHandler({
           return;
         }
         logger.log(`ai: no reply (${answer.reason})`);
-        if (command.type === 'ask') {
+        // A private chat is a conversation, so a failed answer says so plainly
+        // instead of falling through to the "unknown command" text.
+        if (command.type === 'ask' || (!isGroup && command.type === 'unknown')) {
           await reply(chatId, M.aiFailed(), quoted);
           return;
         }
