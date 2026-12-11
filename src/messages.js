@@ -300,6 +300,14 @@ export const drawFailed = () => 'مقدرتش أرسم دلوقتي. جرب تا
 
 export const drawCaption = ({ text }) => `🎨 ${String(text || '').slice(0, 120)}`;
 
+export const addonLink = ({ name, kind, url }) =>
+  [
+    `KIN TON — أدون ${kind}: ${name}`,
+    'نزّل الملف من اللينك وافتحه، ماينكرافت هيسألك توافق على الباكين.',
+    url,
+    'اللينك عام لأي حد معاه، وبيتشال بعد حوالي ٦ أيام.',
+  ].join('\n');
+
 export const addonCaption = ({ name, identifier }) =>
   [
     `*${name}*`,

@@ -23,7 +23,7 @@ import { pcmToVoiceNote } from './voice.js';
 import { BUILD } from './build.js';
 import { askModel, providerFromEnv, providerChainFromEnv } from './ai/provider.js';
 import { generateImage } from './image-gen.js';
-import { buildBladeAddon } from './minecraft.js';
+import { buildBladeAddon, buildItemAddon, kindFromText, ITEM_KINDS } from './minecraft.js';
 import { textDocument, writeTempDocument } from './documents.js';
 import { buildGame } from './games-html.js';
 import { uploadToFilebin } from './upload.js';
@@ -629,24 +629,21 @@ export function createHandler({
 
   // One addon type: a custom sword, behaviour pack plus resource pack, zipped as
   // a .mcaddon. Built here, sent as a file, deleted straight after.
-  async function sendAddon({ chatId, name, quoted }) {
-    const itemName = String(name || '').trim() || 'KIN TON Blade';
+  async function sendAddon({ chatId, name, quoted, kind = 'sword' }) {
+    const itemKind = ITEM_KINDS[kind] ? kind : 'sword';
+    const itemName = String(name || '').trim() || `KIN TON ${itemKind}`;
     let filePath = '';
     try {
-      const addon = buildBladeAddon({ name: itemName.slice(0, 40) });
-      const { writeFile, unlink } = await import('node:fs/promises');
-      const os = await import('node:os');
-      const path = await import('node:path');
-      filePath = path.join(os.tmpdir(), `${Date.now()}-${addon.fileName}`);
-      await writeFile(filePath, addon.buffer);
-      await responder.sendFile({
-        chatId,
-        filePath,
-        delivery: { kind: 'document', mimeType: 'application/octet-stream', fileName: addon.fileName },
-        quoted,
+      const addon = buildItemAddon({ kind: itemKind, name: itemName.slice(0, 40) });
+      // WhatsApp will not take a .mcaddon as a document, so the pack goes up as a
+      // link and the caption says what it is and how long the link lives.
+      const uploaded = await fileApi.uploadToFilebin({
+        buffer: addon.buffer,
+        fileName: addon.fileName,
+        contentType: 'application/octet-stream',
       });
-      await reply(chatId, M.addonCaption({ name: itemName, identifier: addon.identifier }), quoted);
-      logger.log(`addon: sent ${addon.fileName} (${Math.round(addon.buffer.length / 1024)}KB)`);
+      await reply(chatId, M.addonLink({ name: itemName, kind: ITEM_KINDS[itemKind].label, url: uploaded.url }), quoted);
+      logger.log(`addon: uploaded ${addon.fileName} (${Math.round(addon.buffer.length / 1024)}KB) kind=${itemKind}`);
     } catch (err) {
       logger.warn(`addon failed: ${err.message}`);
       await reply(chatId, M.addonFailed(), quoted);
@@ -1359,7 +1356,7 @@ export function createHandler({
     }
 
     if (command.type === 'addon') {
-      await sendAddon({ chatId, name: command.name, quoted });
+      await sendAddon({ chatId, name: command.name, quoted, kind: kindFromText(command.kind || command.name) });
       return;
     }
 

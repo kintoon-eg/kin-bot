@@ -226,7 +226,7 @@ export function parseCommand(text) {
   }
   if (ADDON_WORDS.includes(words[0])) {
     const name = raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim();
-    return { type: 'addon', name };
+    return { type: 'addon', name, kind: raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim() };
   }
   if (ASK_WORDS.includes(words[0])) {
     const question = raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim();

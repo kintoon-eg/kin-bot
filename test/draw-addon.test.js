@@ -15,6 +15,7 @@ const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(
 
 function harness({ image = JPEG, failImage = false } = {}) {
   const sent = [];
+  const uploaded = [];
   const responder = {
     async sendText(chatId, body) { sent.push({ kind: 'text', body }); },
     async sendImageBuffer({ buffer, caption, width, height }) {
@@ -50,8 +51,13 @@ function harness({ image = JPEG, failImage = false } = {}) {
       async arabicDescription() { return { text: '', source: 'none' }; },
       async translateToEnglish() { return 'a pirate laughing at sea'; },
     },
+    fileApi: {
+      textDocument() { throw new Error('unused'); },
+      async writeTempDocument() { throw new Error('unused'); },
+      async uploadToFilebin(input) { uploaded.push(input); return { url: 'https://example.invalid/pack.mcaddon' }; },
+    },
   });
-  return { handler, sent };
+  return { handler, sent, uploaded };
 }
 
 const dm = (text) => ({
@@ -92,14 +98,14 @@ test('a failed drawing says so and does not throw', async () => {
   assert.match(sent[sent.length - 1].body, /مقدرتش أرسم/);
 });
 
-test('.ادون builds a real mcaddon with both packs inside', async () => {
-  const { handler, sent } = harness();
+test('.ادون uploads a real mcaddon and sends its link', async () => {
+  const { handler, sent, uploaded } = harness();
   await handler(dm('.ادون سيف كين'));
-  const file = sent.find((item) => item.kind === 'file');
-  assert.ok(file, 'a file went out');
-  assert.match(file.delivery.fileName, /\.mcaddon$/);
+  assert.equal(uploaded.length, 1, 'the pack was uploaded');
+  assert.match(uploaded[0].fileName, /\.mcaddon$/);
   const caption = sent.filter((item) => item.kind === 'text').pop();
   assert.match(caption.body, /سيف كين/);
+  assert.match(caption.body, /https:/);
 });
 
 test('the addon contains a behaviour pack, a resource pack and valid json', () => {
@@ -124,5 +130,6 @@ test('the addon contains a behaviour pack, a resource pack and valid json', () =
 
 test('the two new commands parse with their text', () => {
   assert.deepEqual(parseCommand('.ارسم قطة بتنام'), { type: 'draw', description: 'قطة بتنام' });
-  assert.deepEqual(parseCommand('.ادون سيف'), { type: 'addon', name: 'سيف' });
+  assert.equal(parseCommand('.ادون سيف').type, 'addon');
+  assert.equal(parseCommand('.ادون سيف').name, 'سيف');
 });
