@@ -9,7 +9,7 @@
 
 import { existsSync } from 'node:fs';
 import { COMMANDS, COMMAND_TRIGGERS, SECTIONS, parseCommand } from './commands.js';
-import { buildMenu, MENU_CAPTION_LIMIT } from './menu.js';
+import { buildMenu, MENU_CAPTION_LIMIT, menuPlan } from './menu.js';
 import { decideDelivery } from './downloader.js';
 import { pickRound } from './characters.js';
 import { DEFAULT_CITY, currentLocalTime, fetchTimings, nextPrayer } from './prayer.js';
@@ -157,17 +157,30 @@ export function createHandler({
       }
     }
 
-    // Two messages: the KIN TON video first, then the menu exactly as it is.
-    // Never one caption: a caption re-wraps long RTL lines and breaks the boxes,
-    // which is the whole point of the drawing. If the video will not send, the
-    // text still goes out on its own.
+    // The KIN TON video with the block as its caption, one message. If the block
+    // ever grows past the caption limit the video goes first and the block
+    // follows on its own: his design is never cut. A media failure still leaves
+    // the text going out.
+    const plan = menuPlan({ units: menu.length, hasMedia: Boolean(menuMedia) });
     if (menuMedia) {
       try {
+        const withCaption = plan === 'caption';
         if (menuMediaIsVideo) {
-          await responder.sendVideo({ chatId, videoPath: menuMedia, caption: '', quoted });
+          await responder.sendVideo({
+            chatId,
+            videoPath: menuMedia,
+            caption: withCaption ? menu : '',
+            quoted,
+          });
         } else {
-          await responder.sendImage({ chatId, imagePath: menuMedia, caption: '', quoted });
+          await responder.sendImage({
+            chatId,
+            imagePath: menuMedia,
+            caption: withCaption ? menu : '',
+            quoted,
+          });
         }
+        if (withCaption) return;
       } catch (err) {
         logger.warn(`menu media failed, sending the text alone: ${err.message}`);
       }

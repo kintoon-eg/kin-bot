@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMenu, MENU_CAPTION_LIMIT, MENU_TEXT } from '../src/menu.js';
+import { buildMenu, MENU_CAPTION_LIMIT, MENU_TEXT, menuPlan } from '../src/menu.js';
 import { createHandler } from '../src/handler.js';
 import { createRateLimiter } from '../src/rate-limit.js';
 
@@ -45,7 +45,14 @@ test('the block fits a WhatsApp caption, and still goes out as text', () => {
   assert.equal(buildMenu().length, 904);
 });
 
-test('.اوامر sends one text message, with no media caption', async () => {
+test('the plan is a caption while the block fits, and media-then-text after', () => {
+  assert.equal(menuPlan({ units: 904, hasMedia: true }), 'caption');
+  assert.equal(menuPlan({ units: 1024, hasMedia: true }), 'caption');
+  assert.equal(menuPlan({ units: 1025, hasMedia: true }), 'media-then-text');
+  assert.equal(menuPlan({ units: 904, hasMedia: false }), 'text');
+});
+
+test('.اوامر without media sends the block alone', async () => {
   const sent = [];
   const responder = {
     async sendText(chatId, body) { sent.push({ kind: 'text', body }); },
@@ -61,7 +68,7 @@ test('.اوامر sends one text message, with no media caption', async () => {
     async setGroupAnnouncement() {},
   };
   const handler = createHandler({
-    config: { menuMediaPath: '/tmp/menu.mp4', interactive: false },
+    config: { menuMediaPath: '/nonexistent.mp4', interactive: false },
     responder,
     downloader: {},
     limiter: createRateLimiter({ windowMs: 60000, max: 10, dailyMax: 100 }),

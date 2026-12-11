@@ -80,16 +80,15 @@ const group = (text, extra = {}) => ({
   ...extra,
 });
 
-test('the menu arrives as the video, then the block as its own message', async () => {
+test('the menu arrives as the video with the block as its caption, one message', async () => {
   const { handler, calls } = setup();
   await handler(dm('.اوامر'));
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 1);
   assert.equal(calls[0].kind, 'video');
   assert.equal(calls[0].videoPath, VIDEO);
-  assert.equal(calls[0].caption, '');
-  assert.equal(calls[1].kind, 'text');
-  assert.match(calls[1].body, /𝗞𝗜𝗡 𝗧𝗢𝗡/);
-  assert.match(calls[1].body, /⚡ الأوامر ⚡/);
+  assert.equal(calls[0].caption, buildMenu());
+  assert.match(calls[0].caption, /𝗞𝗜𝗡 𝗧𝗢𝗡/);
+  assert.match(calls[0].caption, /⚡ الأوامر ⚡/);
 });
 
 test('without a media file the block still goes out on its own', async () => {
@@ -115,18 +114,20 @@ test('the menu is the same block whatever commands exist', async () => {
   }));
   const { handler, calls } = setup({ commands: many });
   await handler(dm('.اوامر'));
-  const text = calls.find((call) => call.kind === 'text');
-  assert.ok(text, 'the block still goes out');
-  assert.ok(text.body.length <= 1024);
-  assert.equal(text.body, buildMenu());
+  const sent = calls.find((call) => call.caption || call.kind === 'text');
+  const body = sent.caption ?? sent.body;
+  assert.ok(body, 'the block still goes out');
+  assert.ok(body.length <= 1024);
+  assert.equal(body, buildMenu());
 });
 
 test('the group menu is the same fixed block', async () => {
   const { handler, calls } = setup({ nameResolver: async () => 'أصحاب كين' });
   await handler(group('.اوامر'));
-  const text = calls.find((call) => call.kind === 'text');
-  assert.match(text.body, /^🖤💎/);
-  assert.match(text.body, /🛡️ الجروب 🛡️/);
+  const sent = calls.find((call) => call.caption || call.kind === 'text');
+  const body = sent.caption ?? sent.body;
+  assert.match(body, /^🖤💎/);
+  assert.match(body, /🛡️ الجروب 🛡️/);
 });
 
 test('a download in a DM acknowledges, then sends the video', async () => {
