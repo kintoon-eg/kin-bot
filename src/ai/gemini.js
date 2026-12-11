@@ -32,7 +32,15 @@ export async function askGemini(provider, { messages, maxTokens, timeoutMs }, { 
         body: JSON.stringify({
           ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
           contents: turns,
-          generationConfig: { maxOutputTokens: maxTokens, temperature: 0.7, topP: 0.9 },
+          // The flash models think before they write, and thinking tokens come out
+          // of maxOutputTokens: with thinking on, a short answer arrives cut off
+          // ("أه"). Thinking is off for chat replies, which is all this adapter does.
+          generationConfig: {
+            maxOutputTokens: maxTokens,
+            temperature: 0.7,
+            topP: 0.9,
+            thinkingConfig: { thinkingBudget: 0 },
+          },
         }),
         signal: controller.signal,
       },
