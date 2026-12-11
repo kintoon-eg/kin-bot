@@ -95,6 +95,9 @@ const MUTE_WORDS = ['كتم', 'اسكت', 'mute'];
 const GITHUB_WORDS = ['جيتهاب', 'جيثب', 'github', 'ريبو'];
 const PINTEREST_WORDS = ['بينتريست', 'بنترست', 'pinterest'];
 const IMAGE_WORDS = ['صور', 'صوره', 'صورا', 'image', 'images', 'pics'];
+const MANHWA_WORDS = ['مانهوا', 'مانهو', 'manhwa'];
+const RECOMMEND_WORDS = ['ترشيح', 'رشح', 'recommend'];
+const FAVORITE_WORDS = ['مفضله', 'المفضله', 'مفضلتي', 'مفضلاتي', 'favorites', 'fav'];
 const WELCOME_ON = ['تشغيل', 'فعل', 'شغل', 'on'];
 const WELCOME_OFF = ['ايقاف', 'قفل', 'وقف', 'off'];
 
@@ -119,6 +122,9 @@ export const COMMAND_TRIGGERS = {
   mute: '.كتم',
   github: '.جيتهاب',
   images: '.صور',
+  manhwa: '.مانهوا',
+  recommend: '.ترشيح',
+  favorites: '.مفضلة',
   welcome: '.ترحيب',
 };
 
@@ -163,6 +169,25 @@ export function parseCommand(text) {
     if (WELCOME_ON.includes(words[1])) return { type: 'mute', action: 'on' };
     if (WELCOME_OFF.includes(words[1])) return { type: 'mute', action: 'off' };
     return { type: 'mute', action: 'status' };
+  }
+  if (MANHWA_WORDS.includes(words[0])) {
+    const name = raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim();
+    return { type: 'manhwa', name };
+  }
+  if (RECOMMEND_WORDS.includes(words[0])) {
+    const genre = raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim();
+    return { type: 'recommend', genre };
+  }
+  if (FAVORITE_WORDS.includes(words[0])) {
+    const action = words[1] || '';
+    if (action === 'اضف' || action === 'ضيف' || action === 'add') {
+      const name = raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(2).join(' ').trim();
+      return { type: 'favorites', action: 'add', name };
+    }
+    if (action === 'فصل' || action === 'chapter') {
+      return { type: 'favorites', action: 'chapter', chapter: Number(words[2]) || 0 };
+    }
+    return { type: 'favorites', action: 'list' };
   }
   if (IMAGE_WORDS.includes(words[0])) {
     const query = raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim();

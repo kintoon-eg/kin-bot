@@ -1,0 +1,142 @@
+// AniList, for manhwa metadata only: title, cover, score, genres, chapter count
+// and the official reading links the publishers themselves list. No chapters are
+// ever fetched or hosted here.
+
+const ENDPOINT = 'https://graphql.anilist.co';
+
+export const COVER_FIELD = 'extraLarge';
+
+const MEDIA_FIELDS = `
+  id
+  title { romaji english native }
+  description(asHtml: false)
+  coverImage { extraLarge large color }
+  bannerImage
+  averageScore
+  genres
+  chapters
+  status
+  siteUrl
+  countryOfOrigin
+  format
+  externalLinks { site url type language }
+`;
+
+const SEARCH_QUERY = `
+  query ($search: String, $page: Int) {
+    Page(page: $page, perPage: 5) {
+      media(search: $search, type: MANGA, countryOfOrigin: "KR", sort: SEARCH_MATCH) {
+        ${MEDIA_FIELDS}
+      }
+    }
+  }
+`;
+
+const GENRE_QUERY = `
+  query ($genre: String, $page: Int) {
+    Page(page: $page, perPage: 3) {
+      media(genre: $genre, type: MANGA, countryOfOrigin: "KR", sort: POPULARITY_DESC) {
+        ${MEDIA_FIELDS}
+      }
+    }
+  }
+`;
+
+// AniList's genre names are English and fixed. Anything else falls back to
+// popularity across Korean comics.
+export const GENRES = {
+  اكشن: 'Action',
+  action: 'Action',
+  فانتازيا: 'Fantasy',
+  fantasy: 'Fantasy',
+  رومانسيه: 'Romance',
+  رومانسي: 'Romance',
+  romance: 'Romance',
+  دراما: 'Drama',
+  drama: 'Drama',
+  مغامرات: 'Adventure',
+  adventure: 'Adventure',
+  كوميدي: 'Comedy',
+  comedy: 'Comedy',
+  رعب: 'Horror',
+  horror: 'Horror',
+  غموض: 'Mystery',
+  mystery: 'Mystery',
+  اثاره: 'Thriller',
+  thriller: 'Thriller',
+  خيال_علمي: 'Sci-Fi',
+};
+
+export function genreFor(word) {
+  const key = String(word || '').trim().toLowerCase();
+  return GENRES[key] || null;
+}
+
+export function cleanDescription(text) {
+  if (!text) return '';
+  return String(text)
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, '&')
+    .replace(/&#039;/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function titleOf(media) {
+  const title = media?.title || {};
+  return title.english || title.romaji || title.native || '';
+}
+
+// Only links the publishers and platforms list themselves. Reading sites that
+// host someone else's chapters are not part of this list.
+export function officialLinks(media, limit = 4) {
+  const links = (media?.externalLinks || []).filter((link) => {
+    if (!link?.url || !/^https?:\/\//i.test(link.url)) return false;
+    return link.type === 'STREAMING' || link.type === 'INFO' || link.type === 'OTHER';
+  });
+  return links.slice(0, limit);
+}
+
+export function normalise(media) {
+  if (!media) return null;
+  return {
+    id: media.id,
+    title: titleOf(media),
+    description: cleanDescription(media.description),
+    cover: media.coverImage?.extraLarge || media.coverImage?.large || '',
+    score: media.averageScore || null,
+    genres: media.genres || [],
+    chapters: media.chapters || null,
+    status: media.status || '',
+    siteUrl: media.siteUrl || '',
+    links: officialLinks(media),
+  };
+}
+
+export async function searchManhwa(name, { fetchImpl = fetch, page = 1 } = {}) {
+  const query = String(name || '').trim();
+  if (!query) return [];
+  const response = await fetchImpl(ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ query: SEARCH_QUERY, variables: { search: query, page } }),
+  });
+  if (!response.ok) throw new Error(`anilist ${response.status}`);
+  const payload = await response.json();
+  const media = payload?.data?.Page?.media || [];
+  return media.map(normalise).filter(Boolean);
+}
+
+export async function popularByGenre(genre, { fetchImpl = fetch, page = 1 } = {}) {
+  const response = await fetchImpl(ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ query: GENRE_QUERY, variables: { genre, page } }),
+  });
+  if (!response.ok) throw new Error(`anilist ${response.status}`);
+  const payload = await response.json();
+  const media = payload?.data?.Page?.media || [];
+  return media.map(normalise).filter(Boolean);
+}

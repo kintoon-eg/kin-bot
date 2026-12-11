@@ -17,6 +17,8 @@ import { downloadRepoZip, parseRepo } from './github-zip.js';
 import { imageToSticker } from './sticker.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
+import { genreFor, popularByGenre, searchManhwa } from './anilist.js';
+import { arabicDescription, searchTermFor } from './arabic.js';
 import { guessContent, menuContent } from './interactive.js';
 import { messageForError } from './errors.js';
 import * as M from './messages.js';
@@ -40,6 +42,8 @@ export function createHandler({
   stickerLib = { imageToSticker },
   pinterestApi = { fetchPinImage, findPinUrl },
   imageApi = { searchImages },
+  manhwaApi = { searchManhwa, popularByGenre, genreFor },
+  arabicApi = { arabicDescription, searchTermFor },
 }) {
   // Group state that is read on every message (mute) is cached briefly so a busy
   // group does not turn into a Redis call per line.
@@ -433,6 +437,196 @@ export function createHandler({
     }
   }
 
+  // The manhwa the person last opened, so ".مفضلة اضف" and ".مفضلة فصل" know
+  // which work they mean. Memory only, half an hour.
+  const lastManhwa = new Map();
+  const LAST_MANHWA_MS = 30 * 60 * 1000;
+
+  function favoritesKey(senderId) {
+    return `kinbot:fav:${String(senderId || '').split('@')[0]}`;
+  }
+
+  async function readFavorites(senderId) {
+    const raw = await kv.getValue(favoritesKey(senderId));
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  async function writeFavorites(senderId, items) {
+    return kv.setValue(favoritesKey(senderId), JSON.stringify(items.slice(0, 10)));
+  }
+
+  async function fetchCover(url) {
+    if (!url) return null;
+    try {
+      const response = await fetch(url);
+      if (!response.ok) return null;
+      const buffer = Buffer.from(await response.arrayBuffer());
+      if (!buffer.length) return null;
+      return { buffer, mimetype: url.endsWith('.png') ? 'image/png' : 'image/jpeg' };
+    } catch {
+      return null;
+    }
+  }
+
+  async function sendManhwaCard({ chatId, media, quoted }) {
+    const arabic = await arabicApi.arabicDescription(media, { kv });
+    const description = arabic.text ? arabic.text.slice(0, 420) : '';
+    const caption = [M.manhwaCard({ ...media, description }), M.manhwaLinks(media)]
+      .filter(Boolean)
+      .join('\n');
+    const cover = await fetchCover(media.cover);
+    if (cover) {
+      const { imageSize } = await import('./images.js');
+      const size = imageSize(cover.buffer);
+      await responder.sendImageBuffer({
+        chatId,
+        buffer: cover.buffer,
+        mimetype: cover.mimetype,
+        width: size.width,
+        height: size.height,
+        caption: caption.slice(0, 1024),
+        quoted,
+      });
+      return;
+    }
+    await reply(chatId, caption.slice(0, 1024), quoted);
+  }
+
+  async function sendManhwa({ chatId, senderId, name, quoted }) {
+    const word = String(name || '').trim();
+    if (!word) {
+      await reply(chatId, M.manhwaUsage(), quoted);
+      return;
+    }
+    try {
+      const term = arabicApi.searchTermFor(word);
+      let results = await manhwaApi.searchManhwa(term);
+      if (!results.length && term !== word) results = await manhwaApi.searchManhwa(word);
+      if (!results.length) {
+        await reply(chatId, M.manhwaNotFound({ name: word }), quoted);
+        return;
+      }
+      const media = results[0];
+      lastManhwa.set(senderId, { media, at: Date.now() });
+      await sendManhwaCard({ chatId, media, quoted });
+    } catch (err) {
+      logger.warn(`manhwa failed in ${chatId}: ${err.message}\n${err.stack || ''}`);
+      await reply(chatId, M.manhwaFailed(), quoted);
+    }
+  }
+
+  async function sendRecommend({ chatId, genre, quoted }) {
+    const word = String(genre || '').trim();
+    if (!word) {
+      await reply(chatId, M.recommendUsage(), quoted);
+      return;
+    }
+    try {
+      const name = manhwaApi.genreFor(word) || 'Action';
+      const results = await manhwaApi.popularByGenre(name);
+      if (!results.length) {
+        await reply(chatId, M.recommendEmpty({ genre: word }), quoted);
+        return;
+      }
+      for (const media of results.slice(0, 3)) {
+        const cover = await fetchCover(media.cover);
+        const caption = M.recommendCaption(media);
+        if (!cover) continue;
+        const { imageSize } = await import('./images.js');
+        const size = imageSize(cover.buffer);
+        await responder.sendImageBuffer({
+          chatId,
+          buffer: cover.buffer,
+          mimetype: cover.mimetype,
+          width: size.width,
+          height: size.height,
+          caption,
+          quoted,
+        });
+      }
+    } catch (err) {
+      logger.warn(`recommend failed in ${chatId}: ${err.message}\n${err.stack || ''}`);
+      await reply(chatId, M.manhwaFailed(), quoted);
+    }
+  }
+
+  async function sendFavorites({ chatId, senderId, action, name, chapter, quoted }) {
+    try {
+      if (action === 'list') {
+        const items = await readFavorites(senderId);
+        if (!items.length) {
+          await reply(chatId, M.favoritesEmpty(), quoted);
+          return;
+        }
+        await reply(chatId, M.favoritesList({ items }), quoted);
+        return;
+      }
+
+      if (action === 'add') {
+        let media = null;
+        const saved = lastManhwa.get(senderId);
+        if (saved && Date.now() - saved.at < LAST_MANHWA_MS) media = saved.media;
+        if (!media) {
+          const word = String(name || '').trim();
+          if (!word) {
+            await reply(chatId, M.favoritesNotShown(), quoted);
+            return;
+          }
+          const term = arabicApi.searchTermFor(word);
+          const results = await manhwaApi.searchManhwa(term);
+          if (!results.length) {
+            await reply(chatId, M.manhwaNotFound({ name: word }), quoted);
+            return;
+          }
+          media = results[0];
+        }
+        const items = await readFavorites(senderId);
+        if (items.some((item) => item.id === media.id)) {
+          await reply(chatId, M.favoritesSaved({ title: media.title }), quoted);
+          return;
+        }
+        if (items.length >= 10) {
+          await reply(chatId, M.favoritesFull(), quoted);
+          return;
+        }
+        items.push({ id: media.id, title: media.title, cover: media.cover, chapter: 0 });
+        await writeFavorites(senderId, items);
+        await reply(chatId, M.favoritesSaved({ title: media.title }), quoted);
+        return;
+      }
+
+      if (action === 'chapter') {
+        if (!chapter) {
+          await reply(chatId, M.favoritesChapterNeedsNumber(), quoted);
+          return;
+        }
+        const saved = lastManhwa.get(senderId);
+        if (!saved || Date.now() - saved.at >= LAST_MANHWA_MS) {
+          await reply(chatId, M.favoritesNotShown(), quoted);
+          return;
+        }
+        const items = await readFavorites(senderId);
+        const item = items.find((entry) => entry.id === saved.media.id);
+        if (!item) {
+          await reply(chatId, M.favoritesNotShown(), quoted);
+          return;
+        }
+        item.chapter = chapter;
+        await writeFavorites(senderId, items);
+        await reply(chatId, M.favoritesChapterSaved({ title: item.title, chapter }), quoted);
+      }
+    } catch (err) {
+      logger.warn(`favorites failed in ${chatId}: ${err.message}\n${err.stack || ''}`);
+      await reply(chatId, M.manhwaFailed(), quoted);
+    }
+  }
+
   async function sendPin({ chatId, url, quoted }) {
     const link = pinterestApi.findPinUrl(url);
     if (!link) {
@@ -654,6 +848,28 @@ export function createHandler({
         return;
       }
       await reply(chatId, wantOn ? M.muteOn() : M.muteOff(), quoted);
+      return;
+    }
+
+    if (command.type === 'manhwa') {
+      await sendManhwa({ chatId, senderId, name: command.name, quoted });
+      return;
+    }
+
+    if (command.type === 'recommend') {
+      await sendRecommend({ chatId, genre: command.genre, quoted });
+      return;
+    }
+
+    if (command.type === 'favorites') {
+      await sendFavorites({
+        chatId,
+        senderId,
+        action: command.action,
+        name: command.name,
+        chapter: command.chapter,
+        quoted,
+      });
       return;
     }
 

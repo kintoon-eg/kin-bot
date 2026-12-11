@@ -239,3 +239,64 @@ export const imagesCaption = ({ query }) => `KIN TON — ${query}`;
 export const imagesEmpty = ({ query }) => `مفيش صور لـ«${query}». جرب كلمة تانية.`;
 
 export const imagesFailed = () => 'حصلت مشكلة وأنا بجيب الصور. جرب تاني.';
+
+// --- مانهوا ---
+
+const score = (value) => (value ? `${value}/100` : 'مش معروف');
+
+const statusWords = {
+  FINISHED: 'خلصت',
+  RELEASING: 'بتنزل',
+  HIATUS: 'متوقفة مؤقتًا',
+  CANCELLED: 'اتلغت',
+  NOT_YET_RELEASED: 'لسه مانزلتش',
+};
+
+export const manhwaUsage = () => 'اكتب اسم المانهوا بعد الأمر كده:\n.مانهوا solo leveling';
+
+export const manhwaNotFound = ({ name }) =>
+  `مفيش مانهوا اسمها «${name}» عندي. جرب الاسم بالإنجليزي أو بالرومانجي.`;
+
+export const manhwaFailed = () => 'حصلت مشكلة وأنا بجيب المانهوا. جرب تاني.';
+
+export const manhwaCard = ({ title, score: points, genres, chapters, status, description }) => {
+  const lines = [`*${title}*`];
+  const facts = [`التقييم: ${score(points)}`];
+  if (chapters) facts.push(`الفصول: ${chapters}`);
+  if (statusWords[status]) facts.push(`الحالة: ${statusWords[status]}`);
+  lines.push(facts.join(' · '));
+  if (genres?.length) lines.push(genres.slice(0, 5).join(' · '));
+  if (description) lines.push('', description);
+  return lines.join('\n');
+};
+
+export const manhwaLinks = ({ links }) =>
+  links.length
+    ? ['', '*قراءة رسمية*', ...links.map((link) => `${link.site}: ${link.url}`)].join('\n')
+    : '';
+
+export const recommendUsage = () => 'قولي نوع وأنا أرشحلك:\n.ترشيح اكشن\n.ترشيح فانتازيا\n.ترشيح رومانسية';
+
+export const recommendEmpty = ({ genre }) => `مفيش ترشيحات لـ«${genre}» دلوقتي. جرب نوع تاني.`;
+
+export const recommendCaption = ({ title, score: points, chapters }) =>
+  `*${title}*\n${score(points)}${chapters ? ` · ${chapters} فصل` : ''}`;
+
+export const favoritesEmpty = () =>
+  'مفضلتك فاضية. افتح مانهوا بـ.مانهوا وبعدين اكتب .مفضلة اضف <الاسم>.';
+
+export const favoritesSaved = ({ title }) => `حفظت *${title}* في مفضلتك.`;
+
+export const favoritesNotShown = () =>
+  'مفيش مانهوا مفتوحة دلوقتي. افتحها الأول بـ.مانهوا <الاسم> وبعدين احفظها.';
+
+export const favoritesList = ({ items }) =>
+  ['*مفضلتك*', ...items.map((item, index) => `${index + 1}. ${item.title}${item.chapter ? ` — وقفت عند الفصل ${item.chapter}` : ''}`)].join('\n');
+
+export const favoritesChapterSaved = ({ title, chapter }) =>
+  `سجلت إنك وقفت عند الفصل ${chapter} من *${title}*.`;
+
+export const favoritesChapterNeedsNumber = () =>
+  'اكتب رقم الفصل كده:\n.مفضلة فصل 12';
+
+export const favoritesFull = () => 'مفضلتك وصلت الحد (١٠). امسح واحدة الأول.';
