@@ -87,3 +87,20 @@ test('resolveMediaMessage returns null when nothing carries media', () => {
   assert.equal(resolveMediaMessage({ key: {}, message: { extendedTextMessage: { text: 'hi' } } }), null);
   assert.equal(resolveMediaMessage({}), null);
 });
+
+test('the log shape names whether a reply carried a picture', async () => {
+  const { messageShape } = await import('../src/message-text.js');
+  assert.equal(
+    messageShape({
+      message: {
+        extendedTextMessage: {
+          text: '.ملصق',
+          contextInfo: { stanzaId: 'x', quotedMessage: { imageMessage: {} } },
+        },
+      },
+    }),
+    'extendedTextMessage>reply:imageMessage',
+  );
+  assert.equal(messageShape({ message: { extendedTextMessage: { text: '.ملصق' } } }), 'extendedTextMessage>no-reply');
+  assert.equal(messageShape({ message: { conversation: '.ملصق' } }), 'conversation>no-reply');
+});

@@ -310,11 +310,20 @@ export function createHandler({
     }
   }
 
+  // One short token for the log: what the message actually is.
+  function shapeOf(message) {
+    try {
+      return responder.describeMedia ? responder.describeMedia(message) : 'unknown';
+    } catch {
+      return 'unknown';
+    }
+  }
+
   async function makeSticker({ chatId, quoted }) {
     // Whether there is a picture to convert is decided before anything is said,
     // so the bot never announces a sticker and then claims it saw no picture.
     if (!quoted || !responder.hasMedia(quoted)) {
-      logger.log('sticker: the message is not a reply to a picture');
+      logger.log(`sticker: not a reply to a picture (${shapeOf(quoted)})`);
       await reply(chatId, M.stickerNeedsPhoto(), quoted);
       return;
     }
@@ -322,7 +331,7 @@ export function createHandler({
     try {
       const buffer = await responder.downloadMedia(quoted);
       if (!buffer) {
-        logger.log('sticker: no image found in the replied message');
+        logger.log(`sticker: no image found in the replied message (${shapeOf(quoted)})`);
         await reply(chatId, M.stickerNeedsPhoto(), quoted);
         return;
       }
