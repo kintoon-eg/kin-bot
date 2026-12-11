@@ -263,6 +263,27 @@ async function main() {
     console.warn(`manhwa index failed: ${err.message}`);
   }
 
+  // One-shot escape hatch for a poisoned signal session: set
+  // CLEAR_SESSIONS_ON_BOOT=1, deploy, and the stored per-contact sessions are
+  // dropped before the socket connects. The pairing stays. Remove the variable
+  // afterwards; it is not a switch to leave on.
+  if (process.env.CLEAR_SESSIONS_ON_BOOT === '1') {
+    try {
+      const { readdir, unlink } = await import('node:fs/promises');
+      const path = await import('node:path');
+      const files = await readdir(config.authDir).catch(() => []);
+      let cleared = 0;
+      for (const file of files) {
+        if (!file.startsWith('session-')) continue;
+        await unlink(path.join(config.authDir, file)).catch(() => {});
+        cleared += 1;
+      }
+      console.log(`sessions cleared on boot: ${cleared}`);
+    } catch (err) {
+      console.warn(`clear on boot failed: ${err.message}`);
+    }
+  }
+
   const handler = createHandler({
     config,
     responder,
