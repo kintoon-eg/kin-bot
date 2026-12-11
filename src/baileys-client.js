@@ -196,11 +196,28 @@ export function createBaileysBot({
       }
     });
 
+    // One inbound message can be delivered more than once. Without this, a
+    // command runs twice and the second copy answers as if nothing was attached.
+    const seenMessages = new Map();
+    const SEEN_LIMIT = 500;
+    function alreadyHandled(message) {
+      const id = message?.key?.id;
+      if (!id) return false;
+      if (seenMessages.has(id)) return true;
+      seenMessages.set(id, Date.now());
+      if (seenMessages.size > SEEN_LIMIT) {
+        const oldest = seenMessages.keys().next().value;
+        seenMessages.delete(oldest);
+      }
+      return false;
+    }
+
     sock.ev.on('messages.upsert', ({ messages, type }) => {
       if (type !== 'notify') return;
       for (const message of messages) {
         if (!message?.message) continue;
         if (message.key?.fromMe) continue;
+        if (alreadyHandled(message)) continue;
         const chatId = message.key?.remoteJid;
         if (isIgnoredChat(chatId)) continue;
 

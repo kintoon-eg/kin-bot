@@ -62,14 +62,10 @@ export function createGroupSettings({ url, token, keyPrefix = 'kinbot:group' }, 
     }
   }
 
-  // A value with an expiry, written in the request body so a long JSON string
-  // does not have to survive a URL.
-  async function setValue(key, value, ttlSeconds = 0) {
+  async function setValue(key, value) {
     if (!enabled) return false;
     try {
-      const name = encodeURIComponent(sanitize(key));
-      const path = ttlSeconds > 0 ? `set/${name}/ex/${Math.round(ttlSeconds)}` : `set/${name}`;
-      await command(path, String(value));
+      await command(`set/${encodeURIComponent(sanitize(key))}/${encodeURIComponent(String(value))}`);
       return true;
     } catch (err) {
       logger.warn(`value write failed: ${err.message}`);
