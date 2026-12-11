@@ -56,6 +56,7 @@ export function createStatusServer({ config, state }) {
         const started = Date.now();
         const speech = await speak(provider, { text: 'أهلاً بيك يا غالي، أنا كين بوت، تحت أمرك في أي وقت.', model, voice });
         const note = await pcmToVoiceNote(speech);
+        const written = await import('node:fs/promises').then((fs) => fs.writeFile('/tmp/probe.ogg', note.buffer).then(() => true)).catch(() => false);
         const probe = await new Promise((resolve) => {
           const ff = spawn('ffprobe', ['-v', 'error', '-show_entries',
             'format=duration,format_name:stream=codec_name,channels,sample_rate',
@@ -65,7 +66,6 @@ export function createStatusServer({ config, state }) {
           ff.on('close', () => resolve(out.trim()));
           ff.on('error', (e) => resolve(`ffprobe error ${e.message}`));
         });
-        const written = await import('node:fs/promises').then((fs) => fs.writeFile('/tmp/probe.ogg', note.buffer).then(() => true)).catch(() => false);
         console.log(`voice: probe ok (${note.buffer.length} bytes, ${Date.now() - started}ms)`);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, model, voice, bytes: note.buffer.length, written, probe, ms: Date.now() - started }));
