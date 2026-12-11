@@ -1078,13 +1078,16 @@ export function createHandler({
 
     const command = parseCommand(incomingText);
 
-    // Talking to the bot: only when it is tagged, replied to, or asked directly.
-    // Everything else stays silent, which is what keeps it welcome in a group.
+    // Talking to the bot: in its private chat every ordinary message is talk,
+    // except a command or a link it should download. In a group only a tag, a
+    // reply to the bot, or the command, which is what keeps it welcome there.
     const wantsAi = shouldAnswer({
       text: incomingText,
       mentionedBot: Boolean(message.mentionedBot),
       repliedToBot: Boolean(message.repliedToBot),
       command: command.type === 'ask' ? 'ask' : null,
+      direct: !isGroup,
+      isCommand: command.type !== 'empty' && command.type !== 'unknown',
     });
     if (wantsAi && aiApi?.provider?.enabled) {
       const question = command.type === 'ask' ? command.question : incomingText;

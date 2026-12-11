@@ -1,8 +1,10 @@
 // When the bot answers like a person, and how much it may say.
 //
-// Trigger rules, and they are deliberately narrow: a mention, a reply to one of
-// the bot's own messages, or the explicit command. A bot that answers every
-// message in a group gets muted or reported, so silence is the default.
+// Trigger rules. In the bot's private chat it answers every ordinary message,
+// the way a DM with an assistant works. In a group it stays narrow: a mention, a
+// reply to one of the bot's own messages, or the explicit command. A bot that
+// answers every message in a group gets muted or reported, so there silence is
+// the default.
 
 import { AI_MAX_TOKENS, AI_TIMEOUT_MS, AI_HISTORY_TURNS, SYSTEM_PROMPT, clampReply } from './prompt.js';
 
@@ -12,9 +14,12 @@ export const AI_LIMIT_PER_WINDOW = 6;
 export const AI_WINDOW_MS = 10 * 60 * 1000;
 export const AI_DAILY_LIMIT = 60;
 
-// Someone tagged the bot, replied to it, or typed the command.
-export function shouldAnswer({ text, mentionedBot = false, repliedToBot = false, command = null }) {
-  if (command === 'ask') return Boolean(String(text || '').trim());
+// The private chat answers ordinary talk; a group needs a tag, a reply to the
+// bot, or the command. Commands are never answered as chat, in either place.
+export function shouldAnswer({ text, mentionedBot = false, repliedToBot = false, command = null, direct = false, isCommand = false }) {
+  const said = Boolean(String(text || '').trim());
+  if (command === 'ask') return said;
+  if (direct) return said && !isCommand;
   return mentionedBot || repliedToBot;
 }
 

@@ -91,6 +91,15 @@ test('only a mention, a reply to the bot, or the command starts a conversation',
   assert.equal(shouldAnswer({ text: '   ', command: 'ask' }), false);
 });
 
+test('the private chat answers ordinary talk, and still leaves commands alone', () => {
+  assert.equal(shouldAnswer({ text: 'ازيك', direct: true }), true);
+  assert.equal(shouldAnswer({ text: '   ', direct: true }), false);
+  assert.equal(shouldAnswer({ text: 'تحميل', direct: true, isCommand: true }), false);
+  assert.equal(shouldAnswer({ text: 'https://youtu.be/x', direct: true, isCommand: true }), false);
+  // A group stays as it was: no tag, no reply, no answer.
+  assert.equal(shouldAnswer({ text: 'ازيك', direct: false }), false);
+});
+
 test('the model gets the rules, the recent turns and the message without the mention', () => {
   const messages = buildMessages({
     text: '@201125649962 قولي حاجة',
@@ -184,10 +193,25 @@ test('a mention gets an answer through the model', async () => {
   assert.match(sent[0].body, /أهلاً يا كين/);
 });
 
-test('a plain message in a chat gets no answer at all', async () => {
-  const { handler, sent } = harness({ ai: aiStub() });
-  await handler(dm('ازيك يا جماعة'));
-  assert.equal(sent.some((item) => item.kind === 'text' && /أهلاً بيك/.test(item.body)), false);
+test('a plain message in the private chat is answered, and a group stays quiet', async () => {
+  const direct = harness({ ai: aiStub('أهلاً يا كين') });
+  await direct.handler(dm('ازيك يا كين'));
+  assert.match(direct.sent[0].body, /أهلاً يا كين/);
+
+  const group = harness({ ai: aiStub('أهلاً يا كين') });
+  await group.handler({
+    ...dm('ازيك يا جماعة'),
+    chatId: '120363430539821693@g.us',
+    isGroup: true,
+    senderId: '201000000000@s.whatsapp.net',
+  });
+  assert.equal(group.sent.some((item) => /أهلاً يا كين/.test(item.body || '')), false);
+});
+
+test('a command in the private chat still goes to the command, not the model', async () => {
+  const { handler, sent } = harness({ ai: aiStub('رد من الموديل') });
+  await handler(dm('تحميل'));
+  assert.equal(sent.some((item) => /رد من الموديل/.test(item.body || '')), false);
 });
 
 test('.اسأل asks directly', async () => {
