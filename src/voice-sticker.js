@@ -6,10 +6,10 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-export const VOICE_STICKER_SECONDS = 6;
+export const VOICE_STICKER_SECONDS = 11;
 // WhatsApp's animated sticker ceiling is 500 KB; staying under it is the whole
 // job of the frame rate and quality choices below.
-export const MAX_ANIMATED_BYTES = 500 * 1024;
+export const MAX_ANIMATED_BYTES = 480 * 1024;
 export const STICKER_SIZE = 512;
 
 function run(bin, args) {
@@ -22,26 +22,30 @@ function run(bin, args) {
   });
 }
 
-// A webp is animated when it carries ANMF frames; counting them is the honest
-// way to report what was produced rather than assuming.
-export function countAnimationFrames(buffer) {
-  let count = 0;
-  for (let i = 0; i + 4 <= buffer.length; i += 1) {
-    if (buffer[i] === 0x41 && buffer[i + 1] === 0x4e && buffer[i + 2] === 0x4d && buffer[i + 3] === 0x46) count += 1;
+// Walk the webp container properly: a byte scan would also match "ANMF" inside
+// frame data and report nonsense. Each ANMF carries its frame duration in ms.
+export function readWebpFrames(buffer) {
+  const frames = [];
+  let i = 12;
+  while (i + 8 <= buffer.length) {
+    const fourcc = buffer.toString('ascii', i, i + 4);
+    const length = buffer.readUInt32LE(i + 4);
+    if (fourcc === 'ANMF') {
+      const at = i + 8;
+      const duration = buffer[at + 12] | (buffer[at + 13] << 8) | (buffer[at + 14] << 16);
+      frames.push(duration);
+    }
+    i += 8 + length + (length & 1);
   }
-  return count;
+  return frames;
 }
 
-// Real length of the animation: the sum of the frame durations written into the
-// file, which is what a player will show, not what we asked ffmpeg for.
+export function countAnimationFrames(buffer) {
+  return readWebpFrames(buffer).length;
+}
+
 export function animationSeconds(buffer) {
-  let ms = 0;
-  for (let i = 0; i + 24 <= buffer.length; i += 1) {
-    if (buffer[i] === 0x41 && buffer[i + 1] === 0x4e && buffer[i + 2] === 0x4d && buffer[i + 3] === 0x46) {
-      ms += buffer[i + 12] | (buffer[i + 13] << 8) | (buffer[i + 14] << 16);
-    }
-  }
-  return ms / 1000;
+  return readWebpFrames(buffer).reduce((total, ms) => total + ms, 0) / 1000;
 }
 
 export async function videoToVoiceSticker(buffer, { ffmpegBin = 'ffmpeg', size = STICKER_SIZE, seconds = VOICE_STICKER_SECONDS } = {}) {
@@ -54,12 +58,15 @@ export async function videoToVoiceSticker(buffer, { ffmpegBin = 'ffmpeg', size =
     await writeFile(input, buffer);
     // An animated webp: the clip itself, square, padded, six seconds long. The
     // settings fall until it fits inside WhatsApp's 500 KB animated ceiling.
+    // Eleven seconds inside 500 KB is a tight budget, so the ladder keeps
+    // trading resolution and frame rate for bytes. A sticker is small on screen.
     const ladder = [
-      { size, fps: 12, quality: 60 },
       { size, fps: 10, quality: 50 },
-      { size: 480, fps: 10, quality: 45 },
-      { size: 384, fps: 10, quality: 40 },
-      { size: 320, fps: 8, quality: 35 },
+      { size: 384, fps: 10, quality: 45 },
+      { size: 320, fps: 10, quality: 40 },
+      { size: 256, fps: 8, quality: 35 },
+      { size: 240, fps: 8, quality: 30 },
+      { size: 200, fps: 6, quality: 28 },
     ];
     let sticker = null;
     let used = ladder[0];
