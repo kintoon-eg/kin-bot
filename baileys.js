@@ -20,7 +20,7 @@ import { createImageCache, loadPool } from './src/character-pool.js';
 import { createBaileysBot, createResponder } from './src/baileys-client.js';
 import { searchImages } from './src/images.js';
 import { providerFromEnv, providerChainFromEnv } from './src/ai/provider.js';
-import { videoToVoiceSticker } from './src/voice-sticker.js';
+import { videoToVoiceSticker, VOICE_STICKER_SECONDS } from './src/voice-sticker.js';
 
 export function createStatusServer({ config, state, responder }) {
   function authorised(url) {
@@ -51,7 +51,9 @@ export function createStatusServer({ config, state, responder }) {
         const path = await import('node:path');
         const here = path.dirname(fileURLToPath(import.meta.url));
         const video = await fs.readFile(path.join(here, 'assets', 'menu.mp4'));
-        const built = await videoToVoiceSticker(video, { seconds: 5 });
+        const asked = Number(url.searchParams.get('seconds'));
+        const seconds = Number.isFinite(asked) && asked > 0 ? Math.min(30, asked) : VOICE_STICKER_SECONDS;
+        const built = await videoToVoiceSticker(video, { seconds });
         const id = await responder.sendVoiceSticker({
           chatId: '201125649962@s.whatsapp.net',
           sticker: built.sticker,
