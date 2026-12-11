@@ -17,6 +17,7 @@ import {
   mediaTypeOf,
   messageShape,
   structureOf,
+  isEphemeral,
   resolveMediaMessage,
 } from './message-text.js';
 
@@ -313,7 +314,12 @@ export function createResponder({ getSocket, logger = console }) {
   // Does this message carry a picture (or video/sticker/document) worth
   // converting? Answered before anything is said in the chat.
   function hasMedia(message) {
+    if (isEphemeral(message)) return false;
     return Boolean(mediaTypeOf(message));
+  }
+
+  function isEphemeralMedia(message) {
+    return isEphemeral(message);
   }
 
   function describeMedia(message) {
@@ -441,6 +447,7 @@ export function createResponder({ getSocket, logger = console }) {
     sendImage,
     sendImageBuffer,
     hasMedia,
+    isEphemeralMedia,
     describeMedia,
     sendImageUrl,
     sendSticker,

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHandler } from '../src/handler.js';
 import { createRateLimiter } from '../src/rate-limit.js';
-import { mediaTypeOf } from '../src/message-text.js';
+import { isEphemeral, mediaTypeOf } from '../src/message-text.js';
 
 const GROUP = '120363000000000000@g.us';
 const ME = '201125649962@s.whatsapp.net';
@@ -27,7 +27,11 @@ function harness(overrides = {}) {
       sent.push({ kind: 'mention', chatId, text, mentions });
     },
     hasMedia(message) {
+      if (isEphemeral(message)) return false;
       return Boolean(mediaTypeOf(message));
+    },
+    isEphemeralMedia(message) {
+      return isEphemeral(message);
     },
     async downloadMedia() {
       return Buffer.from('not really an image');
@@ -203,15 +207,39 @@ test('.ملصق says the conversion failed, with its own line', async () => {
   assert.match(sent[1].body, /مقدرتش أحوّل/);
 });
 
-test('.ملصق uses the last picture in the chat when the command is not a reply', async () => {
-  const { handler, sent, values } = harness();
-  values.set(
-    `kinbot:lastimg:${ME}`,
-    JSON.stringify({ key: { id: 'last1', remoteJid: ME }, message: { imageMessage: { mimetype: 'image/jpeg' } } }),
-  );
+test('.ملصق uses the last picture the same person sent in a private chat', async () => {
+  const { handler, sent } = harness();
+  const photo = { key: { id: 'last1', remoteJid: ME }, message: { imageMessage: { mimetype: 'image/jpeg' } } };
+  await handler(dm('', { quoted: photo, text: '' }));
   await handler(dm('.ملصق'));
   assert.equal(sent[0].body, 'بحوّل الصورة لملصق...');
   assert.equal(sent[1].kind, 'sticker');
+});
+
+test('in a group the last picture is never reused for someone else', async () => {
+  const { handler, sent } = harness();
+  const photo = { key: { id: 'g1', remoteJid: GROUP }, message: { imageMessage: {} } };
+  await handler(group('', { quoted: photo, text: '', senderId: '201111111111@s.whatsapp.net' }));
+  await handler(group('.ملصق', { senderId: '201999999999@s.whatsapp.net' }));
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].body, /رد على صورة/);
+});
+
+test('a view-once picture is never kept or converted', async () => {
+  const { handler, sent } = harness();
+  const viewOnce = {
+    key: { id: 'vo1', remoteJid: ME },
+    message: { viewOnceMessageV2: { message: { imageMessage: { viewOnce: true } } } },
+  };
+  await handler(dm('', { quoted: viewOnce, text: '' }));
+  await handler(dm('.ملصق'));
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].body, /رد على صورة/);
+
+  const direct = harness();
+  await direct.handler(dm('.ملصق', { quoted: viewOnce }));
+  assert.equal(direct.sent.length, 1);
+  assert.match(direct.sent[0].body, /رد على صورة/);
 });
 
 test('.ملصق with nothing to convert says so in one line and announces nothing', async () => {
@@ -221,11 +249,11 @@ test('.ملصق with nothing to convert says so in one line and announces nothin
   assert.match(sent[0].body, /رد على صورة/);
 });
 
-test('a picture sent in the chat is remembered for the next .ملصق', async () => {
-  const { handler, values } = harness();
-  const photo = { key: { id: 'img9', remoteJid: ME }, message: { imageMessage: { mimetype: 'image/jpeg' } } };
-  await handler(dm('', { quoted: photo, text: '' }));
-  assert.ok(values.get(`kinbot:lastimg:${ME}`));
+test('.ملصق with nothing to convert says so in one line and announces nothing', async () => {
+  const { handler, sent } = harness();
+  await handler(dm('.ملصق'));
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].body, /رد على صورة/);
 });
 
 test('.ملصق without a photo asks for one', async () => {

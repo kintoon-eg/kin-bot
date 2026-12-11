@@ -322,29 +322,47 @@ export function createHandler({
   // Three places a picture can come from, in order: the message the command
   // replied to (or the photo it is written on), then the last picture sent in
   // this chat. People do not reliably use WhatsApp's Reply.
-  async function resolveStickerSource({ chatId, quoted }) {
+  // The last picture a person sent the bot in a private chat, held in memory for
+  // half an hour. In a group this is never used: republishing another member's
+  // photo under Kin's command is not something the bot may do.
+  const lastPictures = new Map();
+  const LAST_PICTURE_MS = 30 * 60 * 1000;
+  const LAST_PICTURE_LIMIT = 200;
+
+  function rememberPicture({ chatId, senderId, isGroup, quoted }) {
+    if (isGroup || !quoted) return;
+    if (!responder.hasMedia || !responder.hasMedia(quoted)) return;
+    if (responder.isEphemeralMedia && responder.isEphemeralMedia(quoted)) return;
+    if (lastPictures.size >= LAST_PICTURE_LIMIT) {
+      const oldest = lastPictures.keys().next().value;
+      lastPictures.delete(oldest);
+    }
+    lastPictures.set(chatId, {
+      key: quoted.key,
+      message: quoted.message,
+      senderId,
+      at: Date.now(),
+    });
+  }
+
+  async function resolveStickerSource({ chatId, senderId, quoted }) {
     if (quoted && responder.hasMedia && responder.hasMedia(quoted)) {
       return { source: quoted, from: 'reply' };
     }
-    const saved = await kv.getValue(lastImageKey(chatId));
+    const saved = lastPictures.get(chatId);
     if (!saved) return null;
-    try {
-      const parsed = JSON.parse(saved);
-      if (!parsed?.message) return null;
-      return { source: { key: parsed.key, message: parsed.message }, from: 'last-image' };
-    } catch {
+    if (String(saved.senderId) !== String(senderId)) return null;
+    if (Date.now() - saved.at > LAST_PICTURE_MS) {
+      lastPictures.delete(chatId);
       return null;
     }
+    return { source: { key: saved.key, message: saved.message }, from: 'last-image' };
   }
 
-  function lastImageKey(chatId) {
-    return `kinbot:lastimg:${chatId}`;
-  }
-
-  async function makeSticker({ chatId, quoted }) {
+  async function makeSticker({ chatId, senderId, quoted }) {
     // The picture is resolved before anything is said, so the bot never
     // announces a conversion and then claims it saw no picture.
-    const resolved = await resolveStickerSource({ chatId, quoted });
+    const resolved = await resolveStickerSource({ chatId, senderId, quoted });
     logger.log(`sticker: source=${resolved ? resolved.from : 'none'} ${shapeOf(quoted)}`);
     if (!resolved) {
       await reply(chatId, M.stickerNeedsPhoto(), quoted);
@@ -572,13 +590,7 @@ export function createHandler({
       if (!incomingText) return;
     }
 
-    // Keep the last picture this chat sent, so .ملصق works without a Reply.
-    if (responder.hasMedia && responder.hasMedia(quoted)) {
-      const saved = JSON.stringify({ key: quoted.key, message: quoted.message });
-      if (saved.length < 8000) {
-        await kv.setValue(lastImageKey(chatId), saved, 172800);
-      }
-    }
+    rememberPicture({ chatId, senderId, isGroup, quoted });
 
     const command = parseCommand(incomingText);
     if (command.type === 'empty') return;
@@ -597,7 +609,7 @@ export function createHandler({
     }
 
     if (command.type === 'sticker') {
-      await makeSticker({ chatId, quoted });
+      await makeSticker({ chatId, senderId, quoted });
       return;
     }
 

@@ -126,3 +126,16 @@ export function structureOf(message) {
     quotedInner: quoted ? Object.keys(unwrapMessage(quoted) || {}) : null,
   });
 }
+
+// View-once and disappearing media is never stored or converted: the sender
+// chose for it to be seen once, and a sticker would outlive that choice.
+export function isEphemeral(message) {
+  const outer = message?.message ?? message;
+  if (!outer) return false;
+  return Boolean(
+    outer.viewOnceMessage ||
+      outer.viewOnceMessageV2 ||
+      outer.viewOnceMessageV2Extension ||
+      outer.ephemeralMessage,
+  );
+}
