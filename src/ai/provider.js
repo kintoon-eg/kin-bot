@@ -76,9 +76,11 @@ export async function askModel(providerOrChain, request, options = {}) {
     for (const model of models) {
       try {
         const one = { ...provider, model };
-        return provider.name === 'gemini'
+        const text = provider.name === 'gemini'
           ? await askGemini(one, request, options)
           : await askOpenAiCompatible(one, request, options);
+        if (options.onAnswer) options.onAnswer({ provider: provider.name, model });
+        return text;
       } catch (err) {
         lastError = err;
         const status = Number((String(err.message).match(/^(?:model|tts|transcribe) (\d{3})/) || [])[1] || 0);

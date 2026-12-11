@@ -1167,13 +1167,17 @@ export function createHandler({
           await reply(chatId, M.aiBusy(), quoted);
           return;
         }
+        let answeredBy = '';
         const answer = await answerWithModel({
           provider: aiApi.provider,
           askModel: aiApi.askModel,
           text: question,
           senderName: message.senderName,
-          onModelFail: ({ model, status }) => {
-            logger.log(`ai: model ${model} gave ${status}, trying the next in the chain`);
+          onModelFail: ({ provider, model, status }) => {
+            logger.log(`ai: ${provider}/${model} gave ${status}, trying the next in the chain`);
+          },
+          onAnswer: ({ provider, model }) => {
+            answeredBy = `${provider}/${model}`;
           },
         });
         if (answer.ok) {
@@ -1195,7 +1199,7 @@ export function createHandler({
               logger.warn(`voice: reply failed, sending text instead (${err.message})`);
             }
           }
-          logger.log(`ai: replied in a chat (${answer.reply.length} chars)`);
+          logger.log(`ai: replied in a chat (${answer.reply.length} chars) by ${answeredBy || 'unknown'}`);
           if (!isGroup) logger.log(`dm: id=${messageId} build=${BUILD} branch=ai`);
           await reply(chatId, answer.reply, quoted);
           return;
