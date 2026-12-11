@@ -880,8 +880,12 @@ export function createHandler({
       // WhatsApp has one way to tag someone: the body carries @<number> and the
       // message carries their jid in mentions. The client replaces that token
       // with the contact's name, which is how WhatsApp shows a joiner itself.
-      // If there is no usable jid the token is removed, never spelled out.
-      const mention = jid.split('@')[0].split(':')[0];
+      // A lid is not a phone number, so a lid without a phone jid gets no
+      // mention at all rather than a message WhatsApp will silently drop.
+      const jidType = String(participant?.jidType || '');
+      const mentionJid = String(participant?.mentionJid || '');
+      const usable = jidType === 'lid' ? mentionJid : jid;
+      const mention = usable ? usable.split('@')[0].split(':')[0] : '';
       const placeholder = '\u0000mention\u0000';
       let text =
         action === 'add'
@@ -901,15 +905,18 @@ export function createHandler({
           .join('\n');
       }
 
-      const mentions = mention ? [jid] : [];
+      const mentions = mention ? [usable] : [];
       const banner = M.WELCOME_BANNER_URL;
       try {
-        if (banner) {
-          await responder.sendImageUrl({ chatId: groupId, url: banner, caption: text, mentions });
-        } else {
-          await responder.sendMention({ chatId: groupId, text, mentions });
-        }
-        logger.log(`welcome: ${action} sent`);
+        const sent = banner
+          ? await responder.sendImageUrl({ chatId: groupId, url: banner, caption: text, mentions })
+          : await responder.sendMention({ chatId: groupId, text, mentions });
+        // The id WhatsApp returns is the only thing we have that says the message
+        // exists on their side; a resolved promise is not the same thing.
+        const id = sent?.key?.id || '';
+        logger.log(
+          `welcome: ${action} sent id=${id || 'none'} target=${jidType || 'unknown'} mention=${mention ? 'yes' : 'no'}`,
+        );
       } catch (err) {
         logger.warn(`welcome ${action} failed: ${err.message}`);
         if (banner) {

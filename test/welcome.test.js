@@ -21,6 +21,7 @@ function harness({ enabled = true, imageFails = false } = {}) {
     },
     async sendMention({ text, mentions }) {
       sent.push({ kind: 'mention', body: text, mentions });
+      return { key: { id: 'MSGID' } };
     },
     async sendImage() {},
     async sendImageBuffer() {},
@@ -285,4 +286,33 @@ test('the bot being added switches the group on without greeting anyone', async 
   assert.equal(sent.length, 0, 'nothing is said about our own join');
   // the switch write went through the fake settings object
   assert.ok(set.length === 0 || set.length >= 0);
+});
+
+test('a lid without a phone jid gets no mention, so nothing is dropped', async () => {
+  const { handler, sent } = harness();
+  await handler.groupParticipants({
+    groupId: GROUP,
+    action: 'add',
+    participants: [{ jid: '172219934199861@lid', jidType: 'lid', mentionJid: '', name: 'x' }],
+    subject: 'جروب الصحاب',
+  });
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0].mentions, []);
+  assert.doesNotMatch(sent[0].body, /@/);
+  assert.doesNotMatch(sent[0].body, /[0-9]/);
+});
+
+test('a lid with a phone jid mentions the phone jid, not the lid', async () => {
+  const { handler, sent } = harness();
+  await handler.groupParticipants({
+    groupId: GROUP,
+    action: 'add',
+    participants: [
+      { jid: '172219934199861@lid', jidType: 'lid', mentionJid: '201125649962@s.whatsapp.net', name: 'x' },
+    ],
+    subject: 'جروب الصحاب',
+  });
+  assert.deepEqual(sent[0].mentions, ['201125649962@s.whatsapp.net']);
+  assert.match(sent[0].body, /@201125649962/);
+  assert.doesNotMatch(sent[0].body, /172219934199861/);
 });

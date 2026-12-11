@@ -216,12 +216,29 @@ export function createBaileysBot({
         // No profile photo is fetched for a member. A WhatsApp photo can be
         // restricted to contacts, so the bot seeing one does not mean the group
         // can, and a repost would outlive the member's own setting.
-        const people = jids.map((jid) => ({
-          jid,
-          name:
-            nameCache.get(String(jid).split('@')[0]) ||
-            String(jid).split('@')[0].replace(/^\+/, ''),
-        }));
+        const people = participants
+          .map((participant) => (typeof participant === 'string' ? { id: participant } : participant || {}))
+          .map((participant) => {
+            const jid = String(participant.id || '');
+            if (!jid) return null;
+            if (selfId && jid.startsWith(selfId)) return null;
+            // A member who joins through an invite link can arrive as a lid. The
+            // lid is not a phone number, and a mention built from one produces a
+            // message WhatsApp accepts and then drops, so carry the phone jid
+            // alongside it when WhatsApp gave us one.
+            const alt = String(participant.phoneNumber || participant.pn || participant.participantAlt || '');
+            return {
+              jid,
+              jidType: jid.endsWith('@lid') ? 'lid' : 'pn',
+              mentionJid: alt && !alt.endsWith('@lid') ? alt : '',
+              name:
+                nameCache.get(String(jid).split('@')[0]) ||
+                String(jid).split('@')[0].replace(/^\+/, ''),
+            };
+          })
+          .filter(Boolean);
+        const types = people.map((person) => (person.jidType === 'lid' && !person.mentionJid ? 'lid-only' : person.jidType));
+        if (types.length) logger.log(`group participants: jid types ${types.join(',')}`);
         const info = await groupInfo(groupId);
         await onGroupParticipants({
           groupId,
