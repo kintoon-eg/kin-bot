@@ -27,12 +27,25 @@ export function createGroupSettings({ url, token, keyPrefix = 'kinbot:group' }, 
     return `${keyPrefix}:${id}:${name}`;
   }
 
+  // A missing key means ON: a group the bot has just joined should greet people
+  // without anyone having to switch it on. Only an explicit off value counts as
+  // off, and anything unrecognised falls back rather than silently disabling.
+  const ON_VALUES = ['1', 'true', 'on', 'yes'];
+  const OFF_VALUES = ['0', 'false', 'off', 'no'];
+
   async function getFlag(groupId, name, fallback = true) {
     if (!enabled) return fallback;
     try {
       const value = await command(`get/${encodeURIComponent(keyFor(groupId, name))}`);
-      if (value === null || value === undefined) return fallback;
-      return String(value) === '1';
+      if (value === null || value === undefined || value === '') return fallback;
+      const raw = String(value).trim().toLowerCase();
+      if (ON_VALUES.includes(raw)) return true;
+      if (OFF_VALUES.includes(raw)) {
+        logger.log(`group setting ${name} is off (stored value: ${raw})`);
+        return false;
+      }
+      logger.log(`group setting ${name} had an unexpected value, treating it as ${fallback ? 'on' : 'off'}`);
+      return fallback;
     } catch (err) {
       logger.warn(`group setting read failed: ${err.message}`);
       return fallback;

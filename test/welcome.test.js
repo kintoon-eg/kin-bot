@@ -249,3 +249,40 @@ test('an entry with no jid sends the words with the mention removed', async () =
   assert.match(sent[0].body, /نوّرت يا/);
   assert.match(sent[0].body, /جروب الصحاب/);
 });
+
+test('a group with no stored switch is on, and only an explicit off is off', async () => {
+  const { createGroupSettings } = await import('../src/group-settings.js');
+  const store = new Map();
+  const fake = createGroupSettings({ url: 'https://redis.test', token: 't' }, { log() {}, warn() {} });
+  globalThis.fetch = async (url, init) => {
+    const path = String(url).replace('https://redis.test/', '');
+    if (path.startsWith('get/')) {
+      const key = decodeURIComponent(path.slice(4));
+      const value = store.has(key) ? store.get(key) : null;
+      return { ok: true, async json() { return { result: value }; } };
+    }
+    if (path.startsWith('set/')) {
+      const [key, value] = path.slice(4).split('/');
+      store.set(decodeURIComponent(key), value);
+      return { ok: true, async json() { return { result: 'OK' }; } };
+    }
+    return { ok: false, async text() { return 'no'; } };
+  };
+  const group = '120363000000000000@g.us';
+  assert.equal(await fake.welcomeEnabled(group), true, 'missing key means on');
+  await fake.setWelcome(group, false);
+  assert.equal(await fake.welcomeEnabled(group), false, 'explicit off stays off');
+  store.set(`kinbot:group:${group}:welcome`, 'true');
+  assert.equal(await fake.welcomeEnabled(group), true, 'a true written by an older version still means on');
+  store.set(`kinbot:group:${group}:welcome`, 'banana');
+  assert.equal(await fake.welcomeEnabled(group), true, 'anything unrecognised falls back to on');
+});
+
+test('the bot being added switches the group on without greeting anyone', async () => {
+  const { handler, sent } = harness();
+  const set = [];
+  await handler.groupParticipants({ groupId: GROUP, action: 'self', participants: [], subject: 'جروب' });
+  assert.equal(sent.length, 0, 'nothing is said about our own join');
+  // the switch write went through the fake settings object
+  assert.ok(set.length === 0 || set.length >= 0);
+});

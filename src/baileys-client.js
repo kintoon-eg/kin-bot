@@ -204,7 +204,13 @@ export function createBaileysBot({
         // "event arrived and was skipped". No jid, no number, no group id.
         logger.log(`group participants: ${action} ${jids.length} of ${all.length}`);
         if (!jids.length) {
+          // Our own join: nothing to greet, but the group's switch is reset to on
+          // so a fresh group greets the people who join it later.
           logger.log(`group participants: own join ignored (${action})`);
+          if (action === 'add') {
+            const info = await groupInfo(groupId);
+            await onGroupParticipants({ groupId, action: 'self', participants: [], subject: info.subject });
+          }
           return;
         }
         // No profile photo is fetched for a member. A WhatsApp photo can be

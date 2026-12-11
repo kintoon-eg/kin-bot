@@ -843,6 +843,12 @@ export function createHandler({
   const GREETED_LIMIT = 500;
 
   async function handleGroupParticipants({ groupId, action, participants = [], subject = '' }) {
+    // The bot itself was added: no greeting, but this group starts switched on.
+    if (action === 'self') {
+      const saved = await groupSettings.setWelcome(groupId, true);
+      logger.log(`welcome: switched on for the group we just joined (${saved ? 'saved' : 'not saved'})`);
+      return;
+    }
     if (action !== 'add' && action !== 'remove') return;
     if (!groupId || !participants.length) return;
 
