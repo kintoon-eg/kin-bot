@@ -15,8 +15,11 @@ import { pickRound } from './characters.js';
 import { DEFAULT_CITY, currentLocalTime, fetchTimings, nextPrayer } from './prayer.js';
 import { downloadRepoZip, parseRepo } from './github-zip.js';
 import { imageToSticker } from './sticker.js';
-import { directMediaTypeOf } from './message-text.js';
+import { directMediaTypeOf, audioInfoOf } from './message-text.js';
 import { answerWithModel, createAiBudget, shouldAnswer } from './ai/reply.js';
+import { transcribeAudio, isAudioMime } from './ai/transcribe.js';
+import { speak, DEFAULT_TTS_MODEL, DEFAULT_TTS_VOICE } from './ai/speech.js';
+import { pcmToVoiceNote } from './voice.js';
 import { BUILD } from './build.js';
 import { askModel, providerFromEnv } from './ai/provider.js';
 import { generateImage } from './image-gen.js';
@@ -46,6 +49,15 @@ export function createHandler({
   groupSettings = { welcomeEnabled: async () => true, setWelcome: async () => false },
   kv = { getValue: async () => null, setValue: async () => false },
   aiApi = { provider: providerFromEnv(), askModel, budget: createAiBudget() },
+  // Voice notes in, and (when the flag is on) voice notes back. Its own provider
+  // handle so voice can be switched off without touching text chat.
+  voiceApi = {
+    enabled: String(process.env.VOICE_ENABLED || '1') !== '0' && providerFromEnv().enabled,
+    replyEnabled: String(process.env.VOICE_REPLY_ENABLED || '1') !== '0',
+    provider: providerFromEnv(),
+    ttsModel: process.env.AI_TTS_MODEL || DEFAULT_TTS_MODEL,
+    ttsVoice: process.env.AI_TTS_VOICE || DEFAULT_TTS_VOICE,
+  },
   prayerApi = { fetchTimings },
   githubApi = { parseRepo, downloadRepoZip },
   stickerLib = { imageToSticker },
@@ -1077,6 +1089,30 @@ export function createHandler({
 
     rememberPicture({ chatId, senderId, isGroup, quoted });
 
+    // A voice note in the private chat is talk, not a command: read it first, then
+    // the rest of the path treats it exactly like the same words typed.
+    let voiceNote = null;
+    if (!isGroup && voiceApi?.enabled && !incomingText && responder.hasMedia && responder.hasMedia(quoted)) {
+      const media = audioInfoOf(quoted);
+      if (media && isAudioMime(media.mimetype)) {
+        try {
+          const buffer = await responder.downloadMedia(quoted);
+          if (buffer && buffer.length) {
+            const said = await transcribeAudio(voiceApi.provider, { buffer, mimetype: media.mimetype });
+            if (said) {
+              incomingText = said;
+              voiceNote = { seconds: media.seconds || 0 };
+              logger.log(`voice: transcribed ${buffer.length} bytes in, ${said.length} chars out`);
+            } else {
+              logger.log('voice: nothing understood');
+            }
+          }
+        } catch (err) {
+          logger.warn(`voice: transcribe failed (${err.message})`);
+        }
+      }
+    }
+
     const command = parseCommand(incomingText);
     const messageId = String(message.id || quoted?.key?.id || 'none');
     if (!isGroup) {
@@ -1109,6 +1145,23 @@ export function createHandler({
         });
         if (answer.ok) {
           aiApi.budget.record(chatId);
+          // He sent a voice note, so the answer comes back as one. If the voice
+          // path is off or fails, the text still goes out rather than nothing.
+          if (voiceNote && voiceApi?.replyEnabled) {
+            try {
+              const speech = await speak(voiceApi.provider, {
+                text: answer.reply,
+                model: voiceApi.ttsModel,
+                voice: voiceApi.ttsVoice,
+              });
+              const note = await pcmToVoiceNote(speech);
+              await responder.sendVoice({ chatId, buffer: note.buffer, mimetype: note.mimetype, quoted });
+              logger.log(`voice: replied with a voice note (${note.buffer.length} bytes)`);
+              return;
+            } catch (err) {
+              logger.warn(`voice: reply failed, sending text instead (${err.message})`);
+            }
+          }
           logger.log(`ai: replied in a chat (${answer.reply.length} chars)`);
           if (!isGroup) logger.log(`dm: id=${messageId} build=${BUILD} branch=ai`);
           await reply(chatId, answer.reply, quoted);

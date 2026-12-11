@@ -287,6 +287,10 @@ async function main() {
 
   const bootAi = providerFromEnv();
   console.log(`ai: provider ${bootAi.name}, model ${bootAi.model}, enabled ${bootAi.enabled}`);
+  console.log(
+    `voice: in ${String(process.env.VOICE_ENABLED || '1') !== '0'} reply ${String(process.env.VOICE_REPLY_ENABLED || '1') !== '0'} ` +
+    `tts ${process.env.AI_TTS_MODEL || 'gemini-3.8-flash-tts'} voice ${process.env.AI_TTS_VOICE || 'Charon'}`,
+  );
 
   const handler = createHandler({
     config,

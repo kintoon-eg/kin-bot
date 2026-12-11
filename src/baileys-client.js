@@ -443,6 +443,14 @@ export function createResponder({ getSocket, logger = console }) {
     return sock.sendMessage(chatId, content, quoteOption(quoted));
   }
 
+  // A voice note: opus in ogg, marked as a push-to-talk clip so WhatsApp shows
+  // the waveform and plays it inline instead of a file attachment.
+  async function sendVoice({ chatId, buffer, mimetype = 'audio/ogg; codecs=opus', quoted }) {
+    const sock = getSocket();
+    if (!sock) throw new Error('not connected');
+    await sock.sendMessage(chatId, { audio: buffer, mimetype, ptt: true }, quoteOption(quoted));
+  }
+
   async function sendVideo({ chatId, videoPath, caption, quoted }) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
@@ -635,6 +643,7 @@ export function createResponder({ getSocket, logger = console }) {
     sendDeveloper,
     sendMention,
     sendVideo,
+    sendVoice,
     sendFile,
     downloadMedia,
     groupAdmins,

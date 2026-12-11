@@ -121,6 +121,14 @@ export function mediaTypeOf(message) {
 // The media the message itself carries, ignoring any picture it merely replies
 // to. The last-image cache uses this: a command written as a reply must not
 // overwrite the photo it is replying to.
+// A voice note (or any audio) as the two things the transcription path needs.
+export function audioInfoOf(message) {
+  const inner = unwrapMessage(message?.message);
+  const audio = inner?.audioMessage;
+  if (!audio) return null;
+  return { mimetype: audio.mimetype || 'audio/ogg', seconds: Number(audio.seconds || 0) };
+}
+
 export function directMediaTypeOf(message) {
   const inner = unwrapMessage(message?.message);
   if (!inner) return null;
