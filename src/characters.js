@@ -1,7 +1,7 @@
-// The character pool for ".احزر". The images live in the repo (assets/characters)
-// so a game never waits on a third-party site: if AniList or its CDN is slow or
-// gone, the game still works. index.json is the manifest: file name, character
-// name, and the anime the character is from.
+// Rounds for ".احزر". The pool itself is an index of Kitsu portraits
+// (assets/characters-index.json, see src/character-pool.js); the picture is
+// fetched for the round. This file only builds a round out of whatever pool it
+// is handed, so it works the same for files and for URLs.
 
 import { readFileSync } from 'node:fs';
 import path from 'node:path';

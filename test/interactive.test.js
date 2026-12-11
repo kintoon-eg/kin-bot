@@ -4,7 +4,15 @@ import { createHandler } from '../src/handler.js';
 import { createRateLimiter } from '../src/rate-limit.js';
 import { COMMANDS } from '../src/commands.js';
 
-const asset = (file) => new URL(`../assets/characters/${file}`, import.meta.url).pathname;
+// The pool is an index of URLs now, so these rounds get a throwaway file of
+// their own instead of a picture committed to the repo.
+import { mkdtempSync, writeFileSync } from 'node:fs';
+const TMP = mkdtempSync('/tmp/kinbot-characters-');
+const asset = (file) => {
+  const path = `${TMP}/${file}`;
+  writeFileSync(path, Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+  return path;
+};
 
 const CHARACTERS = [
   { file: 'c001.jpg', name: 'Character A', anime: 'Anime A', path: asset('c001.jpg') },

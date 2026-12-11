@@ -35,6 +35,7 @@ export function createHandler({
   commands = COMMANDS,
   nameResolver = async () => '',
   characters = [],
+  characterImages = null,
   scoreStore = { get: async () => 0, add: async () => null },
   guess = { durationMs: 60000, attempts: 2 },
   groupSettings = { welcomeEnabled: async () => true, setWelcome: async () => false },
@@ -208,8 +209,23 @@ export function createHandler({
     games.set(chatId, game);
 
     const seconds = Math.round(guess.durationMs / 1000);
+    // A pool of URLs fetches the one picture this round needs; a pool of files
+    // reads it from disk. Both end up as one image message.
+    let image = null;
+    if (!round.character.path && characterImages?.fetchImage) {
+      try {
+        image = await characterImages.fetchImage(round.character);
+      } catch (err) {
+        logger.warn(`guess image fetch failed: ${err.message}`);
+      }
+      if (!image) {
+        clearGame(chatId);
+        await reply(chatId, M.gameImageFailed(), quoted);
+        return;
+      }
+    }
     let sent = false;
-    if (config.interactive && typeof responder.sendInteractive === 'function') {
+    if (config.interactive && round.character.path && typeof responder.sendInteractive === 'function') {
       try {
         await responder.sendInteractive({
           chatId,
@@ -228,17 +244,25 @@ export function createHandler({
     }
 
     if (!sent) {
+      const caption = M.guessQuestion({
+        options: round.options,
+        seconds,
+        attempts: guess.attempts,
+      });
       try {
-        await responder.sendImage({
-          chatId,
-          imagePath: round.character.path,
-          caption: M.guessQuestion({
-            options: round.options,
-            seconds,
-            attempts: guess.attempts,
-          }),
-          quoted,
-        });
+        if (image) {
+          await responder.sendImageBuffer({
+            chatId,
+            buffer: image.buffer,
+            mimetype: image.mimetype,
+            width: image.width,
+            height: image.height,
+            caption,
+            quoted,
+          });
+        } else {
+          await responder.sendImage({ chatId, imagePath: round.character.path, caption, quoted });
+        }
       } catch (err) {
         logger.warn(`guess image failed in ${chatId}: ${err.message}`);
         clearGame(chatId);
