@@ -3,6 +3,7 @@
 // and stores the session in Upstash Redis so a restart does not need a new QR.
 
 import http from 'node:http';
+import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
@@ -20,6 +21,8 @@ import { createImageCache, loadPool } from './src/character-pool.js';
 import { createBaileysBot, createResponder } from './src/baileys-client.js';
 import { searchImages } from './src/images.js';
 import { providerFromEnv } from './src/ai/provider.js';
+import { speak } from './src/ai/speech.js';
+import { pcmToVoiceNote } from './src/voice.js';
 
 export function createStatusServer({ config, state }) {
   function authorised(url) {
@@ -33,6 +36,44 @@ export function createStatusServer({ config, state }) {
     if (url.pathname === '/health') {
       res.writeHead(200, { 'Content-Type': 'text/plain' });
       res.end('ok');
+      return;
+    }
+
+    // Temporary, token-guarded probe for the voice half: synthesise one sentence,
+    // convert it exactly as a reply would be, then read the file back with
+    // ffprobe so the answer says whether the result is a valid opus voice note.
+    if (req.method === 'POST' && url.pathname === '/voicetest') {
+      const expected = String(process.env.AI_SELFTEST || '');
+      if (!expected || String(req.headers['x-selftest'] || '') !== expected) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('not found');
+        return;
+      }
+      const provider = providerFromEnv();
+      const model = process.env.AI_TTS_MODEL || 'gemini-3.8-flash-tts';
+      const voice = process.env.AI_TTS_VOICE || 'Charon';
+      try {
+        const started = Date.now();
+        const speech = await speak(provider, { text: 'أهلاً بيك يا غالي، أنا كين بوت، تحت أمرك في أي وقت.', model, voice });
+        const note = await pcmToVoiceNote(speech);
+        const probe = await new Promise((resolve) => {
+          const ff = spawn('ffprobe', ['-v', 'error', '-show_entries',
+            'format=duration,format_name:stream=codec_name,channels,sample_rate',
+            '-of', 'json', '/tmp/probe.ogg']);
+          let out = '';
+          ff.stdout.on('data', (c) => { out += String(c); });
+          ff.on('close', () => resolve(out.trim()));
+          ff.on('error', (e) => resolve(`ffprobe error ${e.message}`));
+        });
+        const written = await import('node:fs/promises').then((fs) => fs.writeFile('/tmp/probe.ogg', note.buffer).then(() => true)).catch(() => false);
+        console.log(`voice: probe ok (${note.buffer.length} bytes, ${Date.now() - started}ms)`);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, model, voice, bytes: note.buffer.length, written, probe, ms: Date.now() - started }));
+      } catch (err) {
+        console.log(`voice: probe failed (${err.message})`);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, model, voice, error: err.message }));
+      }
       return;
     }
 
