@@ -10,8 +10,10 @@ const API = 'https://api.openverse.org/v1/images/';
 const BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-export const MAX_TOTAL_BYTES = 24 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 6 * 1024 * 1024;
+export const MAX_TOTAL_BYTES = 14 * 1024 * 1024;
+export const TARGET_LONG_SIDE = 1080;
+export const MIN_LONG_SIDE = 600;
 export const RESULT_COUNT = 8;
 
 // Openverse often leaves `filetype` empty, so the extension comes from the URL.
@@ -26,10 +28,11 @@ export function extensionOf(item) {
   return match ? match[1].toLowerCase() : '';
 }
 
-export function searchUrl(query, pageSize = 20) {
+export function searchUrl(query, pageSize = 20, page = 1) {
   const url = new URL(API);
   url.searchParams.set('q', String(query || '').trim());
   url.searchParams.set('page_size', String(pageSize));
+  if (page > 1) url.searchParams.set('page', String(page));
   url.searchParams.set('mature', 'false');
   return url.toString();
 }
@@ -79,11 +82,17 @@ export function pickCandidates(results, limit = 40) {
       full,
       thumb: typeof item?.thumbnail === 'string' ? item.thumbnail : '',
       width: Number(item?.width) || 0,
+      height: Number(item?.height) || 0,
     });
     if (picked.length >= limit) break;
   }
-  // Large originals first: the small ones come back looking soft on a phone.
-  return picked.sort((a, b) => (b.width >= 800) - (a.width >= 800) || b.width - a.width);
+  // Large originals first: 1080 on the long side is what looks sharp on a
+  // phone, and the small ones come back soft.
+  const longSide = (item) => Math.max(Number(item?.width) || 0, Number(item?.height) || 0);
+  return picked.sort(
+    (a, b) =>
+      (longSide(b) >= TARGET_LONG_SIDE) - (longSide(a) >= TARGET_LONG_SIDE) || longSide(b) - longSide(a),
+  );
 }
 
 async function readBytes(url, { fetchImpl, maxBytes, timeoutMs }) {
@@ -117,17 +126,33 @@ export async function searchImages({
   maxTotalBytes = MAX_TOTAL_BYTES,
   timeoutMs = 8000,
 }) {
-  const response = await fetchImpl(searchUrl(query), {
-    headers: { 'User-Agent': BROWSER_UA, Accept: 'application/json' },
+  // Twenty is the anonymous page limit, and one page of Arabic results is often
+  // mostly small pictures, so a second page is fetched when it is needed.
+  const headers = { 'User-Agent': BROWSER_UA, Accept: 'application/json' };
+  const first = await fetchImpl(searchUrl(query), { headers });
+  if (!first.ok) throw new Error(`openverse ${first.status}`);
+  const found = pickCandidates((await first.json())?.results);
+  const second = await fetchImpl(searchUrl(query, 20, 2), { headers }).catch(() => null);
+  if (second?.ok) {
+    try {
+      found.push(...pickCandidates((await second.json())?.results));
+    } catch {
+      // a broken second page must not break the command
+    }
+  }
+  const seen = new Set();
+  const candidates = found.filter((candidate) => {
+    if (seen.has(candidate.full)) return false;
+    seen.add(candidate.full);
+    return true;
   });
-  if (!response.ok) throw new Error(`openverse ${response.status}`);
-  const payload = await response.json();
-  const candidates = pickCandidates(payload?.results);
 
   const images = [];
   let total = 0;
+  // A few extra, so the small ones can be dropped in favour of sharper ones.
+  const wanted = Math.max(count * 2, count);
   for (const candidate of candidates) {
-    if (images.length >= count) break;
+    if (images.length >= wanted) break;
     if (total >= maxTotalBytes) break;
     let image = await readBytes(candidate.full, { fetchImpl, maxBytes, timeoutMs });
     // A big original is normal (a phone photo of a cat can be 3 MB); the
@@ -138,5 +163,12 @@ export async function searchImages({
     total += image.buffer.length;
     images.push(image);
   }
-  return images;
+
+  // Sharp pictures first. Small ones only fill the gaps when there are not
+  // enough big ones, so eight soft thumbnails never beat five good photos.
+  const longSide = (image) => Math.max(image.width || 0, image.height || 0);
+  const ranked = [...images].sort((a, b) => longSide(b) - longSide(a));
+  const sharp = ranked.filter((image) => longSide(image) >= MIN_LONG_SIDE);
+  if (sharp.length >= Math.min(4, count)) return sharp.slice(0, count);
+  return ranked.slice(0, count);
 }
