@@ -437,18 +437,40 @@ async function main() {
   // Temporary: runs one command through the real handler for the probe route,
   // stubbing only the download of the media the command replies to.
   state.cmdTest = async ({ text = '', asset = '' }) => {
-    const out = { ok: true, text };
+    const out = { ok: true, text, sent: [] };
     const hasMedia = responder.hasMedia;
     const downloadMedia = responder.downloadMedia;
-    let fake = null;
+    const wrapped = [];
+    for (const name of ['sendText', 'sendImage', 'sendVideo', 'sendFile', 'sendSticker', 'sendVoiceSticker']) {
+      const original = responder[name];
+      if (typeof original !== 'function') continue;
+      wrapped.push([name, original]);
+      responder[name] = async (payload = {}) => {
+        out.sent.push({
+          kind: name,
+          caption: typeof payload.caption === 'string' ? payload.caption.slice(0, 24) : undefined,
+          stickerBytes: payload.sticker ? payload.sticker.length : undefined,
+          audioBytes: payload.audio ? payload.audio.length : undefined,
+          seconds: payload.seconds,
+        });
+        return original(payload);
+      };
+    }
     try {
       const fs = await import('node:fs/promises');
       const path = await import('node:path');
       const here = path.dirname(fileURLToPath(import.meta.url));
       const media = asset ? await fs.readFile(path.join(here, 'assets', asset)) : null;
-      fake = media ? { key: { id: 'cmdtest' }, media } : null;
+      const fake = media
+        ? {
+          key: { id: 'cmdtest', remoteJid: '201125649962@s.whatsapp.net', fromMe: false },
+          message: asset.endsWith('.png')
+            ? { imageMessage: { mimetype: 'image/png', fileLength: media.length } }
+            : { videoMessage: { mimetype: 'video/mp4', fileLength: media.length, seconds: 14 } },
+        }
+        : null;
       responder.hasMedia = (m) => (m === fake ? true : hasMedia(m));
-      responder.downloadMedia = async (m) => (m === fake ? media : downloadMedia(m));
+      responder.downloadMedia = async (m) => (media && (m === fake || (m && m.key && m.key.id === 'cmdtest')) ? media : downloadMedia(m));
       await handler({
         chatId: '201125649962@s.whatsapp.net',
         senderId: '201125649962@s.whatsapp.net',
@@ -465,6 +487,7 @@ async function main() {
     } finally {
       responder.hasMedia = hasMedia;
       responder.downloadMedia = downloadMedia;
+      for (const [name, original] of wrapped) responder[name] = original;
     }
     return out;
   };
