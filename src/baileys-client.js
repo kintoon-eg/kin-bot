@@ -485,7 +485,16 @@ export function createResponder({ getSocket, logger = console }) {
   // inbound message still has its quote. Callers snapshot this before replying,
   // because a quoted reply mutates the message it quotes.
   function mediaTarget(message) {
-    return resolveMediaMessage(message)?.target || null;
+    const target = resolveMediaMessage(message)?.target;
+    if (!target) return null;
+    // A copy even when the picture is the message itself: the download path can
+    // rewrite the media it fetched, and the inbound message must not change
+    // under anything else that still holds it.
+    const content = {};
+    for (const [type, value] of Object.entries(target.message || {})) {
+      content[type] = value && typeof value === 'object' ? { ...value } : value;
+    }
+    return { key: { ...target.key }, message: content };
   }
 
   // Pulls the image (or video, sticker, document) out of the message a command
