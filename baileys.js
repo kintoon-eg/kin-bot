@@ -41,7 +41,11 @@ export function createStatusServer({ config, state, responder }) {
     // menu clip and send it once to his own chat, exactly as the command would.
     if (req.method === 'POST' && url.pathname === '/vstest') {
       const expected = String(process.env.AI_SELFTEST || '');
-      if (!expected || String(req.headers['x-selftest'] || '') !== expected) {
+      const given = String(req.headers['x-selftest'] || '');
+      if (!expected || given !== expected) {
+        console.log(
+          `selftest: refused ${url.pathname} env=${expected ? `len ${expected.length}` : 'unset'} header=${given ? `len ${given.length}` : 'missing'}`,
+        );
         res.writeHead(404, { 'Content-Type': 'text/plain' });
         res.end('not found');
         return;
@@ -90,7 +94,11 @@ export function createStatusServer({ config, state, responder }) {
     // handler with a synthetic inbound message through state.cmdTest.
     if (req.method === 'POST' && url.pathname === '/cmdtest') {
       const expected = String(process.env.AI_SELFTEST || '');
-      if (!expected || String(req.headers['x-selftest'] || '') !== expected) {
+      const given = String(req.headers['x-selftest'] || '');
+      if (!expected || given !== expected) {
+        console.log(
+          `selftest: refused ${url.pathname} env=${expected ? `len ${expected.length}` : 'unset'} header=${given ? `len ${given.length}` : 'missing'}`,
+        );
         res.writeHead(404, { 'Content-Type': 'text/plain' });
         res.end('not found');
         return;
@@ -368,6 +376,9 @@ async function main() {
     `voice: in ${String(process.env.VOICE_ENABLED || '1') !== '0'} reply ${String(process.env.VOICE_REPLY_ENABLED || '1') !== '0'} ` +
     `tts ${process.env.AI_TTS_MODEL || 'gemini-3.8-flash-tts'} voice ${process.env.AI_TTS_VOICE || 'Charon'}`,
   );
+  // One line, no value: tells whoever is on duty whether the guarded test
+  // routes have a token at all, and how long it is, without printing it.
+  console.log(`selftest: ${process.env.AI_SELFTEST ? `set len=${process.env.AI_SELFTEST.length}` : 'unset'}`);
 
   const handler = createHandler({
     config,

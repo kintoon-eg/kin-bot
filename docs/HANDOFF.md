@@ -1,0 +1,71 @@
+# KIN BOT: handoff for whoever runs it next
+
+Written 11 Dec 2026, when the bot changed hands between builder agents. Read this
+first, then the code. It is the map, not the manual: `src/commands.js` is the
+source of truth for what the bot answers.
+
+## What runs where
+
+- Repo: `github.com/kintoon-eg/kin-bot`, branch `main`, Docker build from
+  `Dockerfile.baileys` (the linked-device build, not the Cloud API one).
+- Host: Render free web service `kin-bot`, id `srv-dcdik1mk1f9s738n2kr0`, region
+  Frankfurt, `https://kin-bot-3tv9.onrender.com`.
+- WhatsApp: a linked device on Kin's own number (`+201125649962`). The bot's
+  session lives in Upstash Redis, encrypted with `SESSION_SECRET`, so a restart
+  does not need a new QR. **Never delete the session**; losing it means Kin has
+  to link the phone again.
+- Free plan facts: the instance sleeps after ~15 minutes of no traffic, so the
+  first reply after a quiet spell can take a minute. Only this one service fits
+  on the free plan.
+
+## Deploy recipe
+
+1. Edit and commit in a clone of the repo.
+2. Push: `GIT_SSH_COMMAND="ssh -i <deploy-key> -o IdentitiesOnly=yes" git push git@github.com:kintoon-eg/kin-bot.git HEAD:main`
+   The deploy key is a write-enabled deploy key on that one repo only.
+3. Render does **not** auto-deploy: open the service and press **Manual Deploy**
+   (or save any env var, which deploys too).
+4. Verify from the logs, not from hope: a healthy boot prints
+   `session restored from store: N files`, then `connected to WhatsApp`, and
+   `KIN BOT (linked device) status server on port 10000`.
+
+## Environment flags
+
+Every capability sits behind its own flag. Set them in the Render dashboard.
+
+| Key | Meaning |
+| --- | --- |
+| `AI_ENABLED` | `0` turns the free-chat AI reply off. Kin wants it off; the bot is commands-only. |
+| `VOICE_ENABLED`, `VOICE_REPLY_ENABLED` | Incoming voice notes / voice replies. Both `0`. |
+| `AI_SELFTEST` | Token for the guarded test routes below. Absent means those routes 404. |
+| `PAIR_TOKEN` | Token for `/status`, `/qr`, `/pair`. |
+| `MENU_MEDIA_PATH` | `assets/menu.mp4`, the video the menu goes out with. |
+| `SESSION_SECRET`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Session store. Losing these loses the WhatsApp session. |
+
+## Test routes
+
+- `GET /health` returns `ok`. Render's health check uses it; keep it.
+- `GET /status?key=PAIR_TOKEN` returns `{connected, hasQr, pairCode, lastStatus}`.
+- `POST /cmdtest?text=<command>` with header `x-selftest: <AI_SELFTEST>` runs the
+  real handler on a synthetic message and returns what it sent. It sends to
+  Kin's DM, so use it sparingly.
+- `POST /vstest?seconds=11` with the same header builds a voice sticker from
+  `assets/menu.mp4` and sends it to Kin's DM.
+
+## Rules that come from Kin
+
+- The menu in `src/menu.js` is his own design. Do not reformat, rewrap or
+  "tidy" it. Change a line only when he asks for that line.
+- Never claim a fix without evidence from the live logs or a rendered frame.
+- Keep every capability behind its own env flag, and never print a key.
+- Do not delete the WhatsApp session.
+
+## Known issues that are not bugs
+
+- `Error: No image processing library available` (level 40) on image sends: the
+  image still goes out; the log line is Baileys failing to build a thumbnail.
+- `SignalError: no sender key record` (`NO_SESSION`) on group messages right
+  after a restart: the group's sender keys have not been redistributed yet. It
+  settles as members post in the group.
+- `conflict type=replaced` followed by `this session was replaced by another
+  instance; not reconnecting`: the guard against the 440 loop. Leave it.
