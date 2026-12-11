@@ -482,7 +482,7 @@ export function createResponder({ getSocket, logger = console }) {
   // are prepared as two media messages and the audio is attached to the sticker
   // before the whole thing is relayed. Whether WhatsApp plays it is the open
   // question; the caller logs what happened either way.
-  async function sendVoiceSticker({ chatId, sticker, audio, mimetype = 'audio/ogg; codecs=opus', seconds = 5, quoted }) {
+  async function sendVoiceSticker({ chatId, sticker, audio, mimetype = 'audio/ogg; codecs=opus', seconds = 3, animated = false, quoted }) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
     const { prepareWAMessageMedia } = await import('baileys');
@@ -495,6 +495,9 @@ export function createResponder({ getSocket, logger = console }) {
     const message = {
       stickerMessage: {
         ...stickerMedia.stickerMessage,
+        // The clients decide whether to move based on this flag, so it has to
+        // match the webp we actually built.
+        isAnimated: Boolean(animated),
         audioMessage: audioMedia.audioMessage,
       },
     };

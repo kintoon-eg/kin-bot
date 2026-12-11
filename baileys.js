@@ -58,10 +58,19 @@ export function createStatusServer({ config, state, responder }) {
           audio: built.audio,
           mimetype: built.mimetype,
           seconds: built.seconds,
+          animated: built.animated,
         });
-        console.log(`voice-sticker: test sent id=${id || 'none'} webp=${built.sticker.length} opus=${built.audio.length}`);
+        console.log(`voice-sticker: test sent id=${id || 'none'} webp=${built.sticker.length} frames=${built.frames} opus=${built.audio.length}`);
         res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ok: true, id: id || null, webp: built.sticker.length, opus: built.audio.length, seconds: built.seconds }));
+        res.end(JSON.stringify({
+          ok: true,
+          id: id || null,
+          webp: built.sticker.length,
+          frames: built.frames,
+          animated: built.animated,
+          opus: built.audio.length,
+          seconds: built.seconds,
+        }));
       } catch (err) {
         console.log(`voice-sticker: test failed (${err.message})`);
         res.writeHead(200, { 'Content-Type': 'application/json' });

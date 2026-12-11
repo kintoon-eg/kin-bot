@@ -1296,8 +1296,11 @@ export function createHandler({
           audio: built.audio,
           mimetype: built.mimetype,
           seconds: built.seconds,
+          animated: built.animated,
         });
-        logger.log(`voice-sticker: sent (${built.sticker.length} webp, ${built.audio.length} opus, ${built.seconds}s)`);
+        logger.log(
+          `voice-sticker: sent (${built.sticker.length} webp, ${built.frames || 0} frames, ${built.audio.length} opus, ${built.seconds}s)`,
+        );
       } catch (err) {
         logger.warn(`voice-sticker: failed (${err.message})`);
         await reply(chatId, M.voiceStickerFailed(), quoted);
