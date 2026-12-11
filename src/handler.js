@@ -157,10 +157,20 @@ export function createHandler({
       }
     }
 
-    // One plain text message. The menu is a drawn block: a media caption
-    // re-wraps long RTL lines and breaks the boxes, so it never goes out as one.
-    if (menu.length > MENU_CAPTION_LIMIT) {
-      logger.log(`menu is ${menu.length} units, over the ${MENU_CAPTION_LIMIT} caption limit: text only`);
+    // Two messages: the KIN TON video first, then the menu exactly as it is.
+    // Never one caption: a caption re-wraps long RTL lines and breaks the boxes,
+    // which is the whole point of the drawing. If the video will not send, the
+    // text still goes out on its own.
+    if (menuMedia) {
+      try {
+        if (menuMediaIsVideo) {
+          await responder.sendVideo({ chatId, videoPath: menuMedia, caption: '', quoted });
+        } else {
+          await responder.sendImage({ chatId, imagePath: menuMedia, caption: '', quoted });
+        }
+      } catch (err) {
+        logger.warn(`menu media failed, sending the text alone: ${err.message}`);
+      }
     }
     await reply(chatId, menu, quoted);
   }

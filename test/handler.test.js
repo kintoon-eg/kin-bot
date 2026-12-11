@@ -17,8 +17,10 @@ function setup(overrides = {}) {
     sendText: async (chatId, body, quoted) => calls.push({ kind: 'text', chatId, body, quoted }),
     sendImage: async ({ chatId, imagePath, caption, quoted }) =>
       calls.push({ kind: 'image', chatId, imagePath, caption, quoted }),
-    sendVideo: async ({ chatId, videoPath, caption, quoted }) =>
-      calls.push({ kind: 'video', chatId, videoPath, caption, quoted }),
+    sendVideo: async ({ chatId, videoPath, caption, quoted }) => {
+      if (overrides.failVideo) throw new Error('media rejected');
+      calls.push({ kind: 'video', chatId, videoPath, caption, quoted });
+    },
     sendFile: async ({ chatId, filePath, delivery }) =>
       calls.push({ kind: 'file', chatId, filePath, delivery }),
     ...overrides.responder,
@@ -78,23 +80,31 @@ const group = (text, extra = {}) => ({
   ...extra,
 });
 
-test('the menu goes out as one text message, never as a caption', async () => {
+test('the menu arrives as the video, then the block as its own message', async () => {
   const { handler, calls } = setup();
+  await handler(dm('.اوامر'));
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].kind, 'video');
+  assert.equal(calls[0].videoPath, VIDEO);
+  assert.equal(calls[0].caption, '');
+  assert.equal(calls[1].kind, 'text');
+  assert.match(calls[1].body, /𝗞𝗜𝗡 𝗧𝗢𝗡/);
+  assert.match(calls[1].body, /⚡ الأوامر ⚡/);
+});
+
+test('without a media file the block still goes out on its own', async () => {
+  const { handler, calls } = setup({ config: { menuMediaPath: '/nonexistent.mp4' } });
+  await handler(dm('.اوامر'));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].kind, 'text');
+});
+
+test('a video that will not send does not take the menu with it', async () => {
+  const { handler, calls } = setup({ failVideo: true });
   await handler(dm('.اوامر'));
   assert.equal(calls.length, 1);
   assert.equal(calls[0].kind, 'text');
   assert.match(calls[0].body, /𝗞𝗜𝗡 𝗧𝗢𝗡/);
-  assert.match(calls[0].body, /⚡ الأوامر ⚡/);
-});
-
-test('a media path does not turn the menu back into a caption', async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), 'kinbot-media-'));
-  const png = path.join(dir, 'header.png');
-  await writeFile(png, Buffer.from('89504e470d0a1a0a', 'hex'));
-  const { handler, calls } = setup({ config: { menuMediaPath: png } });
-  await handler(dm('.اوامر'));
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].kind, 'text');
 });
 
 test('the menu is the same block whatever commands exist', async () => {
@@ -105,16 +115,18 @@ test('the menu is the same block whatever commands exist', async () => {
   }));
   const { handler, calls } = setup({ commands: many });
   await handler(dm('.اوامر'));
-  assert.equal(calls[0].kind, 'text');
-  assert.ok(calls[0].body.length <= 1024);
-  assert.equal(calls[0].body, buildMenu());
+  const text = calls.find((call) => call.kind === 'text');
+  assert.ok(text, 'the block still goes out');
+  assert.ok(text.body.length <= 1024);
+  assert.equal(text.body, buildMenu());
 });
 
 test('the group menu is the same fixed block', async () => {
   const { handler, calls } = setup({ nameResolver: async () => 'أصحاب كين' });
   await handler(group('.اوامر'));
-  assert.match(calls[0].body, /^🖤💎/);
-  assert.match(calls[0].body, /🛡️ الجروب 🛡️/);
+  const text = calls.find((call) => call.kind === 'text');
+  assert.match(text.body, /^🖤💎/);
+  assert.match(text.body, /🛡️ الجروب 🛡️/);
 });
 
 test('a download in a DM acknowledges, then sends the video', async () => {
