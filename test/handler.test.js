@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { COMMANDS } from '../src/commands.js';
 import { createHandler } from '../src/handler.js';
+import { buildMenu } from '../src/menu.js';
 import { createRateLimiter } from '../src/rate-limit.js';
 import { DownloadError } from '../src/downloader.js';
 
@@ -77,50 +78,43 @@ const group = (text, extra = {}) => ({
   ...extra,
 });
 
-test('the menu goes out as one video with the caption', async () => {
+test('the menu goes out as one text message, never as a caption', async () => {
   const { handler, calls } = setup();
   await handler(dm('.اوامر'));
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].kind, 'video');
-  assert.equal(calls[0].videoPath, VIDEO);
-  assert.match(calls[0].caption, /KIN TON/);
-  assert.match(calls[0].caption, /\*الأوامر\*/);
-});
-
-test('without media the same menu goes as text', async () => {
-  const { handler, calls } = setup({ config: { menuMediaPath: '/nonexistent.mp4' } });
-  await handler(dm('.اوامر'));
   assert.equal(calls[0].kind, 'text');
-  assert.match(calls[0].body, /KIN TON/);
+  assert.match(calls[0].body, /𝗞𝗜𝗡 𝗧𝗢𝗡/);
+  assert.match(calls[0].body, /⚡ الأوامر ⚡/);
 });
 
-test('a still image still works as the header', async () => {
+test('a media path does not turn the menu back into a caption', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'kinbot-media-'));
   const png = path.join(dir, 'header.png');
   await writeFile(png, Buffer.from('89504e470d0a1a0a', 'hex'));
   const { handler, calls } = setup({ config: { menuMediaPath: png } });
   await handler(dm('.اوامر'));
-  assert.equal(calls[0].kind, 'image');
-  assert.equal(calls[0].imagePath, png);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].kind, 'text');
 });
 
-test('the caption stays inside one message however many commands exist', async () => {
+test('the menu is the same block whatever commands exist', async () => {
   const many = Array.from({ length: 40 }, (_, i) => ({
     id: `c${i}`,
     usage: `.أمر${i}`,
-    description: 'وصف طويل نسبياً للأمر ده عشان نوصل للحد',
+    description: 'وصف',
   }));
   const { handler, calls } = setup({ commands: many });
   await handler(dm('.اوامر'));
-  assert.equal(calls[0].kind, 'video');
-  assert.ok(calls[0].caption.length <= 1024);
+  assert.equal(calls[0].kind, 'text');
+  assert.ok(calls[0].body.length <= 1024);
+  assert.equal(calls[0].body, buildMenu());
 });
 
-test('the group menu is the same fixed caption', async () => {
+test('the group menu is the same fixed block', async () => {
   const { handler, calls } = setup({ nameResolver: async () => 'أصحاب كين' });
   await handler(group('.اوامر'));
-  assert.match(calls[0].caption, /^KIN TON/);
-  assert.match(calls[0].caption, /\*الجروب\*/);
+  assert.match(calls[0].body, /^🖤💎/);
+  assert.match(calls[0].body, /🛡️ الجروب 🛡️/);
 });
 
 test('a download in a DM acknowledges, then sends the video', async () => {

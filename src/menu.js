@@ -1,45 +1,60 @@
-// The ".اوامر" menu. Everything a human might want to change lives in this file:
-// the decorative characters, the wording, and the order of the blocks. The
-// command count and the uptime are computed, never typed.
+// The ".اوامر" menu, exactly as Kin wrote it. The alignment is the design, so
+// nothing here is generated, wrapped or re-ordered: his characters, spacing and
+// emoji are kept as they are. Change a line here and the menu changes; there is
+// no second copy anywhere.
 //
-// It is sent as one message: the image with this text as its caption. WhatsApp
-// caps a media caption at 1,024 characters, so buildMenu keeps the layout under
-// that and the caller falls back to a plain text message if it ever grows past it.
+// It goes out as one plain text message. The block is 844 characters, under
+// WhatsApp's 1,024-character media caption limit, but a caption re-wraps long
+// RTL lines and would break the boxes, so the text is sent on its own.
+
+export const MENU_TEXT = [
+  '🖤💎╔═══════════════════════╗💎🖤',
+  '        👑 𝗞𝗜𝗡 𝗧𝗢𝗡 👑',
+  '      ✨ 𝗥𝗢𝗬𝗔𝗟 𝗕𝗢𝗧 ✨',
+  '🖤💎╚═══════════════════════╝💎🖤',
+  '',
+  '╭━━━〔 ⚜️ ⚡ الأوامر ⚡ ⚜️ 〕━━━╮',
+  '┃',
+  '┃  💠 .تحميل ━➤ نزّل فيديو من لينك',
+  '┃  💠 .احزر ━➤ لعبة الشخصيات',
+  '┃  💠 .نقاطي ━➤ نقاطك',
+  '┃',
+  '╰━━━━━━━━━━━━━━━━━━━━━━━━╯',
+  '',
+  '╭━━━〔 ⚜️ 🛡️ الجروب 🛡️ ⚜️ 〕━━━╮',
+  '┃',
+  '┃  🔱 .قفل ━➤ يقفل الجروب',
+  '┃  🔱 .فتح ━➤ يفتح الجروب',
+  '┃  🔱 .منشن ━➤ نبه الأدمنز',
+  '┃  🔱 .كتم ━➤ امنع غير الأدمنز',
+  '┃  🔱 .ترحيب ━➤ ترحيب ووداع',
+  '┃',
+  '╰━━━━━━━━━━━━━━━━━━━━━━━━╯',
+  '',
+  '╭━━━〔 ⚜️ 🧰 أدوات 🧰 ⚜️ 〕━━━╮',
+  '┃',
+  '┃  🪄 .صور ━➤ ست صور من كلمة',
+  '┃  🪄 .مانهوا ━➤ مانهوا بالاسم',
+  '┃  🪄 .ترشيح ━➤ ترشيح بنوع',
+  '┃  🪄 .مفضلة ━➤ اللي حفظته',
+  '┃  🪄 .اذان ━➤ مواقيت الصلاة',
+  '┃  🪄 .ملصق ━➤ رد على صورة',
+  '┃  🪄 .جيتهاب ━➤ نزّل ريبو',
+  '┃  🪄 .المطور ━➤ كلم المطور',
+  '┃',
+  '╰━━━━━━━━━━━━━━━━━━━━━━━━╯',
+  '',
+  '╭━━━〔 ⚜️ ℹ️ معلومات ℹ️ ⚜️ 〕━━━╮',
+  '┃',
+  '┃  👑 الوضع ━➤ عام',
+  '┃  👑 البادئة ━➤ .',
+  '┃',
+  '╰━━━━━━━━━━━━━━━━━━━━━━━━╯',
+  '',
+  '💎✨ 𝗞𝗜𝗡 𝗧𝗢𝗡 • 𝗧𝗛𝗘 𝗞𝗜𝗡𝗚 ✨💎'
+].join('\n');
 
 export const MENU_CAPTION_LIMIT = 1024;
-
-// The menu caption, fixed by Kin line by line. It is NOT generated from the
-// command list any more: short lines only, no English words, no bullet
-// characters, no emoji, no decorative separators. If a command is added, add one
-// short line in the right section and keep it under the same width.
-export const MENU_TEXT = [
-  'KIN TON',
-  '',
-  '*الأوامر*',
-  '.تحميل : نزّل فيديو من لينك',
-  '.احزر : لعبة الشخصيات',
-  '.نقاطي : نقاطك',
-  '',
-  '*الجروب*',
-  '.قفل : يقفل الجروب',
-  '.فتح : يفتح الجروب',
-  '.منشن : نبه الأدمنز',
-  '.كتم : امنع غير الأدمنز',
-  '.ترحيب : ترحيب ووداع',
-  '',
-  '*أدوات*',
-  '.صور : ست صور من كلمة',
-  '.مانهوا : مانهوا بالاسم',
-  '.ترشيح : ترشيح بنوع',
-  '.مفضلة : اللي حفظته',
-  '.اذان : مواقيت الصلاة',
-  '.ملصق : رد على صورة',
-  '.جيتهاب : نزّل ريبو',
-  '.المطور : كلم المطور',
-  '',
-  '*معلومات*',
-  'الوضع: عام · البادئة: .',
-].join('\n');
 
 export function buildMenu() {
   return MENU_TEXT;

@@ -157,29 +157,12 @@ export function createHandler({
       }
     }
 
-    // One message only: image plus caption. If the layout outgrows a caption,
-    // the text still goes out whole rather than being cut.
+    // One plain text message. The menu is a drawn block: a media caption
+    // re-wraps long RTL lines and breaks the boxes, so it never goes out as one.
     if (menu.length > MENU_CAPTION_LIMIT) {
-      logger.warn(
-        `menu is ${menu.length} characters, over the ${MENU_CAPTION_LIMIT} caption limit: sending text only`,
-      );
-      await reply(chatId, menu, quoted);
-      return;
+      logger.log(`menu is ${menu.length} units, over the ${MENU_CAPTION_LIMIT} caption limit: text only`);
     }
-    if (!menuMedia) {
-      await reply(chatId, menu, quoted);
-      return;
-    }
-    try {
-      if (menuMediaIsVideo) {
-        await responder.sendVideo({ chatId, videoPath: menuMedia, caption: menu, quoted });
-      } else {
-        await responder.sendImage({ chatId, imagePath: menuMedia, caption: menu, quoted });
-      }
-    } catch (err) {
-      logger.warn(`menu media failed, falling back to text: ${err.message}`);
-      await reply(chatId, menu, quoted);
-    }
+    await reply(chatId, menu, quoted);
   }
 
   function clearGame(chatId) {

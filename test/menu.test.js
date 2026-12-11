@@ -1,41 +1,75 @@
+// The ".اوامر" menu: Kin's block, exactly as he wrote it, sent as one message.
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildMenu, MENU_CAPTION_LIMIT, MENU_TEXT } from '../src/menu.js';
-
-test('the menu fits inside one WhatsApp caption', () => {
-  assert.ok(buildMenu().length <= MENU_CAPTION_LIMIT);
-});
+import { createHandler } from '../src/handler.js';
+import { createRateLimiter } from '../src/rate-limit.js';
 
 test('the menu is the fixed block Kin wrote, line for line', () => {
+  const lines = buildMenu().split('\n');
   assert.equal(buildMenu(), MENU_TEXT);
-  assert.equal(buildMenu().split('\n')[0], 'KIN TON');
-  assert.match(MENU_TEXT, /\*الأوامر\*/);
-  assert.match(MENU_TEXT, /\*الجروب\*/);
-  assert.match(MENU_TEXT, /\*أدوات\*/);
-  assert.match(MENU_TEXT, /\*معلومات\*/);
+  assert.equal(lines[0], '🖤💎╔═══════════════════════╗💎🖤');
+  assert.equal(lines[1], '        👑 𝗞𝗜𝗡 𝗧𝗢𝗡 👑');
+  assert.equal(lines[2], '      ✨ 𝗥𝗢𝗬𝗔𝗟 𝗕𝗢𝗧 ✨');
+  assert.equal(lines[3], '🖤💎╚═══════════════════════╝💎🖤');
+  assert.equal(lines.at(-1), '💎✨ 𝗞𝗜𝗡 𝗧𝗢𝗡 • 𝗧𝗛𝗘 𝗞𝗜𝗡𝗚 ✨💎');
 });
 
-test('the caption carries no English words and no bullet characters', () => {
-  const text = buildMenu().split('\n').slice(1).join('\n'); // the brand line is his, in Latin
-  assert.doesNotMatch(text, /[A-Za-z]/);
-  assert.doesNotMatch(text, /[•▪◆◈━]/);
-});
-
-test('every line is short enough to stay on one line', () => {
-  for (const line of buildMenu().split('\n')) {
-    assert.ok(line.length <= 34, `line too long: ${line}`);
+test('every section header has the same shape', () => {
+  const headers = buildMenu()
+    .split('\n')
+    .filter((line) => line.startsWith('╭'));
+  assert.equal(headers.length, 4);
+  for (const header of headers) {
+    assert.match(header, /^╭━━━〔 ⚜️ .+ ⚜️ 〕━━━╮$/u);
+    assert.equal([...header].filter((c) => c === '━').length, 6);
   }
 });
 
-test('each command has one line in the right section', () => {
-  const lines = buildMenu().split('\n');
-  const section = (title) => {
-    const start = lines.indexOf(title);
-    const rest = lines.slice(start + 1);
-    const end = rest.findIndex((line) => line.startsWith('*') || line === '');
-    return (end === -1 ? rest : rest.slice(0, end)).filter(Boolean);
+test('all four sections are there with their commands', () => {
+  const text = buildMenu();
+  for (const word of ['الأوامر', 'الجروب', 'أدوات', 'معلومات']) assert.ok(text.includes(word), word);
+  for (const command of [
+    '.تحميل', '.احزر', '.نقاطي',
+    '.قفل', '.فتح', '.منشن', '.كتم', '.ترحيب',
+    '.صور', '.مانهوا', '.ترشيح', '.مفضلة', '.اذان', '.ملصق', '.جيتهاب', '.المطور',
+  ]) {
+    assert.ok(text.includes(command), command);
+  }
+});
+
+test('the block fits a WhatsApp caption, and still goes out as text', () => {
+  // WhatsApp counts UTF-16 units; the drawn block is 904 of the 1,024 allowed.
+  assert.ok(buildMenu().length <= MENU_CAPTION_LIMIT);
+  assert.equal(buildMenu().length, 904);
+});
+
+test('.اوامر sends one text message, with no media caption', async () => {
+  const sent = [];
+  const responder = {
+    async sendText(chatId, body) { sent.push({ kind: 'text', body }); },
+    async sendVideo() { sent.push({ kind: 'video' }); },
+    async sendImage() { sent.push({ kind: 'image' }); },
+    async sendImageBuffer() { sent.push({ kind: 'buffer' }); },
+    hasMedia() { return false; },
+    isEphemeralMedia() { return false; },
+    async downloadMedia() { return null; },
+    async groupAdmins() { return []; },
+    async isAdmin() { return true; },
+    async isBotAdmin() { return true; },
+    async setGroupAnnouncement() {},
   };
-  assert.equal(section('*الأوامر*').length, 3);
-  assert.equal(section('*الجروب*').length, 5);
-  assert.equal(section('*أدوات*').length, 8);
+  const handler = createHandler({
+    config: { menuMediaPath: '/tmp/menu.mp4', interactive: false },
+    responder,
+    downloader: {},
+    limiter: createRateLimiter({ windowMs: 60000, max: 10, dailyMax: 100 }),
+    logger: { log() {}, warn() {}, error() {} },
+    characters: [],
+  });
+  await handler({ chatId: '201125649962@s.whatsapp.net', senderId: '201125649962@s.whatsapp.net', isGroup: false, text: '.اوامر', quoted: null, fromMe: false, senderName: '' });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].kind, 'text');
+  assert.equal(sent[0].body, buildMenu());
 });
