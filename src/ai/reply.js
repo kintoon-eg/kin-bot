@@ -89,13 +89,14 @@ export async function answerWithModel({
   history = [],
   senderName = '',
   fetchImpl = fetch,
+  onModelFail = null,
 }) {
   if (!provider?.enabled) return { ok: false, reason: provider?.reason || 'off' };
   try {
     const raw = await askModel(
       provider,
       { messages: buildMessages({ text, history, senderName }), maxTokens: AI_MAX_TOKENS, timeoutMs: AI_TIMEOUT_MS },
-      { fetchImpl },
+      { fetchImpl, onModelFail },
     );
     const reply = clampReply(raw);
     if (!reply) return { ok: false, reason: 'empty' };

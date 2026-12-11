@@ -23,14 +23,38 @@ export function providerFromEnv(env = process.env) {
     apiKey,
     baseUrl: baseUrl.replace(/\/+$/, ''),
     model: String(env.AI_MODEL || (name === 'gemini' ? GEMINI_MODEL : 'llama-3.3-70b-versatile')),
+    // Google counts free quota per model, so a spent model is a dead end until
+    // midnight Pacific. These are the ones we fall back to, in order.
+    models: String(env.AI_MODEL_CHAIN || DEFAULT_MODEL_CHAIN)
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean),
+    modelIndex: 0,
   };
 }
 
-// One entry point for both adapters. Google AI Studio is the default; anything
-// else is expected to speak OpenAI-compatible chat completions.
+// Free tier here is 20 requests a day on the chat model, so a second model with
+// its own daily budget is worth more than any retry.
+export const DEFAULT_MODEL_CHAIN = 'gemini-flash-latest,gemini-flash-lite-latest,gemini-3.8-flash-lite,gemini-2.5-flash-lite';
+
+// Ask with the first model, and move down the chain only when Google says the
+// quota for that model is spent (429) or the model is gone (404). Whatever
+// answered sticks, so the next message starts where this one succeeded.
 export async function askModel(provider, request, options = {}) {
-  if (provider?.name === 'gemini') return askGemini(provider, request, options);
-  return askOpenAiCompatible(provider, request, options);
+  if (provider?.name !== 'gemini') return askOpenAiCompatible(provider, request, options);
+  const chain = [provider.model, ...(provider.models || [])].filter((item, index, all) => item && all.indexOf(item) === index);
+  let lastError = null;
+  for (const model of chain) {
+    try {
+      return await askGemini({ ...provider, model }, request, options);
+    } catch (err) {
+      lastError = err;
+      const status = Number((String(err.message).match(/^(?:model|tts|transcribe) (\d{3})/) || [])[1] || 0);
+      if (status !== 429 && status !== 404) throw err;
+      if (options.onModelFail) options.onModelFail({ model, status, error: err });
+    }
+  }
+  throw lastError || new Error('model unavailable');
 }
 
 // OpenAI-compatible chat completions: Groq, Together, OpenRouter, a local

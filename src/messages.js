@@ -313,8 +313,8 @@ export const addonFailed = () => 'مقدرتش أجهز الأدون. جرب ت�
 export const aiBusy = () =>
   'معلش، أنا رديت كتير في الشات ده دلوقتي. جرب تاني بعد شوية.';
 
-export const aiFailed = (code = '', build = '') =>
-  `مش قادر أرد دلوقتي${code ? ` (${code})` : ''}${build ? ` · ${build}` : ''}. جرب تاني بعد شوية.`;
+export const aiFailed = (build = '') =>
+  `مش قادر أرد دلوقتي${build ? ` · ${build}` : ''}. جرب تاني بعد شوية.`;
 
 export const manhwaUsage = () => 'اكتب اسم المانهوا بعد الأمر كده:\n.مانهوا solo leveling';
 

@@ -1142,6 +1142,9 @@ export function createHandler({
           askModel: aiApi.askModel,
           text: question,
           senderName: message.senderName,
+          onModelFail: ({ model, status }) => {
+            logger.log(`ai: model ${model} gave ${status}, trying the next in the chain`);
+          },
         });
         if (answer.ok) {
           aiApi.budget.record(chatId);
@@ -1172,7 +1175,7 @@ export function createHandler({
         // instead of falling through to the "unknown command" text.
         if (command.type === 'ask' || (!isGroup && command.type === 'unknown')) {
           logger.log(`dm: id=${messageId} build=${BUILD} branch=fallback reason=${answer.reason}`);
-          await reply(chatId, M.aiFailed(answer.reason, BUILD), quoted);
+          await reply(chatId, M.aiFailed(BUILD), quoted);
           return;
         }
       }
