@@ -829,38 +829,61 @@ export function createHandler({
     }
   }
 
-  async function handleGroupParticipants({
-    groupId,
-    action,
-    participants = [],
-    subject = '',
-    photoUrl = '',
-  }) {
+  // One greeting per person per event. WhatsApp can deliver the same
+  // participants update twice, and a re-add shortly after a leave is the same
+  // person, not two welcomes.
+  const greeted = new Map();
+  const GREET_AGAIN_MS = 10 * 60 * 1000;
+  const GREETED_LIMIT = 500;
+
+  async function handleGroupParticipants({ groupId, action, participants = [], subject = '' }) {
     if (action !== 'add' && action !== 'remove') return;
     if (!groupId || !participants.length) return;
 
     const enabled = await groupSettings.welcomeEnabled(groupId);
     if (!enabled) return;
 
-    const names = participants
-      .map((participant) => String(participant.name || participant.jid || '').trim())
-      .filter(Boolean)
-      .join(' و ');
-    if (!names) return;
-
     const group = subject || 'الجروب';
-    const body =
-      action === 'add' ? M.groupWelcome({ name: names, group }) : M.groupGoodbye({ name: names, group });
+    for (const participant of participants) {
+      const jid = String(participant?.jid || '');
+      if (!jid) continue;
+      const key = `${groupId}:${jid}:${action}`;
+      const last = greeted.get(key);
+      if (last && Date.now() - last < GREET_AGAIN_MS) {
+        logger.log(`welcome: repeat ${action} for ${jid.split('@')[0]} skipped`);
+        continue;
+      }
+      greeted.set(key, Date.now());
+      if (greeted.size > GREETED_LIMIT) {
+        const oldest = greeted.keys().next().value;
+        greeted.delete(oldest);
+      }
 
-    if (photoUrl) {
+      // The mention is the bare number in the text plus the full jid in
+      // mentions; that is what makes WhatsApp tag the person.
+      const mention = jid.split('@')[0].split(':')[0];
+      const text =
+        action === 'add' ? M.groupWelcome({ mention, group }) : M.groupGoodbye({ mention, group });
+      const photoUrl = String(participant?.photoUrl || '');
+
       try {
-        await responder.sendImageUrl({ chatId: groupId, url: photoUrl, caption: body });
-        return;
+        if (photoUrl) {
+          await responder.sendImageUrl({ chatId: groupId, url: photoUrl, caption: text, mentions: [jid] });
+        } else {
+          await responder.sendMention({ chatId: groupId, text, mentions: [jid] });
+        }
       } catch (err) {
-        logger.warn(`welcome image failed in ${groupId}: ${err.message}`);
+        logger.warn(`welcome ${action} failed in ${groupId}: ${err.message}`);
+        if (photoUrl) {
+          // The photo is the only thing that failed: the words still go out once.
+          try {
+            await responder.sendMention({ chatId: groupId, text, mentions: [jid] });
+          } catch (second) {
+            logger.warn(`welcome ${action} text failed in ${groupId}: ${second.message}`);
+          }
+        }
       }
     }
-    await reply(groupId, body);
   }
 
   async function handleIncoming(message) {

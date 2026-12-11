@@ -1,0 +1,166 @@
+// Group welcome and goodbye: the exact words, a real mention, the member's own
+// photo when there is one, and never the same greeting twice for one event.
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHandler } from '../src/handler.js';
+import { createRateLimiter } from '../src/rate-limit.js';
+import { WELCOME_TEXT, GOODBYE_TEXT, groupWelcome, groupGoodbye } from '../src/messages.js';
+
+const GROUP = '120363000000000000@g.us';
+
+function harness({ enabled = true, imageFails = false } = {}) {
+  const sent = [];
+  const responder = {
+    async sendText(chatId, body) {
+      sent.push({ kind: 'text', body });
+    },
+    async sendImageUrl({ url, caption, mentions }) {
+      if (imageFails) throw new Error('media rejected');
+      sent.push({ kind: 'imageUrl', url, caption, mentions });
+    },
+    async sendMention({ text, mentions }) {
+      sent.push({ kind: 'mention', body: text, mentions });
+    },
+    async sendImage() {},
+    async sendImageBuffer() {},
+    async sendVideo() {},
+    async sendFile() {},
+    async sendSticker() {},
+    async downloadMedia() {
+      return null;
+    },
+    hasMedia() {
+      return false;
+    },
+    isEphemeralMedia() {
+      return false;
+    },
+    async groupAdmins() {
+      return [];
+    },
+    async isAdmin() {
+      return true;
+    },
+    async isBotAdmin() {
+      return true;
+    },
+    async setGroupAnnouncement() {},
+  };
+  const handler = createHandler({
+    config: {},
+    responder,
+    downloader: {},
+    limiter: createRateLimiter({ windowMs: 60000, max: 10, dailyMax: 100 }),
+    logger: { log() {}, warn() {}, error() {} },
+    characters: [],
+    groupSettings: {
+      async welcomeEnabled() {
+        return enabled;
+      },
+      async setWelcome() {
+        return true;
+      },
+    },
+  });
+  return { handler, sent };
+}
+
+const person = (overrides = {}) => ({
+  jid: '201111111111@s.whatsapp.net',
+  name: '201111111111',
+  ...overrides,
+});
+
+test('the welcome text is the one Kin approved, word for word', () => {
+  assert.match(WELCOME_TEXT, /^✦ ━━━━━━〔 ✨ 〕━━━━━━ ✦$/m);
+  assert.match(WELCOME_TEXT, /^\s+أهلاً وسهلاً 🖤$/m);
+  assert.match(WELCOME_TEXT, /نوّرت يا @\{mention\} 🌟/);
+  assert.match(WELCOME_TEXT, /شكراً إنك نوّرت \*\{group\}\*/);
+  assert.match(WELCOME_TEXT, /إزيك يا صاحبي؟/);
+  assert.match(WELCOME_TEXT, /منوّر يا نجم ⭐/);
+  assert.match(GOODBYE_TEXT, /^✦ ━━━━━━〔 🥀 〕━━━━━━ ✦$/m);
+  assert.match(GOODBYE_TEXT, /@\{mention\} سابنا 🥀/);
+  assert.match(GOODBYE_TEXT, /وداعاً 💔/);
+  assert.match(GOODBYE_TEXT, /نوّرتنا ولو لفترة 🖤/);
+  // Both placeholders are always filled.
+  assert.doesNotMatch(groupWelcome({ mention: '201111111111', group: 'جروب' }), /\{mention\}|\{group\}/);
+  assert.doesNotMatch(groupGoodbye({ mention: '201111111111', group: 'جروب' }), /\{mention\}|\{group\}/);
+});
+
+test('a join with a photo sends one photo message with a real mention', async () => {
+  const { handler, sent } = harness();
+  await handler.groupParticipants({
+    groupId: GROUP,
+    action: 'add',
+    participants: [person({ photoUrl: 'https://example.invalid/me.jpg' })],
+    subject: 'جروب الصحاب',
+  });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].kind, 'imageUrl');
+  assert.equal(sent[0].url, 'https://example.invalid/me.jpg');
+  assert.deepEqual(sent[0].mentions, ['201111111111@s.whatsapp.net']);
+  assert.match(sent[0].caption, /@201111111111/);
+  assert.match(sent[0].caption, /جروب الصحاب/);
+});
+
+test('a join without a photo sends the words alone, no placeholder', async () => {
+  const { handler, sent } = harness();
+  await handler.groupParticipants({
+    groupId: GROUP,
+    action: 'add',
+    participants: [person()],
+    subject: 'جروب الصحاب',
+  });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].kind, 'mention');
+  assert.deepEqual(sent[0].mentions, ['201111111111@s.whatsapp.net']);
+  assert.match(sent[0].body, /نوّرت يا @201111111111 🌟/);
+});
+
+test('a leave says goodbye with the same shape', async () => {
+  const { handler, sent } = harness();
+  await handler.groupParticipants({
+    groupId: GROUP,
+    action: 'remove',
+    participants: [person({ photoUrl: 'https://example.invalid/me.jpg' })],
+    subject: 'جروب الصحاب',
+  });
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].caption, /@201111111111 سابنا 🥀/);
+  assert.match(sent[0].caption, /وداعاً/);
+});
+
+test('the same event twice greets once', async () => {
+  const { handler, sent } = harness();
+  const event = { groupId: GROUP, action: 'add', participants: [person()], subject: 'جروب الصحاب' };
+  await handler.groupParticipants(event);
+  await handler.groupParticipants(event);
+  assert.equal(sent.length, 1);
+});
+
+test('switched off in a group means silence', async () => {
+  const { handler, sent } = harness({ enabled: false });
+  await handler.groupParticipants({ groupId: GROUP, action: 'add', participants: [person()], subject: 'جروب' });
+  assert.equal(sent.length, 0);
+});
+
+test('a rejected photo still gets the words, once', async () => {
+  const { handler, sent } = harness({ imageFails: true });
+  await handler.groupParticipants({
+    groupId: GROUP,
+    action: 'add',
+    participants: [person({ photoUrl: 'https://example.invalid/me.jpg' })],
+    subject: 'جروب الصحاب',
+  });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].kind, 'mention');
+});
+
+test('promotions and demotions are not greeted', async () => {
+  const { handler, sent } = harness();
+  for (const action of ['promote', 'demote']) {
+    await handler.groupParticipants({ groupId: GROUP, action, participants: [person()], subject: 'جروب' });
+  }
+  assert.equal(sent.length, 0);
+});

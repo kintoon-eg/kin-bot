@@ -195,18 +195,23 @@ export function createBaileysBot({
         const { id: groupId, participants = [], action } = update || {};
         if (!groupId) return;
         const selfId = (sock.user?.id || '').split(':')[0].split('@')[0];
-        const people = participants
+        const jids = participants
           .map((participant) => (typeof participant === 'string' ? participant : participant?.id))
           .filter(Boolean)
           .map((jid) => String(jid))
-          .filter((jid) => !selfId || !jid.startsWith(selfId))
-          .map((jid) => ({
+          .filter((jid) => !selfId || !jid.startsWith(selfId));
+        if (!jids.length) return;
+        const people = await Promise.all(
+          jids.map(async (jid) => ({
             jid,
             name:
               nameCache.get(String(jid).split('@')[0]) ||
               String(jid).split('@')[0].replace(/^\+/, ''),
-          }));
-        if (!people.length) return;
+            // Their own picture, not the group's. A member without one gets the
+            // words alone; nothing is invented.
+            photoUrl: await profilePicture(jid),
+          })),
+        );
         const info = await groupInfo(groupId);
         await onGroupParticipants({
           groupId,
@@ -381,14 +386,12 @@ export function createResponder({ getSocket, logger = console }) {
     return `${messageShape(message)} ${structureOf(message)}`;
   }
 
-  async function sendImageUrl({ chatId, url, caption, quoted }) {
+  async function sendImageUrl({ chatId, url, caption, quoted, mentions }) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
-    return sock.sendMessage(
-      chatId,
-      { image: { url }, caption },
-      quoteOption(quoted),
-    );
+    const content = { image: { url }, caption };
+    if (Array.isArray(mentions) && mentions.length) content.mentions = mentions;
+    return sock.sendMessage(chatId, content, quoteOption(quoted));
   }
 
   async function sendVideo({ chatId, videoPath, caption, quoted }) {
@@ -509,6 +512,21 @@ export function createResponder({ getSocket, logger = console }) {
       logger: quietLogger,
       reuploadRequest: sock.updateMediaMessage,
     });
+  }
+
+  // Best effort, short leash: a missing or private picture is normal.
+  async function profilePicture(jid) {
+    const sock = getSocket();
+    if (!sock || !jid) return '';
+    try {
+      const url = await Promise.race([
+        sock.profilePictureUrl(jid, 'image'),
+        new Promise((resolve) => setTimeout(() => resolve(''), 2500)),
+      ]);
+      return typeof url === 'string' ? url : '';
+    } catch {
+      return '';
+    }
   }
 
   async function groupMetadata(chatId) {

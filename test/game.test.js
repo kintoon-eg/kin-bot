@@ -30,6 +30,9 @@ function harness({ scores = new Map(), characters = CHARACTERS, durationMs = 600
     async sendFile() {
       sent.push({ kind: 'file' });
     },
+    async sendMention({ chatId, text, mentions }) {
+      sent.push({ kind: 'mention', chatId, body: text, mentions });
+    },
   };
   const scoreStore = {
     async get(userId) {
@@ -197,18 +200,17 @@ test('a join and a leave post one message each, and nothing when switched off', 
     action: 'add',
     participants: [{ jid: '201111111111@s.whatsapp.net', name: '201111111111' }],
     subject: 'جروب الصحاب',
-    photoUrl: '',
   });
-  assert.match(sent[0].body, /أهلاً 201111111111 في جروب الصحاب/);
+  assert.match(sent[0].body, /نوّرت يا @201111111111/);
+  assert.match(sent[0].body, /جروب الصحاب/);
 
   await handler.groupParticipants({
     groupId,
     action: 'remove',
     participants: [{ jid: '201111111111@s.whatsapp.net', name: '201111111111' }],
     subject: 'جروب الصحاب',
-    photoUrl: '',
   });
-  assert.match(sent[1].body, /ساب جروب الصحاب/);
+  assert.match(sent[1].body, /@201111111111 سابنا/);
 
   groupFlags.set(groupId, false);
   await handler.groupParticipants({
@@ -216,20 +218,21 @@ test('a join and a leave post one message each, and nothing when switched off', 
     action: 'add',
     participants: [{ jid: '201222222222@s.whatsapp.net', name: '201222222222' }],
     subject: 'جروب الصحاب',
-    photoUrl: '',
   });
   assert.equal(sent.length, 2);
 });
 
-test('a group photo is used when the group has one', async () => {
+test("a member's own photo is used when they have one", async () => {
   const { handler, sent } = harness();
   await handler.groupParticipants({
     groupId: '120363000000000000@g.us',
     action: 'add',
-    participants: [{ jid: '201111111111@s.whatsapp.net', name: '201111111111' }],
+    participants: [
+      { jid: '201111111111@s.whatsapp.net', name: '201111111111', photoUrl: 'https://example.invalid/photo.jpg' },
+    ],
     subject: 'جروب الصحاب',
-    photoUrl: 'https://example.invalid/photo.jpg',
   });
   assert.equal(sent[0].kind, 'imageUrl');
-  assert.match(sent[0].caption, /أهلاً/);
+  assert.equal(sent[0].url, 'https://example.invalid/photo.jpg');
+  assert.match(sent[0].caption, /نوّرت يا @201111111111/);
 });

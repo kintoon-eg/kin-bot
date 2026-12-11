@@ -122,15 +122,47 @@ export const gameImageFailed = () => 'مقدرتش أبعت صورة الشخص�
 
 // --- ترحيب ووداع الجروبات ---
 
-export const groupWelcome = ({ name, group }) =>
-  [
-    'KIN TON',
-    `أهلاً ${name} في ${group}`,
-    'نوّرت الجروب. اكتب .اوامر عشان تشوف اللي البوت بيعمله.',
-  ].join('\n');
+// The two texts, in one place. Change the wording here and nothing else.
+// {mention} becomes the real WhatsApp mention, {group} the group's subject at
+// that moment.
+export const WELCOME_TEXT = [
+  '✦ ━━━━━━〔 ✨ 〕━━━━━━ ✦',
+  '        أهلاً وسهلاً 🖤',
+  '✦ ━━━━━━〔 ✨ 〕━━━━━━ ✦',
+  '',
+  'نوّرت يا @{mention} 🌟',
+  '',
+  'إزيك يا صاحبي؟ إن شاء الله بخير وبأحسن حال 🤍',
+  'شكراً إنك نوّرت *{group}*، وجودك بيفرق والجروب بقى أحلى بيك ✨',
+  '',
+  'اتكلم، شارك، اضحك، وخد راحتك خالص 🎈',
+  'لو احتجت أي حاجة، إحنا كلنا هنا 🫂',
+  '',
+  'منوّر يا نجم ⭐',
+].join('\n');
 
-export const groupGoodbye = ({ name, group }) =>
-  ['KIN TON', `${name} ساب ${group}.`, 'بالتوفيق في اللي جاي.'].join('\n');
+export const GOODBYE_TEXT = [
+  '✦ ━━━━━━〔 🥀 〕━━━━━━ ✦',
+  '          وداعاً 💔',
+  '✦ ━━━━━━〔 🥀 〕━━━━━━ ✦',
+  '',
+  '@{mention} سابنا 🥀',
+  '',
+  'شكراً على كل وقت قعدته معانا، وعلى كل كلمة وضحكة شاركتها 🤍',
+  'مكانك هيفضل فاضي، والجروب مش هيبقى زي الأول 🥺',
+  '',
+  'ربنا يوفقك في اللي جاي يا صاحبي،',
+  'والباب مفتوح لو حبيت ترجع في أي وقت 🚪✨',
+  '',
+  'نوّرتنا ولو لفترة 🖤',
+].join('\n');
+
+const fillNotice = (template, { mention, group }) =>
+  template.split('{mention}').join(mention).split('{group}').join(group);
+
+export const groupWelcome = ({ mention, group }) => fillNotice(WELCOME_TEXT, { mention, group });
+
+export const groupGoodbye = ({ mention, group }) => fillNotice(GOODBYE_TEXT, { mention, group });
 
 export const welcomeOn = () => 'تمام، رسايل الترحيب والوداع شغالة في الجروب ده.';
 
