@@ -478,6 +478,29 @@ export function createResponder({ getSocket, logger = console }) {
     return sock.sendMessage(chatId, { sticker }, quoteOption(quoted));
   }
 
+  // A voice sticker: Baileys has no helper for this, so the sticker and the audio
+  // are prepared as two media messages and the audio is attached to the sticker
+  // before the whole thing is relayed. Whether WhatsApp plays it is the open
+  // question; the caller logs what happened either way.
+  async function sendVoiceSticker({ chatId, sticker, audio, mimetype = 'audio/ogg; codecs=opus', seconds = 5, quoted }) {
+    const sock = getSocket();
+    if (!sock) throw new Error('not connected');
+    const { prepareWAMessageMedia } = await import('baileys');
+    const upload = sock.waUploadToServer;
+    const stickerMedia = await prepareWAMessageMedia({ sticker }, { upload });
+    const audioMedia = await prepareWAMessageMedia(
+      { audio, mimetype, ptt: true, seconds },
+      { upload },
+    );
+    const message = {
+      stickerMessage: {
+        ...stickerMedia.stickerMessage,
+        audioMessage: audioMedia.audioMessage,
+      },
+    };
+    return sock.relayMessage(chatId, message, { messageId: undefined, additionalNodes: quoted ? undefined : undefined });
+  }
+
   async function sendMention({ chatId, text, mentions, quoted }) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
@@ -640,6 +663,7 @@ export function createResponder({ getSocket, logger = console }) {
     describeMedia,
     sendImageUrl,
     sendSticker,
+    sendVoiceSticker,
     sendDeveloper,
     sendMention,
     sendVideo,

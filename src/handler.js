@@ -27,6 +27,7 @@ import { buildBladeAddon, buildItemAddon, kindFromText, ITEM_KINDS } from './min
 import { textDocument, writeTempDocument } from './documents.js';
 import { buildGame } from './games-html.js';
 import { uploadToFilebin } from './upload.js';
+import { videoToVoiceSticker } from './voice-sticker.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
 import { genreFor, popularByGenre, searchManhwa } from './anilist.js';
@@ -1274,6 +1275,33 @@ export function createHandler({
 
     if (command.type === 'sticker') {
       await makeSticker({ chatId, senderId, quoted });
+      return;
+    }
+
+    // A sticker that carries the video's own sound: one still as the sticker, the
+    // first seconds of audio attached to it.
+    if (command.type === 'voice_sticker') {
+      if (!featureFlags.voiceSticker) return;
+      if (!quoted || !responder.hasMedia(quoted)) {
+        await reply(chatId, M.voiceStickerUsage(), quoted);
+        return;
+      }
+      try {
+        const media = await responder.downloadMedia(quoted);
+        if (!media || !media.length) throw new Error('no media');
+        const built = await voiceStickerApi.videoToVoiceSticker(media);
+        await responder.sendVoiceSticker({
+          chatId,
+          sticker: built.sticker,
+          audio: built.audio,
+          mimetype: built.mimetype,
+          seconds: built.seconds,
+        });
+        logger.log(`voice-sticker: sent (${built.sticker.length} webp, ${built.audio.length} opus, ${built.seconds}s)`);
+      } catch (err) {
+        logger.warn(`voice-sticker: failed (${err.message})`);
+        await reply(chatId, M.voiceStickerFailed(), quoted);
+      }
       return;
     }
 

@@ -169,7 +169,10 @@ export function parseCommand(text) {
   if (PRAYER_WORDS.includes(words[0])) {
     return { type: 'prayer', city: raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim() };
   }
-  if (STICKER_WORDS.includes(words[0])) return { type: 'sticker' };
+  if (STICKER_WORDS.includes(words[0])) {
+    const voice = ['صوتي', 'بصوت', 'voice', 'sound'].includes(words[1]);
+    return voice ? { type: 'voice_sticker' } : { type: 'sticker' };
+  }
   if (LOCK_WORDS.includes(words[0])) return { type: 'group_lock' };
   if (UNLOCK_WORDS.includes(words[0])) return { type: 'group_unlock' };
   if (MENTION_WORDS.includes(words[0])) return { type: 'mention' };

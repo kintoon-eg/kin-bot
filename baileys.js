@@ -20,8 +20,9 @@ import { createImageCache, loadPool } from './src/character-pool.js';
 import { createBaileysBot, createResponder } from './src/baileys-client.js';
 import { searchImages } from './src/images.js';
 import { providerFromEnv, providerChainFromEnv } from './src/ai/provider.js';
+import { videoToVoiceSticker } from './src/voice-sticker.js';
 
-export function createStatusServer({ config, state }) {
+export function createStatusServer({ config, state, responder }) {
   function authorised(url) {
     if (!config.pairToken) return false; // no token set: never expose the QR
     return url.searchParams.get('key') === config.pairToken;
@@ -33,6 +34,39 @@ export function createStatusServer({ config, state }) {
     if (url.pathname === '/health') {
       res.writeHead(200, { 'Content-Type': 'text/plain' });
       res.end('ok');
+      return;
+    }
+
+    // Temporary, token-guarded proof for the voice sticker: build one from the
+    // menu clip and send it once to his own chat, exactly as the command would.
+    if (req.method === 'POST' && url.pathname === '/vstest') {
+      const expected = String(process.env.AI_SELFTEST || '');
+      if (!expected || String(req.headers['x-selftest'] || '') !== expected) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('not found');
+        return;
+      }
+      try {
+        const fs = await import('node:fs/promises');
+        const path = await import('node:path');
+        const here = path.dirname(fileURLToPath(import.meta.url));
+        const video = await fs.readFile(path.join(here, 'assets', 'menu.mp4'));
+        const built = await videoToVoiceSticker(video, { seconds: 5 });
+        const id = await responder.sendVoiceSticker({
+          chatId: '201125649962@s.whatsapp.net',
+          sticker: built.sticker,
+          audio: built.audio,
+          mimetype: built.mimetype,
+          seconds: built.seconds,
+        });
+        console.log(`voice-sticker: test sent id=${id || 'none'} webp=${built.sticker.length} opus=${built.audio.length}`);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, id: id || null, webp: built.sticker.length, opus: built.audio.length, seconds: built.seconds }));
+      } catch (err) {
+        console.log(`voice-sticker: test failed (${err.message})`);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
       return;
     }
 
@@ -360,7 +394,7 @@ async function main() {
     }
   };
 
-  const server = createStatusServer({ config, state });
+  const server = createStatusServer({ config, state, responder });
   server.listen(config.port, () => {
     console.log(`KIN BOT (linked device) status server on port ${config.port}`);
     if (!config.pairToken) {
