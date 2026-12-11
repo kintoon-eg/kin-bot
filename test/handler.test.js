@@ -173,7 +173,10 @@ test('an ordinary message in a DM gets no reply at all, and is logged', async ()
   });
   await handler(dm('ازيك يا بوت'));
   assert.equal(calls.length, 0);
-  assert.ok(lines.some((line) => line.startsWith('ignored:')), lines.join(' | '));
+  const ignored = lines.find((line) => line.startsWith('ignored:'));
+  assert.ok(ignored, lines.join(' | '));
+  assert.match(ignored, /from=2011\*\*\*9962/, 'the sender is masked, never in full');
+  assert.equal(ignored.includes('201125649962'), false);
 });
 
 test('an ordinary message in a group gets no reply at all', async () => {

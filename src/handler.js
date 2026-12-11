@@ -1602,8 +1602,15 @@ export function createHandler({
       // at all, in a DM or in a group. The old "مش فاهم الأمر" line annoyed
       // people, so it is gone; the message is logged so we can still see it
       // arrived. Silence is the answer.
+      // The sender is masked (first four and last four digits) so a tester can be
+      // told apart in the log without writing a full phone number into it.
+      const ignoredDigits = String(senderId).replace(/[^\d]/g, '');
+      const ignoredFrom =
+        ignoredDigits.length > 8
+          ? `${ignoredDigits.slice(0, 4)}***${ignoredDigits.slice(-4)}`
+          : ignoredDigits || 'unknown';
       logger.log(
-        `ignored: id=${messageId} build=${BUILD} ${isGroup ? `group=${chatId}` : 'dm'} chars=${String(incomingText || '').length} text=${JSON.stringify(String(incomingText || '').slice(0, 60))}`,
+        `ignored: id=${messageId} build=${BUILD} from=${ignoredFrom} ${isGroup ? `group=${chatId}` : 'dm'} chars=${String(incomingText || '').length} text=${JSON.stringify(String(incomingText || '').slice(0, 60))}`,
       );
       return;
     }
