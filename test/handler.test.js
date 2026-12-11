@@ -293,6 +293,84 @@ test('.ملصق صوتي with nothing to reply to explains itself', async () => 
 test('the menu lists both sticker commands', async () => {
   const menu = buildMenu();
   assert.match(menu, /\.ملصق ━➤ رد على صورة/);
-  assert.match(menu, /\.ملصق صوتي ━➤ رد على فيديو/);
+  assert.match(menu, /\.ملصق صوتي ━➤ من فيديو/);
+  assert.match(menu, /\.انمي ━➤ معلومات أنمي/);
   assert.ok(menu.length <= 1024);
+});
+
+test('.انمي answers with a card from AniList, Arabic name and all', async () => {
+  const seen = [];
+  const anime = {
+    id: 21,
+    title: 'One Piece',
+    english: 'One Piece',
+    native: 'ワンピース',
+    description: 'قرصان بيبحث عن الكنز.',
+    cover: '',
+    score: 88,
+    genres: ['Action', 'Adventure'],
+    episodes: 1100,
+    status: 'RELEASING',
+    year: 1999,
+    format: 'TV',
+    siteUrl: 'https://anilist.co/anime/21',
+    links: [{ site: 'Crunchyroll', url: 'https://crunchyroll.com/one-piece' }],
+  };
+  const { handler, calls } = setup({
+    responder: {},
+  });
+  const animeApi = {
+    searchAnime: async (term) => {
+      seen.push(term);
+      return term === 'one piece' ? [anime] : [];
+    },
+  };
+  // the handler takes the api through createHandler, so build it here directly
+  const { createHandler } = await import('../src/handler.js');
+  const built = createHandler({
+    config: { videoBytes: 1, allowedGroups: [], allowedNumbers: [], menuMediaPath: VIDEO },
+    responder: {
+      sendText: async (chatId, body) => calls.push({ kind: 'text', body }),
+      sendImageBuffer: async (payload) => calls.push({ kind: 'image', caption: payload.caption }),
+      sendVideo: async () => {},
+      hasMedia: () => false,
+      downloadMedia: async () => null,
+    },
+    downloader: {},
+    limiter: { take: () => true },
+    logger: { log() {}, warn() {}, error() {} },
+    startedAt: Date.now(),
+    nameResolver: async () => 'كين',
+    animeApi,
+  });
+  await built(dm('.انمي لوفي'));
+  assert.deepEqual(seen[0], 'one piece', 'the Arabic alias becomes an English search');
+  const sent = calls.find((call) => call.kind === 'image' || call.kind === 'text');
+  assert.ok(sent, 'a card went out');
+  const card = sent.caption || sent.body;
+  assert.match(card, /One Piece/);
+  assert.match(card, /الحلقات: 1100/);
+  assert.match(card, /Crunchyroll/);
+  void handler;
+});
+
+test('.انمي with no name explains how to use it', async () => {
+  const calls = [];
+  const { createHandler } = await import('../src/handler.js');
+  const built = createHandler({
+    config: { videoBytes: 1, allowedGroups: [], allowedNumbers: [], menuMediaPath: VIDEO },
+    responder: {
+      sendText: async (chatId, body) => calls.push({ body }),
+      hasMedia: () => false,
+      downloadMedia: async () => null,
+    },
+    downloader: {},
+    limiter: { take: () => true },
+    logger: { log() {}, warn() {}, error() {} },
+    startedAt: Date.now(),
+    nameResolver: async () => 'كين',
+    animeApi: { searchAnime: async () => [] },
+  });
+  await built(dm('.انمي'));
+  assert.match(calls[0].body, /\.انمي one piece/);
 });

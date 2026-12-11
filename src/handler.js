@@ -30,7 +30,7 @@ import { uploadToFilebin } from './upload.js';
 import { videoToVoiceSticker } from './voice-sticker.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
-import { genreFor, popularByGenre, searchManhwa } from './anilist.js';
+import { genreFor, popularByGenre, searchAnime, searchManhwa } from './anilist.js';
 import { arabicDescription, searchTermFor } from './arabic.js';
 import { largerCover } from './kitsu.js';
 import { guessContent, menuContent } from './interactive.js';
@@ -88,10 +88,12 @@ export function createHandler({
   fileApi = { textDocument, writeTempDocument, uploadToFilebin },
   featureFlags = {
     voiceSticker: String(process.env.VOICE_STICKER_ENABLED || '1') !== '0',
+    anime: String(process.env.ANIME_ENABLED || '1') !== '0',
     files: String(process.env.FILE_ENABLED || '1') !== '0',
     htmlGame: String(process.env.HTML_GAME_ENABLED || '1') !== '0',
   },
   manhwaApi = { searchManhwa, popularByGenre, genreFor },
+  animeApi = { searchAnime },
   arabicApi = { arabicDescription, searchTermFor },
   coverApi = { largerCover },
 }) {
@@ -691,6 +693,52 @@ export function createHandler({
       return;
     }
     await reply(chatId, caption.slice(0, 1024), quoted);
+  }
+
+  // The anime card: the same shape as the manhwa one, with episodes and the
+  // streaming links AniList lists. The poster is the AniList cover.
+  async function sendAnimeCard({ chatId, media, quoted }) {
+    const caption = [M.animeCard(media), M.animeLinks(media)].filter(Boolean).join('\n');
+    const cover = await fetchCover(media.cover);
+    if (cover) {
+      const { imageSize } = await import('./images.js');
+      const size = imageSize(cover.buffer);
+      await responder.sendImageBuffer({
+        chatId,
+        buffer: cover.buffer,
+        mimetype: cover.mimetype,
+        width: size.width,
+        height: size.height,
+        caption: caption.slice(0, 1024),
+        quoted,
+      });
+      return;
+    }
+    await reply(chatId, caption.slice(0, 1024), quoted);
+  }
+
+  async function sendAnime({ chatId, name, quoted }) {
+    const word = String(name || '').trim();
+    if (!word) {
+      await reply(chatId, M.animeUsage(), quoted);
+      return;
+    }
+    try {
+      // Arabic names first through the alias list, then the title as typed, so
+      // "لوفي" finds One Piece and an English name still works.
+      const term = arabicApi.searchTermFor(word);
+      let media = (await animeApi.searchAnime(term))[0] || null;
+      if (!media && term !== word) media = (await animeApi.searchAnime(word))[0] || null;
+      if (!media) {
+        await reply(chatId, M.animeNotFound({ name: word }), quoted);
+        return;
+      }
+      await sendAnimeCard({ chatId, media, quoted });
+      logger.log(`anime: sent ${media.title} (${media.episodes || '?'} episodes, ${media.links.length} links)`);
+    } catch (err) {
+      logger.warn(`anime failed in ${chatId}: ${err.message}`);
+      await reply(chatId, M.animeFailed(), quoted);
+    }
   }
 
   // Local index first (fast, 2000+ Korean titles), then a live Korean search
@@ -1426,6 +1474,12 @@ export function createHandler({
 
     if (command.type === 'addon') {
       await sendAddon({ chatId, name: command.name, quoted, kind: kindFromText(command.kind || command.name) });
+      return;
+    }
+
+    if (command.type === 'anime') {
+      if (!featureFlags.anime) return;
+      await sendAnime({ chatId, name: command.name, quoted });
       return;
     }
 

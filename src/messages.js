@@ -411,6 +411,44 @@ export const manhwaLinks = ({ links }) => {
   return ['', '*اقرأها من الناشر*', 'دي لينكات الناشر الرسمية، وكتير منها فيه فصول مجانية.', ...lines].join('\n');
 };
 
+// --- الأنمي ---
+
+export const animeUsage = () => 'اكتب اسم الأنمي بعد الأمر كده:\n.انمي one piece';
+
+export const animeNotFound = ({ name }) => {
+  const latin = /[a-z]/i.test(String(name || ''));
+  const hint = latin ? 'جرب الاسم الرومانجي أو العربي اللي تعرفه.' : 'جرب الاسم بالإنجليزي أو بالعربي المشهور.';
+  return `مفيش نتيجة لـ«${name}». ${hint}`;
+};
+
+export const animeFailed = () => 'حصلت مشكلة وأنا بجيب الأنمي. جرب تاني.';
+
+export const animeCard = ({ title, english, native, score: points, episodes, status, year, format, genres, description }) => {
+  const lines = [`*${title}*`];
+  const original = [english && english !== title ? english : '', native && native !== title ? native : ''].filter(Boolean);
+  if (original.length) lines.push(original.join(' · '));
+  const facts = [`التقييم: ${score(points)}`];
+  if (episodes) facts.push(`الحلقات: ${episodes}`);
+  if (statusWords[status]) facts.push(`الحالة: ${statusWords[status]}`);
+  lines.push(facts.join(' · '));
+  const extra = [year ? String(year) : '', format || ''].filter(Boolean).join(' · ');
+  if (extra) lines.push(extra);
+  if (genres?.length) lines.push(genres.slice(0, 5).join(' · '));
+  if (description) lines.push('', description.slice(0, 420));
+  return lines.join('\n');
+};
+
+// Where to watch it legally, from the links AniList itself lists. Nothing is
+// streamed or downloaded here.
+export const animeLinks = ({ links, siteUrl }) => {
+  const rows = (links || []).filter((link) => link?.site && link?.url);
+  if (!rows.length) {
+    return siteUrl ? `\n*الصفحة على AniList*\n${siteUrl}` : '';
+  }
+  const lines = rows.map((link) => `${link.site}: ${link.url}`);
+  return ['', '*اتفرج عليه قانوني*', 'دي لينكات المنصات الرسمية.', ...lines].join('\n');
+};
+
 export const recommendUsage = () => 'قولي نوع وأنا أرشحلك:\n.ترشيح اكشن\n.ترشيح فانتازيا\n.ترشيح رومانسية';
 
 export const recommendEmpty = ({ genre }) => `مفيش ترشيحات لـ«${genre}» دلوقتي. جرب نوع تاني.`;

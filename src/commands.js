@@ -99,6 +99,7 @@ const GITHUB_WORDS = ['جيتهاب', 'جيثب', 'github', 'ريبو'];
 const PINTEREST_WORDS = ['بينتريست', 'بنترست', 'pinterest'];
 const IMAGE_WORDS = ['صور', 'صوره', 'صورا', 'image', 'images', 'pics'];
 const MANHWA_WORDS = ['مانهوا', 'مانهو', 'manhwa'];
+const ANIME_WORDS = ['انمي', 'انيمي', 'أنمي', 'anime'];
 const RECOMMEND_WORDS = ['ترشيح', 'رشح', 'recommend'];
 const FAVORITE_WORDS = ['مفضله', 'المفضله', 'مفضلتي', 'مفضلاتي', 'favorites', 'fav'];
 const DEVELOPER_WORDS = ['المطور', 'مطور', 'developer', 'dev'];
@@ -196,6 +197,10 @@ export function parseCommand(text) {
   if (MANHWA_WORDS.includes(words[0])) {
     const name = raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim();
     return { type: 'manhwa', name };
+  }
+  if (ANIME_WORDS.includes(words[0])) {
+    const name = raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim();
+    return { type: 'anime', name };
   }
   if (RECOMMEND_WORDS.includes(words[0])) {
     const genre = raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim();

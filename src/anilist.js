@@ -42,6 +42,31 @@ const ANY_QUERY = `
   }
 `;
 
+const ANIME_FIELDS = `
+  id
+  title { romaji english native }
+  description(asHtml: false)
+  coverImage { extraLarge large color }
+  averageScore
+  genres
+  episodes
+  status
+  seasonYear
+  format
+  siteUrl
+  externalLinks { site url type language }
+`;
+
+const ANIME_QUERY = `
+  query ($search: String, $page: Int) {
+    Page(page: $page, perPage: 5) {
+      media(search: $search, type: ANIME, sort: SEARCH_MATCH) {
+        ${ANIME_FIELDS}
+      }
+    }
+  }
+`;
+
 const BY_ID_QUERY = `
   query ($id: Int) {
     Media(id: $id, type: MANGA) {
@@ -166,6 +191,43 @@ export async function searchAnyManga(name, { fetchImpl = fetch, page = 1 } = {})
 
 // One title by id, for the description and the official links the index does
 // not carry.
+// An anime card: the same AniList record shape, with episodes instead of
+// chapters and the streaming links AniList itself carries.
+export function normaliseAnime(media) {
+  if (!media) return null;
+  const title = media.title || {};
+  return {
+    id: media.id,
+    title: title.romaji || title.english || title.native || '',
+    english: title.english || '',
+    native: title.native || '',
+    description: cleanDescription(media.description),
+    cover: media.coverImage?.extraLarge || media.coverImage?.large || '',
+    score: media.averageScore || null,
+    genres: media.genres || [],
+    episodes: media.episodes || null,
+    status: media.status || '',
+    year: media.seasonYear || null,
+    format: media.format || '',
+    siteUrl: media.siteUrl || '',
+    links: (media.externalLinks || []).filter((link) => link?.url && /^https?:\/\//i.test(link.url)).slice(0, 5),
+  };
+}
+
+export async function searchAnime(name, { fetchImpl = fetch, page = 1 } = {}) {
+  const query = String(name || '').trim();
+  if (!query) return [];
+  const response = await fetchImpl(ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ query: ANIME_QUERY, variables: { search: query, page } }),
+  });
+  if (!response.ok) throw new Error(`anilist ${response.status}`);
+  const payload = await response.json();
+  const media = payload?.data?.Page?.media || [];
+  return media.map(normaliseAnime).filter(Boolean);
+}
+
 export async function mediaById(id, { fetchImpl = fetch } = {}) {
   if (!id) return null;
   const response = await fetchImpl(ENDPOINT, {

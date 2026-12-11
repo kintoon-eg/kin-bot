@@ -16,13 +16,15 @@ test('the menu is the fixed block Kin wrote, line for line', () => {
   assert.equal(lines.at(-1), '💎✨ 𝗞𝗜𝗡 𝗧𝗢𝗡 • 𝗧𝗛𝗘 𝗞𝗜𝗡𝗚 ✨💎');
 });
 
+// The anime section carries 🎌 instead of ⚜️, which is the mockup Kin drew, so
+// the shape is checked without pinning the ornament.
 test('every section header has the same shape', () => {
   const headers = buildMenu()
     .split('\n')
     .filter((line) => line.startsWith('╭'));
-  assert.equal(headers.length, 4);
+  assert.equal(headers.length, 5);
   for (const header of headers) {
-    assert.match(header, /^╭━━━〔 ⚜️ .+ ⚜️ 〕━━━╮$/u);
+    assert.match(header, /^╭━━━〔 .+ .+ .+ 〕━━━╮$/u);
     assert.equal([...header].filter((c) => c === '━').length, 6);
   }
 });
@@ -40,16 +42,16 @@ test('all four sections are there with their commands', () => {
 });
 
 test('the block fits a WhatsApp caption, and still goes out as text', () => {
-  // WhatsApp counts UTF-16 units; the drawn block is 937 of the 1,024 allowed.
+  // WhatsApp counts UTF-16 units; the drawn block is 1022 of the 1,024 allowed.
   assert.ok(buildMenu().length <= MENU_CAPTION_LIMIT);
-  assert.equal(buildMenu().length, 937);
+  assert.equal(buildMenu().length, 1022);
 });
 
 test('the plan is a caption while the block fits, and media-then-text after', () => {
-  assert.equal(menuPlan({ units: 937, hasMedia: true }), 'caption');
+  assert.equal(menuPlan({ units: 1022, hasMedia: true }), 'caption');
   assert.equal(menuPlan({ units: 1024, hasMedia: true }), 'caption');
   assert.equal(menuPlan({ units: 1025, hasMedia: true }), 'media-then-text');
-  assert.equal(menuPlan({ units: 937, hasMedia: false }), 'text');
+  assert.equal(menuPlan({ units: 1022, hasMedia: false }), 'text');
 });
 
 test('.اوامر without media sends the block alone', async () => {
