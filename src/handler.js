@@ -847,7 +847,11 @@ export function createHandler({
     if (!groupId || !participants.length) return;
 
     const enabled = await groupSettings.welcomeEnabled(groupId);
-    if (!enabled) return;
+    if (!enabled) {
+      // The one silent exit that matters: a group where the switch is off.
+      logger.log(`welcome: off in this group (${action})`);
+      return;
+    }
 
     const group = subject || 'الجروب';
     for (const participant of participants) {
@@ -899,6 +903,7 @@ export function createHandler({
         } else {
           await responder.sendMention({ chatId: groupId, text, mentions });
         }
+        logger.log(`welcome: ${action} sent`);
       } catch (err) {
         logger.warn(`welcome ${action} failed: ${err.message}`);
         if (banner) {
