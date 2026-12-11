@@ -12,6 +12,7 @@ import pino from 'pino';
 import {
   extractImageCaption,
   extractText,
+  mentionInfo,
   isGroupChat,
   isIgnoredChat,
   mediaTypeOf,
@@ -320,8 +321,11 @@ export function createBaileysBot({
         const senderKey = String(message.key.participant || chatId).split('@')[0];
         if (message.pushName && senderKey) nameCache.set(senderKey, message.pushName);
 
+        const mentions = mentionInfo(message, sock.user?.id);
         onIncoming({
           chatId,
+          mentionedBot: mentions.mentionedBot,
+          repliedToBot: mentions.repliedToBot,
           senderId: message.key.participant || chatId,
           isGroup: isGroupChat(chatId),
           text,

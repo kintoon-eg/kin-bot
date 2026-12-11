@@ -290,6 +290,11 @@ const statusWords = {
   NOT_YET_RELEASED: 'لسه مانزلتش',
 };
 
+export const aiBusy = () =>
+  'معلش، أنا رديت كتير في الشات ده دلوقتي. جرب تاني بعد شوية.';
+
+export const aiFailed = () => 'مش قادر أرد دلوقتي. جرب تاني بعد شوية.';
+
 export const manhwaUsage = () => 'اكتب اسم المانهوا بعد الأمر كده:\n.مانهوا solo leveling';
 
 // Never tell someone to try English when they already typed English.

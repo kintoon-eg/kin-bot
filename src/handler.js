@@ -16,6 +16,8 @@ import { DEFAULT_CITY, currentLocalTime, fetchTimings, nextPrayer } from './pray
 import { downloadRepoZip, parseRepo } from './github-zip.js';
 import { imageToSticker } from './sticker.js';
 import { directMediaTypeOf } from './message-text.js';
+import { answerWithModel, createAiBudget, shouldAnswer } from './ai/reply.js';
+import { askModel, providerFromEnv } from './ai/provider.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
 import { genreFor, popularByGenre, searchManhwa } from './anilist.js';
@@ -40,6 +42,7 @@ export function createHandler({
   guess = { durationMs: 60000, attempts: 2 },
   groupSettings = { welcomeEnabled: async () => true, setWelcome: async () => false },
   kv = { getValue: async () => null, setValue: async () => false },
+  aiApi = { provider: providerFromEnv(), askModel, budget: createAiBudget() },
   prayerApi = { fetchTimings },
   githubApi = { parseRepo, downloadRepoZip },
   stickerLib = { imageToSticker },
@@ -996,6 +999,42 @@ export function createHandler({
     rememberPicture({ chatId, senderId, isGroup, quoted });
 
     const command = parseCommand(incomingText);
+
+    // Talking to the bot: only when it is tagged, replied to, or asked directly.
+    // Everything else stays silent, which is what keeps it welcome in a group.
+    const wantsAi = shouldAnswer({
+      text: incomingText,
+      mentionedBot: Boolean(message.mentionedBot),
+      repliedToBot: Boolean(message.repliedToBot),
+      command: command.type === 'ask' ? 'ask' : null,
+    });
+    if (wantsAi && aiApi?.provider?.enabled) {
+      const question = command.type === 'ask' ? command.question : incomingText;
+      if (question) {
+        if (!aiApi.budget.take(chatId)) {
+          await reply(chatId, M.aiBusy(), quoted);
+          return;
+        }
+        const answer = await answerWithModel({
+          provider: aiApi.provider,
+          askModel: aiApi.askModel,
+          text: question,
+          senderName: message.senderName,
+        });
+        if (answer.ok) {
+          aiApi.budget.record(chatId);
+          logger.log(`ai: replied in a chat (${answer.reply.length} chars)`);
+          await reply(chatId, answer.reply, quoted);
+          return;
+        }
+        logger.log(`ai: no reply (${answer.reason})`);
+        if (command.type === 'ask') {
+          await reply(chatId, M.aiFailed(), quoted);
+          return;
+        }
+      }
+    }
+
     if (command.type === 'empty') return;
 
     // A command written as a photo's caption is only the sticker command. A

@@ -98,6 +98,22 @@ export function messageShape(message) {
   return `${type}>no-reply`;
 }
 
+// Whether this message tags the bot, or replies to one of its messages. Both
+// arrive inside contextInfo, which is the only place WhatsApp puts them.
+export function mentionInfo(message, selfJid) {
+  const inner = unwrapMessage(message?.message) || {};
+  const type = Object.keys(inner)[0];
+  const context = type ? inner[type]?.contextInfo : null;
+  const self = String(selfJid || '').split(':')[0].split('@')[0];
+  if (!self) return { mentionedBot: false, repliedToBot: false };
+  const mentioned = (context?.mentionedJid || []).map((jid) => String(jid).split('@')[0]);
+  const participant = String(context?.participant || '').split('@')[0];
+  return {
+    mentionedBot: mentioned.includes(self),
+    repliedToBot: Boolean(participant) && participant === self,
+  };
+}
+
 export function mediaTypeOf(message) {
   return resolveMediaMessage(message)?.type || null;
 }
