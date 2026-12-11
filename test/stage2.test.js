@@ -96,7 +96,7 @@ function harness(overrides = {}) {
         };
       },
     },
-    stickerLib: {
+    stickerLib: overrides.stickerLib || {
       async imageToSticker() {
         return { webp: Buffer.alloc(256), cleanup: async () => {} };
       },
@@ -167,6 +167,40 @@ test('.ملصق replied to a text message asks for a photo without promising a s
   );
   assert.equal(sent.length, 1);
   assert.match(sent[0].body, /رد على صورة/);
+});
+
+test('.ملصق written on the photo itself makes a sticker', async () => {
+  const { handler, sent } = harness();
+  const photo = {
+    key: { id: 'img1', remoteJid: ME },
+    message: { imageMessage: { caption: '.ملصق' } },
+  };
+  await handler(dm('.ملصق', { quoted: photo, fromCaption: true }));
+  assert.equal(sent[0].body, 'بحوّل الصورة لملصق...');
+  assert.equal(sent[1].kind, 'sticker');
+});
+
+test('a photo captioned .تحميل is not a download command', async () => {
+  const { handler, sent } = harness();
+  const photo = {
+    key: { id: 'img2', remoteJid: ME },
+    message: { imageMessage: { caption: '.تحميل https://vm.tiktok.com/x' } },
+  };
+  await handler(dm('.تحميل https://vm.tiktok.com/x', { quoted: photo, fromCaption: true }));
+  assert.equal(sent.length, 0);
+});
+
+test('.ملصق says the conversion failed, with its own line', async () => {
+  const { handler, sent } = harness({
+    stickerLib: {
+      async imageToSticker() {
+        throw new Error('ffmpeg exited 1');
+      },
+    },
+  });
+  await handler(dm('.ملصق', { quoted: { key: { id: 'abc' }, message: { imageMessage: {} } } }));
+  assert.equal(sent[0].body, 'بحوّل الصورة لملصق...');
+  assert.match(sent[1].body, /مقدرتش أحوّل/);
 });
 
 test('.ملصق without a photo asks for one', async () => {

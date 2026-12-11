@@ -347,7 +347,7 @@ export function createHandler({
         if (cleanup) await cleanup();
       }
     } catch (err) {
-      logger.warn(`sticker failed in ${chatId}: ${err.message}`);
+      logger.warn(`sticker failed in ${chatId}: ${err.message}\n${err.stack || ''}`);
       await reply(chatId, M.stickerFailed(), quoted);
     }
   }
@@ -383,7 +383,7 @@ export function createHandler({
       }
       logger.log(`images: sent ${images.length} for "${word}"`);
     } catch (err) {
-      logger.warn(`images failed in ${chatId}: ${err.message}`);
+      logger.warn(`images failed in ${chatId}: ${err.message}\n${err.stack || ''}`);
       await reply(chatId, M.imagesFailed(), quoted);
     } finally {
       busy.delete(lockKey);
@@ -549,6 +549,10 @@ export function createHandler({
 
     const command = parseCommand(incomingText);
     if (command.type === 'empty') return;
+
+    // A command written as a photo's caption is only the sticker command. A
+    // video shared with the caption "تحميل" is still just a video.
+    if (message.fromCaption && command.type !== 'sticker') return;
 
     if (command.type === 'help') {
       await sendMenu({ chatId, isGroup, quoted, senderName: message.senderName });

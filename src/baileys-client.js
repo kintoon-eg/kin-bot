@@ -9,7 +9,15 @@ import makeWASocket, {
   useMultiFileAuthState,
 } from 'baileys';
 import pino from 'pino';
-import { extractText, isGroupChat, isIgnoredChat, mediaTypeOf, messageShape, resolveMediaMessage } from './message-text.js';
+import {
+  extractImageCaption,
+  extractText,
+  isGroupChat,
+  isIgnoredChat,
+  mediaTypeOf,
+  messageShape,
+  resolveMediaMessage,
+} from './message-text.js';
 
 const BAILEYS_LOG_LEVEL = process.env.BAILEYS_LOG_LEVEL || 'warn';
 const quietLogger = pino({ level: 'silent' });
@@ -197,7 +205,9 @@ export function createBaileysBot({
         // A tap on a button or a list row carries no text, only an id.
         const response = getInteractiveResponse(message);
         const interactiveId = response?.id || '';
-        const text = extractText(message.message) || response?.text || response?.title || '';
+        const typed = extractText(message.message);
+        const caption = extractImageCaption(message.message);
+        const text = typed || response?.text || response?.title || caption;
         if (!text && !interactiveId) continue;
 
         const senderKey = String(message.key.participant || chatId).split('@')[0];
@@ -209,6 +219,7 @@ export function createBaileysBot({
           isGroup: isGroupChat(chatId),
           text,
           interactiveId,
+          fromCaption: Boolean(caption) && !typed,
           quoted: message,
           senderName: message.pushName || '',
           fromMe: Boolean(message.key?.fromMe),

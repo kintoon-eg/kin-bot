@@ -104,3 +104,16 @@ test('the log shape names whether a reply carried a picture', async () => {
   assert.equal(messageShape({ message: { extendedTextMessage: { text: '.ملصق' } } }), 'extendedTextMessage>no-reply');
   assert.equal(messageShape({ message: { conversation: '.ملصق' } }), 'conversation>no-reply');
 });
+
+test('an image caption can carry the sticker command, a video caption cannot', async () => {
+  const { extractImageCaption, extractText } = await import('../src/message-text.js');
+  const image = { message: { imageMessage: { caption: '.ملصق' } } };
+  assert.equal(extractImageCaption(image), '.ملصق');
+  assert.equal(extractText(image.message), '');
+  const video = { message: { videoMessage: { caption: '.تحميل' } } };
+  assert.equal(extractImageCaption(video), '');
+  assert.equal(extractText(video.message), '');
+  // a disappearing photo still counts
+  const viewOnce = { message: { viewOnceMessageV2: { message: { imageMessage: { caption: '.ملصق' } } } } };
+  assert.equal(extractImageCaption(viewOnce), '.ملصق');
+});

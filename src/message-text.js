@@ -101,3 +101,13 @@ export function messageShape(message) {
 export function mediaTypeOf(message) {
   return resolveMediaMessage(message)?.type || null;
 }
+
+// A photo can carry a command as its caption: ".ملصق" written on the picture
+// itself. Only images get this treatment; a video shared with the caption
+// "تحميل" stays an ordinary video.
+export function extractImageCaption(message) {
+  const inner = unwrapMessage(message?.message ?? message);
+  if (!inner?.imageMessage) return '';
+  const caption = inner.imageMessage.caption;
+  return typeof caption === 'string' ? caption : '';
+}
