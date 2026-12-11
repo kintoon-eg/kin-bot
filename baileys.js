@@ -19,7 +19,7 @@ import { preload as preloadManhwaIndex, search as searchManhwaIndex } from './sr
 import { createImageCache, loadPool } from './src/character-pool.js';
 import { createBaileysBot, createResponder } from './src/baileys-client.js';
 import { searchImages } from './src/images.js';
-import { askModel, providerFromEnv } from './src/ai/provider.js';
+import { providerFromEnv } from './src/ai/provider.js';
 
 export function createStatusServer({ config, state }) {
   function authorised(url) {
@@ -33,37 +33,6 @@ export function createStatusServer({ config, state }) {
     if (url.pathname === '/health') {
       res.writeHead(200, { 'Content-Type': 'text/plain' });
       res.end('ok');
-      return;
-    }
-
-    // Temporary, token-guarded probe: runs the same model call the AI reply path
-    // uses so the live process can be checked under real load. Off unless
-    // AI_SELFTEST holds the token sent in the header.
-    if (req.method === 'POST' && url.pathname === '/selftest') {
-      const expected = String(process.env.AI_SELFTEST || '');
-      if (!expected || String(req.headers['x-selftest'] || '') !== expected) {
-        res.writeHead(404, { 'Content-Type': 'text/plain' });
-        res.end('not found');
-        return;
-      }
-      const provider = providerFromEnv();
-      try {
-        const text = await askModel(provider, {
-          messages: [
-            { role: 'system', content: 'رد بسطر واحد قصير بالمصري.' },
-            { role: 'user', content: 'قول اهلا في سطر' },
-          ],
-          maxTokens: 120,
-          timeoutMs: 20000,
-        });
-        console.log(`ai: selftest ok (${String(text).length} chars)`);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ok: true, model: provider.model, text: String(text) }));
-      } catch (err) {
-        console.log(`ai: selftest failed (${err.message})`);
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ ok: false, model: provider.model, error: err.message }));
-      }
       return;
     }
 
