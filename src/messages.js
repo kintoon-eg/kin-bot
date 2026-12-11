@@ -60,8 +60,8 @@ export const windowClosed = () =>
 
 export const notAllowed = () => 'الرقم ده مش مسموح له يستخدم البوت.';
 
-export const unknown = () =>
-  'مش فاهم الأمر. ابعت .اوامر عشان تشوف الأوامر المتاحة.';
+export const unknown = (build = '') =>
+  `مش فاهم الأمر. ابعت .اوامر عشان تشوف الأوامر المتاحة.${build ? ` · ${build}` : ''}`;
 
 // --- لعبة احزر ---
 
@@ -313,7 +313,8 @@ export const addonFailed = () => 'مقدرتش أجهز الأدون. جرب ت�
 export const aiBusy = () =>
   'معلش، أنا رديت كتير في الشات ده دلوقتي. جرب تاني بعد شوية.';
 
-export const aiFailed = () => 'مش قادر أرد دلوقتي. جرب تاني بعد شوية.';
+export const aiFailed = (code = '', build = '') =>
+  `مش قادر أرد دلوقتي${code ? ` (${code})` : ''}${build ? ` · ${build}` : ''}. جرب تاني بعد شوية.`;
 
 export const manhwaUsage = () => 'اكتب اسم المانهوا بعد الأمر كده:\n.مانهوا solo leveling';
 

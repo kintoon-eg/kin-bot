@@ -53,12 +53,19 @@ export async function askGemini(provider, { messages, maxTokens, timeoutMs }, { 
         await new Promise((done) => setTimeout(done, 900));
         return attemptOnce(1);
       }
-      throw new Error(`model ${response.status}`);
+      // The status alone was not enough to debug this from logs: keep a short
+      // slice of the body, which says why Google refused, never the key.
+      const detail = typeof response.text === 'function' ? await response.text().catch(() => '') : '';
+      const trimmed = String(detail).replace(/\s+/g, ' ').slice(0, 160);
+      throw new Error(`model ${response.status} ${trimmed}`.trim());
     }
     const payload = await response.json();
     const parts = payload?.candidates?.[0]?.content?.parts || [];
     const text = parts.map((part) => part?.text || '').join('').trim();
-    if (!text) throw new Error('model empty');
+    if (!text) {
+      const finish = payload?.candidates?.[0]?.finishReason || 'none';
+      throw new Error(`model empty finishReason=${finish}`);
+    }
     return text;
   }
   try {

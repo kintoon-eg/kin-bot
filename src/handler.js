@@ -17,6 +17,7 @@ import { downloadRepoZip, parseRepo } from './github-zip.js';
 import { imageToSticker } from './sticker.js';
 import { directMediaTypeOf } from './message-text.js';
 import { answerWithModel, createAiBudget, shouldAnswer } from './ai/reply.js';
+import { BUILD } from './build.js';
 import { askModel, providerFromEnv } from './ai/provider.js';
 import { generateImage } from './image-gen.js';
 import { buildBladeAddon } from './minecraft.js';
@@ -1077,6 +1078,10 @@ export function createHandler({
     rememberPicture({ chatId, senderId, isGroup, quoted });
 
     const command = parseCommand(incomingText);
+    const messageId = String(message.id || quoted?.key?.id || 'none');
+    if (!isGroup) {
+      logger.log(`dm: id=${messageId} build=${BUILD} pid=${process.pid} type=${command.type}`);
+    }
 
     // Talking to the bot: in its private chat every ordinary message is talk,
     // except a command or a link it should download. In a group only a tag, a
@@ -1105,6 +1110,7 @@ export function createHandler({
         if (answer.ok) {
           aiApi.budget.record(chatId);
           logger.log(`ai: replied in a chat (${answer.reply.length} chars)`);
+          if (!isGroup) logger.log(`dm: id=${messageId} build=${BUILD} branch=ai`);
           await reply(chatId, answer.reply, quoted);
           return;
         }
@@ -1112,7 +1118,8 @@ export function createHandler({
         // A private chat is a conversation, so a failed answer says so plainly
         // instead of falling through to the "unknown command" text.
         if (command.type === 'ask' || (!isGroup && command.type === 'unknown')) {
-          await reply(chatId, M.aiFailed(), quoted);
+          logger.log(`dm: id=${messageId} build=${BUILD} branch=fallback reason=${answer.reason}`);
+          await reply(chatId, M.aiFailed(answer.reason, BUILD), quoted);
           return;
         }
       }
@@ -1286,7 +1293,10 @@ export function createHandler({
     }
     if (command.type === 'unknown') {
       // In a group, unparsed chatter is not our business.
-      if (!isGroup) await reply(chatId, M.unknown(), quoted);
+      if (!isGroup) {
+        logger.log(`dm: id=${messageId} build=${BUILD} branch=unknown`);
+        await reply(chatId, M.unknown(BUILD), quoted);
+      }
       return;
     }
 
