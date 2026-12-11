@@ -1152,10 +1152,11 @@ export function createHandler({
 
   async function handleIncoming(message) {
     const { chatId, senderId, isGroup, text, quoted, fromMe, selfChat } = message;
-    // Our own sends are never commands. The one exception is the bot's own phone
-    // typing in the chat with itself, which the client marks as selfChat after
-    // ruling out an echo of something we just sent.
-    if (fromMe && !selfChat) return;
+    // From this account means the owner typing on the bot's phone (the client
+    // has already dropped our own echoes). It never runs in a group, and below
+    // it only runs when the text really is a command, so a normal conversation
+    // from that phone is never answered.
+    if (fromMe && isGroup) return;
 
     if (isGroup) {
       if (config.allowedGroups?.length && !config.allowedGroups.includes(chatId)) return;
@@ -1225,6 +1226,7 @@ export function createHandler({
     }
 
     const command = parseCommand(incomingText);
+    if (fromMe && (command.type === 'unknown' || command.type === 'empty')) return;
 
     // Asking for voice in words is as good as sending a voice note, and a chat
     // can leave voice on with .صوت تشغيل so every answer comes back spoken.

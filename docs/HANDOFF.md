@@ -63,11 +63,13 @@ Every capability sits behind its own flag. Set them in the Render dashboard.
   DMs or groups. A message that parses to no command is logged as
   `ignored: ...` and answered with nothing. Group welcome and goodbye are
   membership events and still fire.
-- Commands typed on the bot's own phone, in the chat with itself, are accepted:
-  fromMe there is the owner, not the bot. Everywhere else fromMe is ignored. The
-  loop guard lives in `src/baileys-client.js`: each send is recorded by id and
-  text, and an incoming fromMe message that matches a recent send is dropped as
-  an echo before it can become a command.
+- Commands typed on the bot's own phone are accepted in DMs, including the chat
+  with itself: fromMe there is the owner, not the bot. They never run in groups,
+  and only when the text is a real command, so a normal conversation from that
+  phone is never answered. The loop guard lives in `src/baileys-client.js`: each
+  send is recorded by id and text, an incoming fromMe message that matches a
+  recent send is dropped as an echo, and fromMe handling is capped at six a
+  minute as a backstop.
 
 ## Known issues that are not bugs
 

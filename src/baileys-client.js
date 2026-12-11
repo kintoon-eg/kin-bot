@@ -278,6 +278,8 @@ export function createBaileysBot({
     // never be read back as a new command. This is the loop guard.
     const ownSends = new Map();
     const OWN_SEND_LIMIT = 500;
+    const ownRecent = [];
+    const OWN_PER_MINUTE = 6;
     const rawSendMessage = sock.sendMessage.bind(sock);
     sock.sendMessage = async (jid, content, options) => {
       const sent = await rawSendMessage(jid, content, options);
@@ -324,12 +326,25 @@ export function createBaileysBot({
         // when the message is an echo of something this process just sent.
         const selfChat = isSelfChat(chatId, sock.user?.id);
         if (message.key?.fromMe) {
-          if (!selfChat) continue;
+          // From this account: the owner typing on the bot's phone, or one of our
+          // own sends coming back. Never in a group, never our own echo, and
+          // never more than a handful a minute, which is the loop backstop.
+          if (isGroupChat(chatId) || isIgnoredChat(chatId)) continue;
           const ownId = message.key?.id;
-          if (isOwnEcho({ id: ownId, text: extractText(message.message) || '' }, ownSends)) {
-            logger.log(`self-chat: dropped our own reply echo id=${ownId}`);
+          const ownText = extractText(message.message) || extractImageCaption(message.message) || '';
+          if (isOwnEcho({ id: ownId, text: ownText }, ownSends)) {
+            logger.log(`fromMe: dropped our own reply echo id=${ownId}`);
             continue;
           }
+          const now = Date.now();
+          while (ownRecent.length && now - ownRecent[0] > 60000) ownRecent.shift();
+          if (ownRecent.length >= OWN_PER_MINUTE) {
+            logger.log(`fromMe: rate capped, dropped id=${ownId} in=${ownRecent.length}/min`);
+            continue;
+          }
+          ownRecent.push(now);
+          const maskedChat = String(chatId || '').replace(/[^\d]/g, '').replace(/^(\d{4})\d+(\d{4})$/, '$1***$2');
+          logger.log(`fromMe: inbound chat=${maskedChat} self=${selfChat ? 1 : 0} chars=${ownText.length}`);
         }
         if (alreadyHandled(message)) continue;
         if (isIgnoredChat(chatId)) continue;

@@ -158,16 +158,28 @@ test('a bare link in a group is just a link', async () => {
   assert.equal(calls.length, 0);
 });
 
-test('a command typed in the bot self-chat is answered', async () => {
+test('a command typed on the bot phone is answered in a DM', async () => {
   const { handler, calls } = setup();
-  await handler(dm('.نقاطي', { fromMe: true, selfChat: true }));
+  await handler(dm('.نقاطي', { fromMe: true }));
   assert.equal(calls.length, 1);
   assert.equal(calls[0].kind, 'text');
 });
 
-test('a message we sent anywhere but the self-chat is never a command', async () => {
+test('the same self-chat command is answered too', async () => {
   const { handler, calls } = setup();
-  await handler(dm('.نقاطي', { fromMe: true }));
+  await handler(dm('.نقاطي', { fromMe: true, selfChat: true }));
+  assert.equal(calls.length, 1);
+});
+
+test('chatter typed on the bot phone is never answered', async () => {
+  const { handler, calls } = setup();
+  await handler(dm('ازيك يا بوت', { fromMe: true }));
+  assert.equal(calls.length, 0);
+});
+
+test('a command typed on the bot phone in a group is ignored', async () => {
+  const { handler, calls } = setup();
+  await handler(group('.نقاطي', { fromMe: true }));
   assert.equal(calls.length, 0);
 });
 
@@ -301,11 +313,9 @@ test('a big video goes as a document when the transport allows it', async () => 
   assert.equal(calls.at(-1).delivery.kind, 'document');
 });
 
-test('the bot never answers its own messages', async () => {
-  const { handler, calls } = setup();
-  await handler(dm('.اوامر', { fromMe: true }));
-  assert.equal(calls.length, 0);
-});
+// The "never answer our own messages" rule lives in the client, not here: every
+// send is recorded and an incoming fromMe message matching it is dropped as an
+// echo before the handler ever sees it (see isOwnEcho in message-text.js).
 
 test('a video replied to with .ملصق صوتي comes back as a voice sticker', async () => {
   const { handler, calls } = setup();

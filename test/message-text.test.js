@@ -142,3 +142,10 @@ test('an echo of our own send is caught by id, and by text inside the window', (
   assert.equal(isOwnEcho({ id: 'ZZZ', text: '.نقاطي', now }, own), false);
   assert.equal(isOwnEcho({ id: 'ZZZ', text: '.اوامر', now: now + 180000 }, own), false);
 });
+
+test('a menu reply that is read back is caught as our own echo', () => {
+  const menu = ['🖤💎╔═══╗💎🖤', '┃  💠 .تحميل ━➤ نزّل فيديو من لينك', '╰────╯'].join('\n');
+  const own = new Map([['MENU-ID', { text: menu, at: Date.now() }]]);
+  assert.equal(isOwnEcho({ id: 'MENU-ID', text: menu }, own), true, 'by id');
+  assert.equal(isOwnEcho({ id: 'OTHER', text: menu }, own), true, 'by text when the id is missing');
+});
