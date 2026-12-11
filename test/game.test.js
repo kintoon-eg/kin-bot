@@ -222,7 +222,7 @@ test('a join and a leave post one message each, and nothing when switched off', 
   assert.equal(sent.length, 2);
 });
 
-test("a member's own photo is used when they have one", async () => {
+test('a member photo is never reposted, even when one is passed in', async () => {
   const { handler, sent } = harness();
   await handler.groupParticipants({
     groupId: '120363000000000000@g.us',
@@ -232,7 +232,7 @@ test("a member's own photo is used when they have one", async () => {
     ],
     subject: 'جروب الصحاب',
   });
-  assert.equal(sent[0].kind, 'imageUrl');
-  assert.equal(sent[0].url, 'https://example.invalid/photo.jpg');
-  assert.match(sent[0].caption, /نوّرت يا @201111111111/);
+  assert.equal(sent[0].kind, 'mention');
+  assert.match(sent[0].body, /نوّرت يا @201111111111/);
+  assert.equal(sent.some((item) => item.kind === 'imageUrl'), false);
 });

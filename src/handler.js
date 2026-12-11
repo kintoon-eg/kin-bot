@@ -829,42 +829,59 @@ export function createHandler({
     const group = subject || 'الجروب';
     for (const participant of participants) {
       const jid = String(participant?.jid || '');
-      if (!jid) continue;
-      const key = `${groupId}:${jid}:${action}`;
-      const last = greeted.get(key);
-      if (last && Date.now() - last < GREET_AGAIN_MS) {
-        // No jid, no number, no group id in the log: just that it was a repeat.
-        logger.log(`welcome: repeat ${action} skipped`);
-        continue;
-      }
-      greeted.set(key, Date.now());
-      if (greeted.size > GREETED_LIMIT) {
-        const oldest = greeted.keys().next().value;
-        greeted.delete(oldest);
+      if (jid) {
+        const key = `${groupId}:${jid}:${action}`;
+        const last = greeted.get(key);
+        if (last && Date.now() - last < GREET_AGAIN_MS) {
+          // No jid, no number, no group id in the log: just that it was a repeat.
+          logger.log(`welcome: repeat ${action} skipped`);
+          continue;
+        }
+        greeted.set(key, Date.now());
+        if (greeted.size > GREETED_LIMIT) {
+          const oldest = greeted.keys().next().value;
+          greeted.delete(oldest);
+        }
       }
 
-      // WhatsApp has one way to tag someone: the message body carries @<number>
-      // and the message carries their jid in mentions. The client replaces that
-      // token with the contact's name on screen, which is exactly how WhatsApp
-      // shows a joiner itself. Nothing else in the text spells a number out.
+      // WhatsApp has one way to tag someone: the body carries @<number> and the
+      // message carries their jid in mentions. The client replaces that token
+      // with the contact's name, which is how WhatsApp shows a joiner itself.
+      // If there is no usable jid the token is removed, never spelled out.
       const mention = jid.split('@')[0].split(':')[0];
-      const text =
-        action === 'add' ? M.groupWelcome({ mention, group }) : M.groupGoodbye({ mention, group });
-      const photoUrl = String(participant?.photoUrl || '');
+      const placeholder = '\u0000mention\u0000';
+      let text =
+        action === 'add'
+          ? M.groupWelcome({ mention: mention || placeholder, group })
+          : M.groupGoodbye({ mention: mention || placeholder, group });
+      if (!mention) {
+        // Only the line that carried the token is touched, so the drawn header
+        // keeps its indentation.
+        const token = `@${placeholder}`;
+        text = text
+          .split('\n')
+          .map((line) =>
+            line.includes(token)
+              ? line.split(token).join('').replace(/[ \t]{2,}/g, ' ').trimEnd()
+              : line,
+          )
+          .join('\n');
+      }
 
+      const mentions = mention ? [jid] : [];
+      const banner = M.WELCOME_BANNER_URL;
       try {
-        if (photoUrl) {
-          await responder.sendImageUrl({ chatId: groupId, url: photoUrl, caption: text, mentions: [jid] });
+        if (banner) {
+          await responder.sendImageUrl({ chatId: groupId, url: banner, caption: text, mentions });
         } else {
-          await responder.sendMention({ chatId: groupId, text, mentions: [jid] });
+          await responder.sendMention({ chatId: groupId, text, mentions });
         }
       } catch (err) {
         logger.warn(`welcome ${action} failed: ${err.message}`);
-        if (photoUrl) {
-          // The photo is the only thing that failed: the words still go out once,
-          // and nothing is retried after that.
+        if (banner) {
+          // The banner is the only thing that failed: the words still go out once.
           try {
-            await responder.sendMention({ chatId: groupId, text, mentions: [jid] });
+            await responder.sendMention({ chatId: groupId, text, mentions });
           } catch (second) {
             logger.warn(`welcome ${action} text failed: ${second.message}`);
           }

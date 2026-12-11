@@ -157,6 +157,12 @@ export const GOODBYE_TEXT = [
   'نوّرتنا ولو لفترة 🖤',
 ].join('\n');
 
+// An optional KIN TON banner for the welcome and goodbye. It must be OUR image,
+// not a member's: a profile photo can be restricted to contacts, and reposting
+// one would widen someone's visibility without their say. Empty until Kin gives
+// or approves a banner; when it is set the text goes out as its caption.
+export const WELCOME_BANNER_URL = '';
+
 const fillNotice = (template, { mention, group }) =>
   template.split('{mention}').join(mention).split('{group}').join(group);
 

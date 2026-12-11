@@ -201,17 +201,15 @@ export function createBaileysBot({
           .map((jid) => String(jid))
           .filter((jid) => !selfId || !jid.startsWith(selfId));
         if (!jids.length) return;
-        const people = await Promise.all(
-          jids.map(async (jid) => ({
-            jid,
-            name:
-              nameCache.get(String(jid).split('@')[0]) ||
-              String(jid).split('@')[0].replace(/^\+/, ''),
-            // Their own picture, not the group's. A member without one gets the
-            // words alone; nothing is invented.
-            photoUrl: await profilePicture(jid),
-          })),
-        );
+        // No profile photo is fetched for a member. A WhatsApp photo can be
+        // restricted to contacts, so the bot seeing one does not mean the group
+        // can, and a repost would outlive the member's own setting.
+        const people = jids.map((jid) => ({
+          jid,
+          name:
+            nameCache.get(String(jid).split('@')[0]) ||
+            String(jid).split('@')[0].replace(/^\+/, ''),
+        }));
         const info = await groupInfo(groupId);
         await onGroupParticipants({
           groupId,
@@ -512,21 +510,6 @@ export function createResponder({ getSocket, logger = console }) {
       logger: quietLogger,
       reuploadRequest: sock.updateMediaMessage,
     });
-  }
-
-  // Best effort, short leash: a missing or private picture is normal.
-  async function profilePicture(jid) {
-    const sock = getSocket();
-    if (!sock || !jid) return '';
-    try {
-      const url = await Promise.race([
-        sock.profilePictureUrl(jid, 'image'),
-        new Promise((resolve) => setTimeout(() => resolve(''), 2500)),
-      ]);
-      return typeof url === 'string' ? url : '';
-    } catch {
-      return '';
-    }
   }
 
   async function groupMetadata(chatId) {

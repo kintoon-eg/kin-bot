@@ -88,7 +88,7 @@ test('the welcome text is the one Kin approved, word for word', () => {
   assert.doesNotMatch(groupGoodbye({ mention: '201111111111', group: 'جروب' }), /\{mention\}|\{group\}/);
 });
 
-test('a join with a photo sends one photo message with a real mention', async () => {
+test('a join sends the words with a real mention and no photo at all', async () => {
   const { handler, sent } = harness();
   await handler.groupParticipants({
     groupId: GROUP,
@@ -97,11 +97,11 @@ test('a join with a photo sends one photo message with a real mention', async ()
     subject: 'جروب الصحاب',
   });
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].kind, 'imageUrl');
-  assert.equal(sent[0].url, 'https://example.invalid/me.jpg');
+  assert.equal(sent[0].kind, 'mention');
   assert.deepEqual(sent[0].mentions, ['201111111111@s.whatsapp.net']);
-  assert.match(sent[0].caption, /@201111111111/);
-  assert.match(sent[0].caption, /جروب الصحاب/);
+  assert.match(sent[0].body, /@201111111111/);
+  assert.match(sent[0].body, /جروب الصحاب/);
+  assert.equal(sent.some((item) => item.kind === 'imageUrl'), false);
 });
 
 test('a join without a photo sends the words alone, no placeholder', async () => {
@@ -127,8 +127,8 @@ test('a leave says goodbye with the same shape', async () => {
     subject: 'جروب الصحاب',
   });
   assert.equal(sent.length, 1);
-  assert.match(sent[0].caption, /@201111111111 سابنا 🥀/);
-  assert.match(sent[0].caption, /وداعاً/);
+  assert.match(sent[0].body, /@201111111111 سابنا 🥀/);
+  assert.match(sent[0].body, /وداعاً/);
 });
 
 test('the same event twice greets once', async () => {
@@ -170,10 +170,10 @@ test('no digits appear anywhere except inside the one mention token', async () =
   await handler.groupParticipants({
     groupId: GROUP,
     action: 'add',
-    participants: [person({ photoUrl: 'https://example.invalid/me.jpg' })],
+    participants: [person()],
     subject: 'جروب الصحاب',
   });
-  const body = sent[0].caption;
+  const body = sent[0].body;
   // Exactly one mention token, and nothing else numeric in the words.
   assert.equal((body.match(/@201111111111/g) || []).length, 1);
   assert.equal(body.replace(/@201111111111/g, '').match(/[0-9]/), null);
@@ -225,4 +225,27 @@ test('an admin edit of a member is never a join', async () => {
     await handler.groupParticipants({ groupId: GROUP, action, participants: [person()], subject: 'جروب' });
   }
   assert.equal(sent.length, 0);
+});
+
+test('the banner slot exists, is ours, and is empty until Kin approves one', async () => {
+  const { WELCOME_BANNER_URL } = await import('../src/messages.js');
+  assert.equal(typeof WELCOME_BANNER_URL, 'string');
+  assert.equal(WELCOME_BANNER_URL, '');
+});
+
+test('an entry with no jid sends the words with the mention removed', async () => {
+  const { handler, sent } = harness();
+  await handler.groupParticipants({
+    groupId: GROUP,
+    action: 'add',
+    participants: [{ name: 'someone' }],
+    subject: 'جروب الصحاب',
+  });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].kind, 'mention');
+  assert.deepEqual(sent[0].mentions, []);
+  assert.doesNotMatch(sent[0].body, /@/);
+  assert.doesNotMatch(sent[0].body, /[0-9]/);
+  assert.match(sent[0].body, /نوّرت يا/);
+  assert.match(sent[0].body, /جروب الصحاب/);
 });
