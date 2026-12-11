@@ -86,6 +86,52 @@ export function createStatusServer({ config, state, responder }) {
       return;
     }
 
+    // Temporary, token-guarded proof that a command answers: it runs the real
+    // handler with a synthetic inbound message, stubbing only the download of
+    // the media the command replies to.
+    if (req.method === 'POST' && url.pathname === '/cmdtest') {
+      const expected = String(process.env.AI_SELFTEST || '');
+      if (!expected || String(req.headers['x-selftest'] || '') !== expected) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('not found');
+        return;
+      }
+      const out = { ok: true, text: url.searchParams.get('text') || '' };
+      const asset = url.searchParams.get('asset') || '';
+      const hasMedia = responder.hasMedia;
+      const downloadMedia = responder.downloadMedia;
+      let fake = null;
+      try {
+        const fs = await import('node:fs/promises');
+        const path = await import('node:path');
+        const here = path.dirname(fileURLToPath(import.meta.url));
+        const media = asset ? await fs.readFile(path.join(here, 'assets', asset)) : null;
+        fake = media ? { key: { id: 'cmdtest' }, media } : null;
+        responder.hasMedia = (m) => (m === fake ? true : hasMedia(m));
+        responder.downloadMedia = async (m) => (m === fake ? media : downloadMedia(m));
+        await handler({
+          chatId: '201125649962@s.whatsapp.net',
+          senderId: '201125649962@s.whatsapp.net',
+          isGroup: false,
+          quoted: fake,
+          fromMe: false,
+          senderName: '',
+          text: out.text,
+        });
+        out.id = responder.lastSentId();
+      } catch (err) {
+        out.ok = false;
+        out.error = err.message;
+      } finally {
+        responder.hasMedia = hasMedia;
+        responder.downloadMedia = downloadMedia;
+      }
+      console.log(`cmdtest: text=${out.text} id=${out.id || 'none'} ok=${out.ok}${out.error ? ` error=${out.error}` : ''}`);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(out));
+      return;
+    }
+
     if (url.pathname === '/status') {
       if (!authorised(url)) {
         res.writeHead(403).end('forbidden');

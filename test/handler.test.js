@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { COMMANDS } from '../src/commands.js';
 import { createHandler } from '../src/handler.js';
+import { videoToVoiceSticker } from '../src/voice-sticker.js';
 import { buildMenu } from '../src/menu.js';
 import { createRateLimiter } from '../src/rate-limit.js';
 import { DownloadError } from '../src/downloader.js';
@@ -23,6 +24,9 @@ function setup(overrides = {}) {
     },
     sendFile: async ({ chatId, filePath, delivery }) =>
       calls.push({ kind: 'file', chatId, filePath, delivery }),
+    hasMedia: (m) => !!(m && m.media),
+    downloadMedia: async (m) => (m && m.media) || null,
+    sendVoiceSticker: async (payload) => calls.push({ kind: 'voice-sticker', ...payload }),
     ...overrides.responder,
   };
   const downloads = [];
@@ -262,4 +266,32 @@ test('the bot never answers its own messages', async () => {
   const { handler, calls } = setup();
   await handler(dm('.اوامر', { fromMe: true }));
   assert.equal(calls.length, 0);
+});
+
+test('a video replied to with .ملصق صوتي comes back as a voice sticker', async () => {
+  const { handler, calls } = setup();
+  const media = await readFile(VIDEO);
+  await handler(dm('.ملصق صوتي', { quoted: { key: { id: 'q1' }, media } }));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].kind, 'voice-sticker');
+  assert.ok(calls[0].sticker.length > 1000, 'a real webp went out');
+  assert.ok(calls[0].audio.length > 1000, 'and its audio');
+  assert.equal(calls[0].seconds, 11);
+  const built = await videoToVoiceSticker(media);
+  assert.ok(Math.abs(built.animationSeconds - built.audioSeconds) < 0.1, 'sound and picture end together');
+});
+
+test('.ملصق صوتي with nothing to reply to explains itself', async () => {
+  const { handler, calls } = setup();
+  await handler(dm('.ملصق صوتي'));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].kind, 'text');
+  assert.match(calls[0].body, /فيديو|صوت/);
+});
+
+test('the menu lists both sticker commands', async () => {
+  const menu = buildMenu();
+  assert.match(menu, /\.ملصق ━➤ رد على صورة/);
+  assert.match(menu, /\.ملصق صوتي ━➤ رد على فيديو/);
+  assert.ok(menu.length <= 1024);
 });

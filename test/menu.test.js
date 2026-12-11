@@ -40,16 +40,16 @@ test('all four sections are there with their commands', () => {
 });
 
 test('the block fits a WhatsApp caption, and still goes out as text', () => {
-  // WhatsApp counts UTF-16 units; the drawn block is 904 of the 1,024 allowed.
+  // WhatsApp counts UTF-16 units; the drawn block is 937 of the 1,024 allowed.
   assert.ok(buildMenu().length <= MENU_CAPTION_LIMIT);
-  assert.equal(buildMenu().length, 904);
+  assert.equal(buildMenu().length, 937);
 });
 
 test('the plan is a caption while the block fits, and media-then-text after', () => {
-  assert.equal(menuPlan({ units: 904, hasMedia: true }), 'caption');
+  assert.equal(menuPlan({ units: 937, hasMedia: true }), 'caption');
   assert.equal(menuPlan({ units: 1024, hasMedia: true }), 'caption');
   assert.equal(menuPlan({ units: 1025, hasMedia: true }), 'media-then-text');
-  assert.equal(menuPlan({ units: 904, hasMedia: false }), 'text');
+  assert.equal(menuPlan({ units: 937, hasMedia: false }), 'text');
 });
 
 test('.اوامر without media sends the block alone', async () => {

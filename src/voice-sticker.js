@@ -10,6 +10,11 @@ export const VOICE_STICKER_SECONDS = 11;
 // WhatsApp's animated sticker ceiling is 500 KB; staying under it is the whole
 // job of the frame rate and quality choices below.
 export const MAX_ANIMATED_BYTES = 480 * 1024;
+// WhatsApp plays the audio under the animation with no way to mix or separate
+// its parts, so a mixed clip keeps its own balance. What can be done honestly is
+// bring the whole track to a steady broadcast level, so one sticker is not much
+// louder than the next and nothing clips.
+export const AUDIO_LOUDNESS = 'loudnorm=I=-16:TP=-1.5:LRA=11';
 export const STICKER_SIZE = 512;
 
 function run(bin, args) {
@@ -48,6 +53,23 @@ export function animationSeconds(buffer) {
   return readWebpFrames(buffer).reduce((total, ms) => total + ms, 0) / 1000;
 }
 
+// The length of the opus track, read from the last Ogg page's granule position:
+// opus granules are 48 kHz samples. No decoder and no ffprobe needed.
+export function oggOpusSeconds(buffer) {
+  if (!buffer || !buffer.length) return 0;
+  let last = -1;
+  for (let i = buffer.length - 27; i >= 0; i -= 1) {
+    if (buffer[i] === 0x4f && buffer[i + 1] === 0x67 && buffer[i + 2] === 0x67 && buffer[i + 3] === 0x53) {
+      last = i;
+      break;
+    }
+  }
+  if (last < 0) return 0;
+  const granule = Number(buffer.readBigUInt64LE(last + 6));
+  if (!Number.isFinite(granule) || granule <= 0) return 0;
+  return Math.round((granule / 48000) * 1000) / 1000;
+}
+
 export async function videoToVoiceSticker(buffer, { ffmpegBin = 'ffmpeg', size = STICKER_SIZE, seconds = VOICE_STICKER_SECONDS } = {}) {
   if (!buffer || !buffer.length) throw new Error('no video');
   const dir = await mkdtemp(path.join(tmpdir(), 'kinbot-vsticker-'));
@@ -83,16 +105,21 @@ export async function videoToVoiceSticker(buffer, { ffmpegBin = 'ffmpeg', size =
       used = step;
       if (sticker.length <= MAX_ANIMATED_BYTES) break;
     }
-    // The sound of the same clip, short, in the opus WhatsApp wants.
+    // The sound of the same clip, in the opus WhatsApp wants. Both tracks start
+    // at the clip's first frame and stop at the same second, so neither runs
+    // ahead of the other.
     await run(ffmpegBin, [
       '-hide_banner', '-loglevel', 'error', '-y',
-      '-stream_loop', '-1', '-i', input, '-t', String(seconds), '-vn',
+      '-stream_loop', '-1', '-i', input,
+      '-vn', '-map', '0:a:0', '-t', String(seconds),
+      '-af', AUDIO_LOUDNESS,
       '-c:a', 'libopus', '-b:a', '48k', '-ar', '48000', '-ac', '1',
       '-f', 'ogg', sound,
     ]);
+    const audio = await readFile(sound);
     return {
       sticker,
-      audio: await readFile(sound),
+      audio,
       mimetype: 'audio/ogg; codecs=opus',
       seconds,
       animated: countAnimationFrames(sticker) > 1,
@@ -101,6 +128,7 @@ export async function videoToVoiceSticker(buffer, { ffmpegBin = 'ffmpeg', size =
       size: used.size,
       bytes: sticker.length,
       animationSeconds: animationSeconds(sticker),
+      audioSeconds: oggOpusSeconds(audio),
     };
   } finally {
     rm(dir, { recursive: true, force: true }).catch(() => {});

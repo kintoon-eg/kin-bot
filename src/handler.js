@@ -87,6 +87,7 @@ export function createHandler({
   imageApi = { searchImages, generateImage },
   fileApi = { textDocument, writeTempDocument, uploadToFilebin },
   featureFlags = {
+    voiceSticker: String(process.env.VOICE_STICKER_ENABLED || '1') !== '0',
     files: String(process.env.FILE_ENABLED || '1') !== '0',
     htmlGame: String(process.env.HTML_GAME_ENABLED || '1') !== '0',
   },
@@ -1278,8 +1279,8 @@ export function createHandler({
       return;
     }
 
-    // A sticker that carries the video's own sound: one still as the sticker, the
-    // first seconds of audio attached to it.
+    // A sticker that carries the video's own sound: the video's animation as the
+    // sticker, its own audio attached, both cut from the same start.
     if (command.type === 'voice_sticker') {
       if (!featureFlags.voiceSticker) return;
       if (!quoted || !responder.hasMedia(quoted)) {
@@ -1289,7 +1290,7 @@ export function createHandler({
       try {
         const media = await responder.downloadMedia(quoted);
         if (!media || !media.length) throw new Error('no media');
-        const built = await voiceStickerApi.videoToVoiceSticker(media);
+        const built = await videoToVoiceSticker(media);
         await responder.sendVoiceSticker({
           chatId,
           sticker: built.sticker,
@@ -1299,7 +1300,8 @@ export function createHandler({
           animated: built.animated,
         });
         logger.log(
-          `voice-sticker: sent (${built.sticker.length} webp, ${built.frames || 0} frames, ${built.audio.length} opus, ${built.seconds}s)`,
+          `voice-sticker: sent (${built.sticker.length} webp, ${built.frames || 0} frames, ` +
+            `anim=${built.animationSeconds}s, ${built.audio.length} opus, audio=${built.audioSeconds}s)`,
         );
       } catch (err) {
         logger.warn(`voice-sticker: failed (${err.message})`);

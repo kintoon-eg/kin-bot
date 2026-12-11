@@ -212,6 +212,16 @@ export const stickerFailed = () => 'مقدرتش أحوّل الصورة. جرب
 
 export const stickerTooBig = () => 'الصورة كبيرة أوي. جرب صورة أصغر.';
 
+// --- الملصق الصوتي ---
+
+export const voiceStickerUsage = () =>
+  'رد على فيديو واكتب .ملصق صوتي، وأنا أعملك ملصق بصوت الفيديو.';
+
+export const voiceStickerSent = () => 'الملصق الصوتي جاهز.';
+
+export const voiceStickerFailed = () =>
+  'مقدرتش أعملك الملصق الصوتي من الفيديو ده. جرب فيديو تاني، ويكون فيه صوت.';
+
 // --- إدارة الجروب ---
 
 export const notAdmin = () => 'الأمر ده للأدمنز بس.';
