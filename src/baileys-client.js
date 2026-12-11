@@ -15,6 +15,8 @@ import {
   mentionInfo,
   isGroupChat,
   isIgnoredChat,
+  isOwnEcho,
+  isSelfChat,
   mediaTypeOf,
   messageShape,
   structureOf,
@@ -271,6 +273,27 @@ export function createBaileysBot({
       }
     });
 
+    // Everything this bot sends comes back through messages.upsert as fromMe.
+    // Remember the id and the text of each send so a reply in the self-chat can
+    // never be read back as a new command. This is the loop guard.
+    const ownSends = new Map();
+    const OWN_SEND_LIMIT = 500;
+    const rawSendMessage = sock.sendMessage.bind(sock);
+    sock.sendMessage = async (jid, content, options) => {
+      const sent = await rawSendMessage(jid, content, options);
+      const id = sent?.key?.id;
+      if (id) {
+        const text = typeof content?.text === 'string'
+          ? content.text
+          : (typeof content?.caption === 'string' ? content.caption : '');
+        ownSends.set(id, { text, at: Date.now() });
+        if (ownSends.size > OWN_SEND_LIMIT) {
+          ownSends.delete(ownSends.keys().next().value);
+        }
+      }
+      return sent;
+    };
+
     // One inbound message can be delivered more than once. Without this, a
     // command runs twice and the second copy answers as if nothing was attached.
     const seenMessages = new Map();
@@ -295,9 +318,20 @@ export function createBaileysBot({
       if (type !== 'notify') return;
       for (const message of messages) {
         if (!message?.message) continue;
-        if (message.key?.fromMe) continue;
-        if (alreadyHandled(message)) continue;
         const chatId = message.key?.remoteJid;
+        // Commands typed on the bot's own phone, in the chat with itself, arrive
+        // with fromMe set. They are allowed there and nowhere else, and never
+        // when the message is an echo of something this process just sent.
+        const selfChat = isSelfChat(chatId, sock.user?.id);
+        if (message.key?.fromMe) {
+          if (!selfChat) continue;
+          const ownId = message.key?.id;
+          if (isOwnEcho({ id: ownId, text: extractText(message.message) || '' }, ownSends)) {
+            logger.log(`self-chat: dropped our own reply echo id=${ownId}`);
+            continue;
+          }
+        }
+        if (alreadyHandled(message)) continue;
         if (isIgnoredChat(chatId)) continue;
         // Anything older than this is history being replayed, not a command
         // typed now. Ninety seconds still covers a cold start on a free plan.
@@ -334,6 +368,7 @@ export function createBaileysBot({
           quoted: message,
           senderName: message.pushName || '',
           fromMe: Boolean(message.key?.fromMe),
+          selfChat,
         });
       }
     });

@@ -25,6 +25,29 @@ export function isGroupChat(jid) {
   return typeof jid === 'string' && jid.endsWith('@g.us');
 }
 
+// The chat with itself: the bot's own number messaging the bot's own number.
+// Kin tests commands from the bot's phone there, and those messages arrive with
+// fromMe set, exactly like the bot's own replies do.
+export function isSelfChat(chatId, selfId) {
+  if (typeof chatId !== 'string' || typeof selfId !== 'string') return false;
+  if (isGroupChat(chatId)) return false;
+  const userOf = (jid) => String(jid).split('@')[0].split(':')[0];
+  const self = userOf(selfId);
+  return Boolean(self) && userOf(chatId) === self;
+}
+
+// True when an incoming fromMe message is one this process just sent: same id,
+// or the same text inside the echo window. This is the loop guard; without it a
+// reply in the self-chat would be read back as a new command.
+export function isOwnEcho({ id, text = '', now = Date.now() }, ownSends, windowMs = 120000) {
+  if (id && ownSends.has(id)) return true;
+  if (!text) return false;
+  for (const entry of ownSends.values()) {
+    if (entry.text && entry.text === text && now - entry.at < windowMs) return true;
+  }
+  return false;
+}
+
 export function isIgnoredChat(jid) {
   if (typeof jid !== 'string') return true;
   if (jid === 'status@broadcast') return true;

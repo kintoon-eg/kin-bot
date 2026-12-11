@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractText, isGroupChat, isIgnoredChat } from '../src/message-text.js';
+import {
+  extractText,
+  isGroupChat,
+  isIgnoredChat,
+  isSelfChat,
+  isOwnEcho,
+} from '../src/message-text.js';
 
 test('plain text messages are read', () => {
   assert.equal(extractText({ conversation: '.اوامر' }), '.اوامر');
@@ -116,4 +122,23 @@ test('an image caption can carry the sticker command, a video caption cannot', a
   // a disappearing photo still counts
   const viewOnce = { message: { viewOnceMessageV2: { message: { imageMessage: { caption: '.ملصق' } } } } };
   assert.equal(extractImageCaption(viewOnce), '.ملصق');
+});
+
+
+test('the chat with itself is recognised, and only that chat', () => {
+  const self = '201125649962:12@s.whatsapp.net';
+  assert.equal(isSelfChat('201125649962@s.whatsapp.net', self), true);
+  assert.equal(isSelfChat('201125649962:3@s.whatsapp.net', self), true);
+  assert.equal(isSelfChat('201094410087@s.whatsapp.net', self), false);
+  assert.equal(isSelfChat('120363413950889541@g.us', self), false);
+  assert.equal(isSelfChat(undefined, self), false);
+});
+
+test('an echo of our own send is caught by id, and by text inside the window', () => {
+  const now = Date.now();
+  const own = new Map([['ABC', { text: '.اوامر', at: now }]]);
+  assert.equal(isOwnEcho({ id: 'ABC', text: '', now }, own), true);
+  assert.equal(isOwnEcho({ id: 'ZZZ', text: '.اوامر', now }, own), true);
+  assert.equal(isOwnEcho({ id: 'ZZZ', text: '.نقاطي', now }, own), false);
+  assert.equal(isOwnEcho({ id: 'ZZZ', text: '.اوامر', now: now + 180000 }, own), false);
 });

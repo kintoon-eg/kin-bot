@@ -1151,8 +1151,11 @@ export function createHandler({
   }
 
   async function handleIncoming(message) {
-    const { chatId, senderId, isGroup, text, quoted, fromMe } = message;
-    if (fromMe) return;
+    const { chatId, senderId, isGroup, text, quoted, fromMe, selfChat } = message;
+    // Our own sends are never commands. The one exception is the bot's own phone
+    // typing in the chat with itself, which the client marks as selfChat after
+    // ruling out an echo of something we just sent.
+    if (fromMe && !selfChat) return;
 
     if (isGroup) {
       if (config.allowedGroups?.length && !config.allowedGroups.includes(chatId)) return;
@@ -1240,7 +1243,9 @@ export function createHandler({
     if (!isGroup) voiceChat = (await cachedValue(`kinbot:voice:${chatId}`)) === '1';
     const messageId = String(message.id || quoted?.key?.id || 'none');
     if (!isGroup) {
-      logger.log(`dm: id=${messageId} build=${BUILD} pid=${process.pid} type=${command.type}`);
+      logger.log(
+        `dm: id=${messageId} build=${BUILD} pid=${process.pid} type=${command.type}${selfChat ? ' self=1' : ''}`,
+      );
     }
 
     // Talking to the bot: in its private chat every ordinary message is talk,

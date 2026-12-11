@@ -158,6 +158,19 @@ test('a bare link in a group is just a link', async () => {
   assert.equal(calls.length, 0);
 });
 
+test('a command typed in the bot self-chat is answered', async () => {
+  const { handler, calls } = setup();
+  await handler(dm('.نقاطي', { fromMe: true, selfChat: true }));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].kind, 'text');
+});
+
+test('a message we sent anywhere but the self-chat is never a command', async () => {
+  const { handler, calls } = setup();
+  await handler(dm('.نقاطي', { fromMe: true }));
+  assert.equal(calls.length, 0);
+});
+
 test('ordinary chatter is ignored in a group and in a DM alike', async () => {
   const { handler, calls } = setup();
   await handler(group('ازيك يا جماعة'));

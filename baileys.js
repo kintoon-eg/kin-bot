@@ -108,6 +108,9 @@ export function createStatusServer({ config, state, responder }) {
         out = await state.cmdTest({
           text: url.searchParams.get('text') || '',
           asset: url.searchParams.get('asset') || '',
+          // self=1 runs the message as if it were typed on the bot's own phone
+          // in the chat with itself, which is the only fromMe path that answers.
+          self: url.searchParams.get('self') === '1',
         });
       } catch (err) {
         out = { ok: false, error: err.message };
@@ -447,7 +450,7 @@ async function main() {
 
   // Temporary: runs one command through the real handler for the probe route,
   // stubbing only the download of the media the command replies to.
-  state.cmdTest = async ({ text = '', asset = '' }) => {
+  state.cmdTest = async ({ text = '', asset = '', self = false }) => {
     const out = { ok: true, text, sent: [] };
     const hasMedia = responder.hasMedia;
     const downloadMedia = responder.downloadMedia;
@@ -488,7 +491,8 @@ async function main() {
         senderId: '201125649962@s.whatsapp.net',
         isGroup: false,
         quoted: fake,
-        fromMe: false,
+        fromMe: Boolean(self),
+        selfChat: Boolean(self),
         senderName: '',
         text,
       });
