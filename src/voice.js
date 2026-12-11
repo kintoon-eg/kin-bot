@@ -5,17 +5,21 @@ import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-export function pcmToVoiceNote({ pcm, sampleRate = 24000 }, { ffmpegPath = 'ffmpeg' } = {}) {
+export function pcmToVoiceNote({ pcm, sampleRate = 24000, mime = '' }, { ffmpegPath = 'ffmpeg' } = {}) {
   return new Promise(async (resolve, reject) => {
     let dir;
     try {
       dir = await mkdtemp(path.join(tmpdir(), 'kin-voice-'));
-      const input = path.join(dir, 'in.pcm');
+      // Gemini returns a WAV container (audio/wav), not bare PCM. Reading a WAV
+      // header as samples puts a burst of noise at the front of the note, so the
+      // input format is decided from the bytes themselves.
+      const isWav = pcm.slice(0, 4).toString('ascii') === 'RIFF' || /wav/i.test(String(mime));
+      const input = path.join(dir, isWav ? 'in.wav' : 'in.pcm');
       const output = path.join(dir, 'out.ogg');
       await writeFile(input, pcm);
       const ff = spawn(ffmpegPath, [
         '-hide_banner', '-loglevel', 'error', '-y',
-        '-f', 's16le', '-ar', String(sampleRate), '-ac', '1', '-i', input,
+        ...(isWav ? [] : ['-f', 's16le', '-ar', String(sampleRate), '-ac', '1']), '-i', input,
         '-c:a', 'libopus', '-b:a', '32k', '-ar', '48000', '-ac', '1',
         '-f', 'ogg', output,
       ]);
