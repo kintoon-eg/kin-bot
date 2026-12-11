@@ -7,7 +7,7 @@
 
 export const AI_MAX_REPLY_CHARS = 400;
 export const AI_MAX_TOKENS = 700;
-export const AI_TIMEOUT_MS = 9000;
+export const AI_TIMEOUT_MS = 20000;
 export const AI_HISTORY_TURNS = 6;
 
 export const SYSTEM_PROMPT = [

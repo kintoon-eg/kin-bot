@@ -115,12 +115,16 @@ export async function askOpenAiCompatible(
         max_tokens: maxTokens,
         temperature: 0.7,
         top_p: 0.9,
+        // gpt-oss is a reasoning model; on a chat reply the thinking is pure
+        // latency, so ask for the least of it. Other models ignore the field.
+        ...(String(provider.model || '').startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
       }),
       signal: controller.signal,
     });
     if (!response.ok) {
-      // The status only: the body can echo the request back.
-      throw new Error(`model ${response.status}`);
+      const detail = typeof response.text === 'function' ? await response.text().catch(() => '') : '';
+      const trimmed = String(detail).replace(/\s+/g, ' ').slice(0, 160);
+      throw new Error(`model ${response.status} ${trimmed}`.trim());
     }
     const payload = await response.json();
     const text = payload?.choices?.[0]?.message?.content;
