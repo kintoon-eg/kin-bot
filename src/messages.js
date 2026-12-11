@@ -285,10 +285,30 @@ export const manhwaCard = ({ title, score: points, genres, chapters, status, des
   return lines.join('\n');
 };
 
-export const manhwaLinks = ({ links }) =>
-  links.length
-    ? ['', '*قراءة رسمية*', ...links.map((link) => `${link.site}: ${link.url}`)].join('\n')
-    : '';
+// The official links are the payoff of the card: a title someone liked has a
+// place to read it, run by whoever publishes it. Nothing is hosted here.
+const FREE_CHAPTER_SITES = [
+  'webtoon',
+  'tapas',
+  'kakaopage',
+  'tappytoon',
+  'webnovel',
+  'wuxiaworld',
+  'mangaplus',
+  'naver',
+  'lezhin',
+  'kakao',
+];
+
+export const manhwaLinks = ({ links }) => {
+  if (!links.length) return '';
+  const lines = links.map((link) => {
+    const site = String(link.site || '');
+    const free = FREE_CHAPTER_SITES.some((name) => site.toLowerCase().includes(name));
+    return `${site}${free ? ' (فيها فصول مجانية)' : ''}: ${link.url}`;
+  });
+  return ['', '*اقرأها من الناشر*', 'دي لينكات الناشر الرسمية، وكتير منها فيه فصول مجانية.', ...lines].join('\n');
+};
 
 export const recommendUsage = () => 'قولي نوع وأنا أرشحلك:\n.ترشيح اكشن\n.ترشيح فانتازيا\n.ترشيح رومانسية';
 
