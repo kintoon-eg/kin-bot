@@ -19,6 +19,7 @@ import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
 import { genreFor, popularByGenre, searchManhwa } from './anilist.js';
 import { arabicDescription, searchTermFor } from './arabic.js';
+import { largerCover } from './kitsu.js';
 import { guessContent, menuContent } from './interactive.js';
 import { messageForError } from './errors.js';
 import * as M from './messages.js';
@@ -44,6 +45,7 @@ export function createHandler({
   imageApi = { searchImages },
   manhwaApi = { searchManhwa, popularByGenre, genreFor },
   arabicApi = { arabicDescription, searchTermFor },
+  coverApi = { largerCover },
 }) {
   // Group state that is read on every message (mute) is cached briefly so a busy
   // group does not turn into a Redis call per line.
@@ -480,7 +482,14 @@ export function createHandler({
     const caption = [M.manhwaCard({ ...media, description }), M.manhwaLinks(media)]
       .filter(Boolean)
       .join('\n');
-    const cover = await fetchCover(media.cover);
+    let coverUrl = media.cover;
+    try {
+      const bigger = await coverApi.largerCover({ title: media.title, cover: media.cover });
+      if (bigger?.url) coverUrl = bigger.url;
+    } catch {
+      // the AniList cover is still good enough
+    }
+    const cover = await fetchCover(coverUrl);
     if (cover) {
       const { imageSize } = await import('./images.js');
       const size = imageSize(cover.buffer);
@@ -535,7 +544,14 @@ export function createHandler({
         return;
       }
       for (const media of results.slice(0, 3)) {
-        const cover = await fetchCover(media.cover);
+        let coverUrl = media.cover;
+        try {
+          const bigger = await coverApi.largerCover({ title: media.title, cover: media.cover });
+          if (bigger?.url) coverUrl = bigger.url;
+        } catch {
+          // keep the AniList cover
+        }
+        const cover = await fetchCover(coverUrl);
         const caption = M.recommendCaption(media);
         if (!cover) continue;
         const { imageSize } = await import('./images.js');
