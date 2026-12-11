@@ -627,6 +627,19 @@ export function createHandler({
     }
   }
 
+  async function sendDeveloper({ chatId, quoted }) {
+    try {
+      await responder.sendDeveloper({
+        chatId,
+        songPath: config.devSongPath,
+        quoted,
+      });
+    } catch (err) {
+      logger.warn(`developer card failed in ${chatId}: ${err.message}\n${err.stack || ''}`);
+      await reply(chatId, M.developerFailed(), quoted);
+    }
+  }
+
   async function sendPin({ chatId, url, quoted }) {
     const link = pinterestApi.findPinUrl(url);
     if (!link) {
@@ -848,6 +861,11 @@ export function createHandler({
         return;
       }
       await reply(chatId, wantOn ? M.muteOn() : M.muteOff(), quoted);
+      return;
+    }
+
+    if (command.type === 'developer') {
+      await sendDeveloper({ chatId, quoted });
       return;
     }
 

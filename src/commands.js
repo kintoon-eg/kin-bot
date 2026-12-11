@@ -98,6 +98,7 @@ const IMAGE_WORDS = ['صور', 'صوره', 'صورا', 'image', 'images', 'pics'
 const MANHWA_WORDS = ['مانهوا', 'مانهو', 'manhwa'];
 const RECOMMEND_WORDS = ['ترشيح', 'رشح', 'recommend'];
 const FAVORITE_WORDS = ['مفضله', 'المفضله', 'مفضلتي', 'مفضلاتي', 'favorites', 'fav'];
+const DEVELOPER_WORDS = ['المطور', 'مطور', 'developer', 'dev'];
 const WELCOME_ON = ['تشغيل', 'فعل', 'شغل', 'on'];
 const WELCOME_OFF = ['ايقاف', 'قفل', 'وقف', 'off'];
 
@@ -123,6 +124,7 @@ export const COMMAND_TRIGGERS = {
   github: '.جيتهاب',
   images: '.صور',
   manhwa: '.مانهوا',
+  developer: '.المطور',
   recommend: '.ترشيح',
   favorites: '.مفضلة',
   welcome: '.ترحيب',
@@ -170,6 +172,7 @@ export function parseCommand(text) {
     if (WELCOME_OFF.includes(words[1])) return { type: 'mute', action: 'off' };
     return { type: 'mute', action: 'status' };
   }
+  if (DEVELOPER_WORDS.includes(words[0])) return { type: 'developer' };
   if (MANHWA_WORDS.includes(words[0])) {
     const name = raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim();
     return { type: 'manhwa', name };

@@ -34,6 +34,7 @@ export function loadBaileysConfig(env = process.env) {
     allowedNumbers: parseList(env.ALLOWED_NUMBERS || ''),
     // The menu header can be a video or a still image; the extension decides.
     menuMediaPath: String(env.MENU_MEDIA_PATH || env.MENU_IMAGE_PATH || 'assets/menu.mp4'),
+    devSongPath: String(env.DEV_SONG_PATH || 'assets/dev-song.m4a'),
     ytdlpBin: String(env.YTDLP_BIN || 'yt-dlp').trim(),
     cookiesFile: String(env.YTDLP_COOKIES_FILE || '').trim(),
     downloadConcurrency: Number(env.DOWNLOAD_CONCURRENCY || DEFAULTS.downloadConcurrency),

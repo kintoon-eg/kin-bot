@@ -37,5 +37,5 @@ test('each command has one line in the right section', () => {
   };
   assert.equal(section('*الأوامر*').length, 3);
   assert.equal(section('*الجروب*').length, 5);
-  assert.equal(section('*أدوات*').length, 7);
+  assert.equal(section('*أدوات*').length, 8);
 });

@@ -300,3 +300,8 @@ export const favoritesChapterNeedsNumber = () =>
   'اكتب رقم الفصل كده:\n.مفضلة فصل 12';
 
 export const favoritesFull = () => 'مفضلتك وصلت الحد (١٠). امسح واحدة الأول.';
+
+// --- المطور ---
+
+export const developerIntro = () => 'المطور: KIN TON';
+export const developerFailed = () => 'مقدرتش أبعت بيانات المطور دلوقتي. جرب تاني.';

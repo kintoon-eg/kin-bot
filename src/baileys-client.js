@@ -386,6 +386,63 @@ export function createResponder({ getSocket, logger = console }) {
     return sock.sendMessage(chatId, { text, mentions }, quoted ? { quoted } : undefined);
   }
 
+  // The developer card: his own number as a contact, his profile picture, and
+  // the clip he chose, in that order. Three messages because WhatsApp will not
+  // carry a contact card and a photo and audio in one.
+  async function sendDeveloper({ chatId, songPath, quoted }) {
+    const sock = getSocket();
+    if (!sock) throw new Error('not connected');
+    const selfId = String(sock.user?.id || '');
+    const number = selfId.split(':')[0].split('@')[0];
+    if (!number) throw new Error('no own number');
+
+    const name = 'KIN TON';
+    const vcard = [
+      'BEGIN:VCARD',
+      'VERSION:3.0',
+      `FN:${name}`,
+      `N:${name};;;;`,
+      `TEL;type=CELL;type=VOICE;waid=${number}:+${number}`,
+      'END:VCARD',
+    ].join('\n');
+
+    const sent = [];
+    sent.push(
+      await sock.sendMessage(
+        chatId,
+        { contacts: { displayName: name, contacts: [{ vcard }] } },
+        quoted ? { quoted } : undefined,
+      ),
+    );
+
+    try {
+      const photo = await sock.profilePictureUrl(`${number}@s.whatsapp.net`, 'image');
+      if (photo) {
+        sent.push(
+          await sock.sendMessage(
+            chatId,
+            { image: { url: photo }, caption: 'KIN TON' },
+            quoted ? { quoted } : undefined,
+          ),
+        );
+      }
+    } catch {
+      // no public photo: the contact card and the audio still go out
+    }
+
+    if (songPath) {
+      const { createReadStream } = await import('node:fs');
+      sent.push(
+        await sock.sendMessage(
+          chatId,
+          { audio: { stream: createReadStream(songPath) }, mimetype: 'audio/mp4', ptt: false },
+          quoted ? { quoted } : undefined,
+        ),
+      );
+    }
+    return sent;
+  }
+
   // Pulls the image (or video, sticker, document) out of the message a command
   // replied to, so ".ملصق" can convert it.
   async function downloadMedia(message) {
@@ -468,6 +525,7 @@ export function createResponder({ getSocket, logger = console }) {
     describeMedia,
     sendImageUrl,
     sendSticker,
+    sendDeveloper,
     sendMention,
     sendVideo,
     sendFile,
