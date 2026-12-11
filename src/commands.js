@@ -104,6 +104,8 @@ const FAVORITE_WORDS = ['مفضله', 'المفضله', 'مفضلتي', 'مفض�
 const DEVELOPER_WORDS = ['المطور', 'مطور', 'developer', 'dev'];
 const WELCOME_ON = ['تشغيل', 'فعل', 'شغل', 'on'];
 const WELCOME_OFF = ['ايقاف', 'قفل', 'وقف', 'off'];
+const FILE_WORDS = ['ملف', 'file', 'txt'];
+const HTML_GAME_WORDS = ['العاب', 'العبنى', 'games', 'htmlgame'];
 
 const SUPPORTED_HOSTS = [
   { platform: 'tiktok', hosts: ['tiktok.com', 'vm.tiktok.com', 'vt.tiktok.com'] },
@@ -174,6 +176,12 @@ export function parseCommand(text) {
     if (WELCOME_ON.includes(words[1])) return { type: 'mute', action: 'on' };
     if (WELCOME_OFF.includes(words[1])) return { type: 'mute', action: 'off' };
     return { type: 'mute', action: 'status' };
+  }
+  if (FILE_WORDS.includes(words[0])) {
+    return { type: 'file', body: raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim() };
+  }
+  if (HTML_GAME_WORDS.includes(words[0])) {
+    return { type: 'html_game', which: raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim() };
   }
   if (DEVELOPER_WORDS.includes(words[0])) return { type: 'developer' };
   if (MANHWA_WORDS.includes(words[0])) {

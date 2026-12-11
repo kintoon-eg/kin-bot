@@ -310,6 +310,17 @@ export const addonCaption = ({ name, identifier }) =>
 
 export const addonFailed = () => 'مقدرتش أجهز الأدون. جرب تاني.';
 
+export const fileUsage = () => 'اكتب النص بعد الأمر كده:\n.ملف أي كلام تحبه وأنا أبعتهولك ملف.';
+
+export const fileSent = () => 'اتفضل، الملف جاهز.';
+
+export const fileFailed = () => 'مقدرتش أجهز الملف. جرب تاني.';
+
+export const gameLink = (url) =>
+  ['لعبة KIN TON جاهزة 🎮', 'افتح اللينك من المتصفح:', url, 'اللينك عام لأي حد معاه، وبيتشال بعد حوالي ٦ أيام.'].join('\n');
+
+export const gameFailed = () => 'مقدرتش أجهز اللعبة. جرب تاني.';
+
 export const aiBusy = () =>
   'معلش، أنا رديت كتير في الشات ده دلوقتي. جرب تاني بعد شوية.';
 

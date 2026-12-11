@@ -24,6 +24,9 @@ import { BUILD } from './build.js';
 import { askModel, providerFromEnv } from './ai/provider.js';
 import { generateImage } from './image-gen.js';
 import { buildBladeAddon } from './minecraft.js';
+import { textDocument, writeTempDocument } from './documents.js';
+import { buildGame } from './games-html.js';
+import { uploadToFilebin } from './upload.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
 import { genreFor, popularByGenre, searchManhwa } from './anilist.js';
@@ -63,6 +66,11 @@ export function createHandler({
   stickerLib = { imageToSticker },
   pinterestApi = { fetchPinImage, findPinUrl },
   imageApi = { searchImages, generateImage },
+  fileApi = { textDocument, writeTempDocument, uploadToFilebin },
+  featureFlags = {
+    files: String(process.env.FILE_ENABLED || '1') !== '0',
+    htmlGame: String(process.env.HTML_GAME_ENABLED || '1') !== '0',
+  },
   manhwaApi = { searchManhwa, popularByGenre, genreFor },
   arabicApi = { arabicDescription, searchTermFor },
   coverApi = { largerCover },
@@ -1198,6 +1206,59 @@ export function createHandler({
 
     if (command.type === 'sticker') {
       await makeSticker({ chatId, senderId, quoted });
+      return;
+    }
+
+    // A text document the bot writes and sends as a .txt. No model call, so it
+    // costs none of the daily AI quota.
+    if (command.type === 'file') {
+      if (!featureFlags.files) return;
+      const body = String(command.body || '').trim();
+      if (!body) {
+        await reply(chatId, M.fileUsage(), quoted);
+        return;
+      }
+      let cleanup = null;
+      try {
+        const doc = fileApi.textDocument({ body: body.slice(0, 8000), title: message.senderName || 'kin-ton' });
+        const written = await fileApi.writeTempDocument(doc);
+        cleanup = written.dir;
+        await responder.sendFile({
+          chatId,
+          filePath: written.filePath,
+          delivery: { kind: 'document', mimeType: doc.mimeType, fileName: doc.fileName },
+          quoted,
+        });
+        logger.log(`file: sent ${doc.buffer.length} bytes`);
+      } catch (err) {
+        logger.warn(`file: failed (${err.message})`);
+        await reply(chatId, M.fileFailed(), quoted);
+      } finally {
+        if (cleanup) {
+          const { rm } = await import('node:fs/promises');
+          await rm(cleanup, { recursive: true, force: true }).catch(() => {});
+        }
+      }
+      return;
+    }
+
+    // An HTML game from our own template, uploaded because WhatsApp will not
+    // take a .html document. No model call either.
+    if (command.type === 'html_game') {
+      if (!featureFlags.htmlGame) return;
+      try {
+        const game = buildGame({ kind: command.which || '' });
+        const uploaded = await fileApi.uploadToFilebin({
+          buffer: Buffer.from(game.html, 'utf8'),
+          fileName: game.fileName,
+          contentType: 'text/html; charset=utf-8',
+        });
+        logger.log(`game: uploaded ${game.fileName} (${Buffer.byteLength(game.html)} bytes)`);
+        await reply(chatId, M.gameLink(uploaded.url), quoted);
+      } catch (err) {
+        logger.warn(`game: failed (${err.message})`);
+        await reply(chatId, M.gameFailed(), quoted);
+      }
       return;
     }
 
