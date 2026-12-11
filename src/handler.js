@@ -31,6 +31,7 @@ import { videoToVoiceSticker } from './voice-sticker.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
 import { genreFor, popularByGenre, searchAnime, searchManhwa } from './anilist.js';
+import { createTranslateCache, translateToArabic, translatorFromEnv } from './ai/translate.js';
 import { arabicDescription, searchTermFor } from './arabic.js';
 import { largerCover } from './kitsu.js';
 import { guessContent, menuContent } from './interactive.js';
@@ -94,6 +95,9 @@ export function createHandler({
   },
   manhwaApi = { searchManhwa, popularByGenre, genreFor },
   animeApi = { searchAnime },
+  translateApi = { translateToArabic },
+  translator = translatorFromEnv(),
+  translationCache = createTranslateCache(),
   arabicApi = { arabicDescription, searchTermFor },
   coverApi = { largerCover },
 }) {
@@ -698,7 +702,30 @@ export function createHandler({
   // The anime card: the same shape as the manhwa one, with episodes and the
   // streaming links AniList lists. The poster is the AniList cover.
   async function sendAnimeCard({ chatId, media, quoted }) {
-    const caption = [M.animeCard(media), M.animeLinks(media)].filter(Boolean).join('\n');
+    // The synopsis goes to Arabic through the translate-only path. If that fails
+    // the English text still goes out, with a line saying so.
+    let arabic = '';
+    let translation = 'off';
+    if (media.description) {
+      try {
+        const out = await translateApi.translateToArabic(media.description, {
+          translator,
+          cache: translationCache,
+        });
+        if (out.text) {
+          arabic = out.text;
+          translation = out.cached ? 'cache' : 'fresh';
+        } else {
+          translation = out.error || 'off';
+        }
+      } catch (err) {
+        translation = `failed ${err.message}`;
+        logger.warn(`anime: translation failed (${err.message})`);
+      }
+    }
+    logger.log(`anime: translation ${translation} chars=${arabic.length} cache=${translationCache?.size?.() ?? 0}`);
+    const card = M.animeCard({ ...media, description: arabic || media.description, translated: !!arabic });
+    const caption = [card, M.animeLinks(media)].filter(Boolean).join('\n');
     const cover = await fetchCover(media.cover);
     if (cover) {
       const { imageSize } = await import('./images.js');

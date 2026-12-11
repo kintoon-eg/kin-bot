@@ -441,14 +441,15 @@ async function main() {
     const hasMedia = responder.hasMedia;
     const downloadMedia = responder.downloadMedia;
     const wrapped = [];
-    for (const name of ['sendText', 'sendImage', 'sendVideo', 'sendFile', 'sendSticker', 'sendVoiceSticker']) {
+    for (const name of ['sendText', 'sendImage', 'sendImageBuffer', 'sendVideo', 'sendFile', 'sendSticker', 'sendVoiceSticker']) {
       const original = responder[name];
       if (typeof original !== 'function') continue;
       wrapped.push([name, original]);
       responder[name] = async (payload = {}) => {
         out.sent.push({
           kind: name,
-          caption: typeof payload.caption === 'string' ? payload.caption.slice(0, 24) : undefined,
+          caption: typeof payload.caption === 'string' ? payload.caption : undefined,
+          body: typeof payload.body === 'string' ? payload.body : undefined,
           stickerBytes: payload.sticker ? payload.sticker.length : undefined,
           audioBytes: payload.audio ? payload.audio.length : undefined,
           seconds: payload.seconds,

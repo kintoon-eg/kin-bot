@@ -423,7 +423,7 @@ export const animeNotFound = ({ name }) => {
 
 export const animeFailed = () => 'حصلت مشكلة وأنا بجيب الأنمي. جرب تاني.';
 
-export const animeCard = ({ title, english, native, score: points, episodes, status, year, format, genres, description }) => {
+export const animeCard = ({ title, english, native, score: points, episodes, status, year, format, genres, description, translated }) => {
   const lines = [`*${title}*`];
   const original = [english && english !== title ? english : '', native && native !== title ? native : ''].filter(Boolean);
   if (original.length) lines.push(original.join(' · '));
@@ -434,7 +434,10 @@ export const animeCard = ({ title, english, native, score: points, episodes, sta
   const extra = [year ? String(year) : '', format || ''].filter(Boolean).join(' · ');
   if (extra) lines.push(extra);
   if (genres?.length) lines.push(genres.slice(0, 5).join(' · '));
-  if (description) lines.push('', description.slice(0, 420));
+  if (description) {
+    lines.push('', description.slice(0, 500));
+    if (!translated) lines.push('', '(الترجمة العربي مش متاحة دلوقتي، دي الحكاية بالإنجليزي)');
+  }
   return lines.join('\n');
 };
 
