@@ -10,9 +10,9 @@ const API = 'https://api.openverse.org/v1/images/';
 const BROWSER_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 
-export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
-export const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
-export const RESULT_COUNT = 6;
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_TOTAL_BYTES = 24 * 1024 * 1024;
+export const RESULT_COUNT = 8;
 
 // Openverse often leaves `filetype` empty, so the extension comes from the URL.
 // Anything that is clearly not a jpeg or png is skipped here; the bytes are
@@ -44,6 +44,29 @@ export function sniffMime(buffer) {
   return null;
 }
 
+// The size of the picture, read from its own header. WhatsApp uses it to show
+// the photo at its real shape instead of cropping it into a square preview.
+export function imageSize(buffer) {
+  const bytes = buffer || Buffer.alloc(0);
+  if (bytes.length > 24 && bytes[0] === 0x89 && bytes[1] === 0x50) {
+    return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+  }
+  let offset = 2;
+  while (offset + 9 < bytes.length) {
+    if (bytes[offset] !== 0xff) {
+      offset += 1;
+      continue;
+    }
+    const marker = bytes[offset + 1];
+    const length = bytes.readUInt16BE(offset + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      return { height: bytes.readUInt16BE(offset + 5), width: bytes.readUInt16BE(offset + 7) };
+    }
+    offset += 2 + length;
+  }
+  return { width: 0, height: 0 };
+}
+
 export function pickCandidates(results, limit = 40) {
   const seen = new Set();
   const picked = [];
@@ -52,10 +75,15 @@ export function pickCandidates(results, limit = 40) {
     const full = typeof item?.url === 'string' ? item.url : '';
     if (!/^https?:\/\//i.test(full) || seen.has(full)) continue;
     seen.add(full);
-    picked.push({ full, thumb: typeof item?.thumbnail === 'string' ? item.thumbnail : '' });
+    picked.push({
+      full,
+      thumb: typeof item?.thumbnail === 'string' ? item.thumbnail : '',
+      width: Number(item?.width) || 0,
+    });
     if (picked.length >= limit) break;
   }
-  return picked;
+  // Large originals first: the small ones come back looking soft on a phone.
+  return picked.sort((a, b) => (b.width >= 800) - (a.width >= 800) || b.width - a.width);
 }
 
 async function readBytes(url, { fetchImpl, maxBytes, timeoutMs }) {
@@ -72,7 +100,8 @@ async function readBytes(url, { fetchImpl, maxBytes, timeoutMs }) {
     if (!buffer.length || buffer.length > maxBytes) return null;
     const mimetype = sniffMime(buffer);
     if (!mimetype) return null;
-    return { buffer, mimetype };
+    const { width, height } = imageSize(buffer);
+    return { buffer, mimetype, width, height };
   } catch {
     return null;
   } finally {

@@ -297,14 +297,17 @@ export function createResponder({ getSocket, logger = console }) {
     return sent;
   }
 
-  async function sendImageBuffer({ chatId, buffer, caption, mimetype, quoted }) {
+  async function sendImageBuffer({ chatId, buffer, caption, mimetype, width, height, quoted }) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
-    return sock.sendMessage(
-      chatId,
-      mimetype ? { image: buffer, caption, mimetype } : { image: buffer, caption },
-      quoted ? { quoted } : undefined,
-    );
+    const content = { image: buffer, caption };
+    if (mimetype) content.mimetype = mimetype;
+    // Without the real size WhatsApp shows a square crop instead of the picture.
+    if (width && height) {
+      content.width = width;
+      content.height = height;
+    }
+    return sock.sendMessage(chatId, content, quoted ? { quoted } : undefined);
   }
 
   // Does this message carry a picture (or video/sticker/document) worth

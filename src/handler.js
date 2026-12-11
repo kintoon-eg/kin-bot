@@ -388,7 +388,7 @@ export function createHandler({
     }
     busy.add(lockKey);
     try {
-      const images = await imageApi.searchImages({ query: word, count: 6 });
+      const images = await imageApi.searchImages({ query: word, count: 8 });
       if (!images.length) {
         await reply(chatId, M.imagesEmpty({ query: word }), quoted);
         return;
@@ -400,6 +400,8 @@ export function createHandler({
           chatId,
           buffer: image.buffer,
           mimetype: image.mimetype,
+          width: image.width,
+          height: image.height,
           caption: first ? M.imagesCaption({ query: word }) : undefined,
           quoted: first ? quoted : undefined,
         });
