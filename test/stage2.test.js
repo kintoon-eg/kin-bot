@@ -203,6 +203,31 @@ test('.ملصق says the conversion failed, with its own line', async () => {
   assert.match(sent[1].body, /مقدرتش أحوّل/);
 });
 
+test('.ملصق uses the last picture in the chat when the command is not a reply', async () => {
+  const { handler, sent, values } = harness();
+  values.set(
+    `kinbot:lastimg:${ME}`,
+    JSON.stringify({ key: { id: 'last1', remoteJid: ME }, message: { imageMessage: { mimetype: 'image/jpeg' } } }),
+  );
+  await handler(dm('.ملصق'));
+  assert.equal(sent[0].body, 'بحوّل الصورة لملصق...');
+  assert.equal(sent[1].kind, 'sticker');
+});
+
+test('.ملصق with nothing to convert says so in one line and announces nothing', async () => {
+  const { handler, sent } = harness();
+  await handler(dm('.ملصق'));
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].body, /رد على صورة/);
+});
+
+test('a picture sent in the chat is remembered for the next .ملصق', async () => {
+  const { handler, values } = harness();
+  const photo = { key: { id: 'img9', remoteJid: ME }, message: { imageMessage: { mimetype: 'image/jpeg' } } };
+  await handler(dm('', { quoted: photo, text: '' }));
+  assert.ok(values.get(`kinbot:lastimg:${ME}`));
+});
+
 test('.ملصق without a photo asks for one', async () => {
   const { handler, sent } = harness();
   await handler(dm('.ملصق'));

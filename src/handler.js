@@ -319,19 +319,40 @@ export function createHandler({
     }
   }
 
+  // Three places a picture can come from, in order: the message the command
+  // replied to (or the photo it is written on), then the last picture sent in
+  // this chat. People do not reliably use WhatsApp's Reply.
+  async function resolveStickerSource({ chatId, quoted }) {
+    if (quoted && responder.hasMedia && responder.hasMedia(quoted)) {
+      return { source: quoted, from: 'reply' };
+    }
+    const saved = await kv.getValue(lastImageKey(chatId));
+    if (!saved) return null;
+    try {
+      const parsed = JSON.parse(saved);
+      if (!parsed?.message) return null;
+      return { source: { key: parsed.key, message: parsed.message }, from: 'last-image' };
+    } catch {
+      return null;
+    }
+  }
+
+  function lastImageKey(chatId) {
+    return `kinbot:lastimg:${chatId}`;
+  }
+
   async function makeSticker({ chatId, quoted }) {
-    // Whether there is a picture to convert is decided once, before anything is
-    // said, so the bot never announces a sticker and then claims it saw no picture.
-    const hasPicture = Boolean(quoted) && Boolean(responder.hasMedia && responder.hasMedia(quoted));
-    logger.log(`sticker: media=${hasPicture} ${shapeOf(quoted)}`);
-    if (!hasPicture) {
-      logger.log('sticker: asking for a photo');
+    // The picture is resolved before anything is said, so the bot never
+    // announces a conversion and then claims it saw no picture.
+    const resolved = await resolveStickerSource({ chatId, quoted });
+    logger.log(`sticker: source=${resolved ? resolved.from : 'none'} ${shapeOf(quoted)}`);
+    if (!resolved) {
       await reply(chatId, M.stickerNeedsPhoto(), quoted);
       return;
     }
     await reply(chatId, M.stickerWorking(), quoted);
     try {
-      const buffer = await responder.downloadMedia(quoted);
+      const buffer = await responder.downloadMedia(resolved.source);
       if (!buffer) {
         logger.log(`sticker: no image found in the replied message (${shapeOf(quoted)})`);
         await reply(chatId, M.stickerNeedsPhoto(), quoted);
@@ -547,6 +568,14 @@ export function createHandler({
     if (interactiveId.startsWith('cmd:')) {
       incomingText = COMMAND_TRIGGERS[interactiveId.slice('cmd:'.length)] || '';
       if (!incomingText) return;
+    }
+
+    // Keep the last picture this chat sent, so .ملصق works without a Reply.
+    if (responder.hasMedia && responder.hasMedia(quoted)) {
+      const saved = JSON.stringify({ key: quoted.key, message: quoted.message });
+      if (saved.length < 8000) {
+        await kv.setValue(lastImageKey(chatId), saved, 172800);
+      }
     }
 
     const command = parseCommand(incomingText);
