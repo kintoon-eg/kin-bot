@@ -60,8 +60,8 @@ export const windowClosed = () =>
 
 export const notAllowed = () => 'الرقم ده مش مسموح له يستخدم البوت.';
 
-export const unknown = (build = '') =>
-  `مش فاهم الأمر. ابعت .اوامر عشان تشوف الأوامر المتاحة.${build ? ` · ${build}` : ''}`;
+// The old "مش فاهم الأمر" reply is deliberately gone (Kin, 11 Dec): anything
+// that is not a real command gets no reply at all. Do not bring it back.
 
 // --- لعبة احزر ---
 

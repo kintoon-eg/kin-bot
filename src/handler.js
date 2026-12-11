@@ -1598,11 +1598,13 @@ export function createHandler({
       return;
     }
     if (command.type === 'unknown') {
-      // In a group, unparsed chatter is not our business.
-      if (!isGroup) {
-        logger.log(`dm: id=${messageId} build=${BUILD} branch=unknown`);
-        await reply(chatId, M.unknown(BUILD), quoted);
-      }
+      // Kin's rule (11 Dec): anything that is not a real command gets no reply
+      // at all, in a DM or in a group. The old "مش فاهم الأمر" line annoyed
+      // people, so it is gone; the message is logged so we can still see it
+      // arrived. Silence is the answer.
+      logger.log(
+        `ignored: id=${messageId} build=${BUILD} ${isGroup ? `group=${chatId}` : 'dm'} chars=${String(incomingText || '').length} text=${JSON.stringify(String(incomingText || '').slice(0, 60))}`,
+      );
       return;
     }
 

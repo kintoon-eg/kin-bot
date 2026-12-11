@@ -225,9 +225,10 @@ test('a switched-off model answers nothing, and says nothing about it', async ()
     ai: { provider: { enabled: false, reason: 'no key' }, budget: createAiBudget(), askModel: async () => 'x' },
   });
   await handler(dm('ازيك', { mentionedBot: true }));
-  // Whatever comes back is the bot's ordinary hint, never a model answer.
+  // With the model off there is no answer at all: no model text, and no
+  // "not understood" hint either.
   assert.equal(sent.some((item) => /x/.test(item.body || '')), false);
-  assert.equal(sent.some((item) => /\.اوامر/.test(item.body || '')), true);
+  assert.equal(sent.length, 0, 'a message that is not a command gets no reply');
 });
 
 test('.اسأل with no key says it cannot answer, once', async () => {

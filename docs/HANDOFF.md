@@ -59,6 +59,10 @@ Every capability sits behind its own flag. Set them in the Render dashboard.
 - Never claim a fix without evidence from the live logs or a rendered frame.
 - Keep every capability behind its own env flag, and never print a key.
 - Do not delete the WhatsApp session.
+- Silence for anything that is not a command (11 Dec): no "مش فاهم الأمر" reply, in
+  DMs or groups. A message that parses to no command is logged as
+  `ignored: ...` and answered with nothing. Group welcome and goodbye are
+  membership events and still fire.
 
 ## Known issues that are not bugs
 

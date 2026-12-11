@@ -59,7 +59,7 @@ function setup(overrides = {}) {
     responder,
     downloader,
     limiter,
-    logger,
+    logger: overrides.logger || logger,
     startedAt: Date.now() - 65 * 60 * 1000,
     nameResolver: overrides.nameResolver || (async () => 'أحمد'),
     ...(overrides.commands ? { commands: overrides.commands } : {}),
@@ -158,13 +158,36 @@ test('a bare link in a group is just a link', async () => {
   assert.equal(calls.length, 0);
 });
 
-test('ordinary group chatter is ignored, but a stranger gets an answer in a DM', async () => {
+test('ordinary chatter is ignored in a group and in a DM alike', async () => {
   const { handler, calls } = setup();
   await handler(group('ازيك يا جماعة'));
   assert.equal(calls.length, 0);
   await handler(dm('ازيك'));
+  assert.equal(calls.length, 0, 'a message that is not a command gets no reply');
+});
+
+test('an ordinary message in a DM gets no reply at all, and is logged', async () => {
+  const lines = [];
+  const { handler, calls } = setup({
+    logger: { log: (line) => lines.push(line), warn() {}, error() {} },
+  });
+  await handler(dm('ازيك يا بوت'));
+  assert.equal(calls.length, 0);
+  assert.ok(lines.some((line) => line.startsWith('ignored:')), lines.join(' | '));
+});
+
+test('an ordinary message in a group gets no reply at all', async () => {
+  const { handler, calls } = setup();
+  await handler(group('ازيك يا شباب'));
+  assert.equal(calls.length, 0);
+});
+
+test('a real command still answers after the silent path', async () => {
+  const { handler, calls } = setup();
+  await handler(dm('كلام عادي'));
+  await handler(dm('.نقاطي'));
   assert.equal(calls.length, 1);
-  assert.match(calls[0].body, /\.اوامر/);
+  assert.equal(calls[0].kind, 'text');
 });
 
 test('a group outside the allow list gets nothing', async () => {
