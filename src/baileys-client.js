@@ -239,6 +239,24 @@ export function createBaileysBot({
           .filter(Boolean);
         const types = people.map((person) => (person.jidType === 'lid' && !person.mentionJid ? 'lid-only' : person.jidType));
         if (types.length) logger.log(`group participants: jid types ${types.join(',')}`);
+        // A lid is not a phone number. Group metadata is where WhatsApp keeps
+        // the phone jid for each member, so resolve through it before building
+        // any mention; the given id stays the fallback, which is what worked.
+        const metadata = await groupMetadata(groupId).catch(() => null);
+        const phoneByJid = new Map();
+        for (const entry of metadata?.participants || []) {
+          const phone = String(entry.phoneNumber || entry.jid || '');
+          if (!phone || phone.endsWith('@lid')) continue;
+          if (entry.id) phoneByJid.set(String(entry.id), phone);
+          if (entry.lid) phoneByJid.set(String(entry.lid), phone);
+        }
+        for (const person of people) {
+          if (!person.mentionJid && phoneByJid.has(person.jid)) {
+            person.mentionJid = phoneByJid.get(person.jid);
+          }
+        }
+        const resolved = people.filter((person) => person.mentionJid).length;
+        if (people.length) logger.log(`group participants: phone jid resolved for ${resolved} of ${people.length}`);
         const info = await groupInfo(groupId);
         await onGroupParticipants({
           groupId,

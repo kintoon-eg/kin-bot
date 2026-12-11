@@ -839,6 +839,15 @@ export function createHandler({
   // participants update twice, and a re-add shortly after a leave is the same
   // person, not two welcomes.
   const greeted = new Map();
+  const ADD_SETTLE_MS = 1500;
+
+  // The same text with the mention token taken out, for the retry.
+  function stripMention(text) {
+    return text
+      .split('\n')
+      .map((line) => (line.includes('@') ? line.replace(/@\S+/g, '').replace(/[ \t]{2,}/g, ' ').trimEnd() : line))
+      .join('\n');
+  }
   const GREET_AGAIN_MS = 10 * 60 * 1000;
   const GREETED_LIMIT = 500;
 
@@ -882,9 +891,10 @@ export function createHandler({
       // with the contact's name, which is how WhatsApp shows a joiner itself.
       // A lid is not a phone number, so a lid without a phone jid gets no
       // mention at all rather than a message WhatsApp will silently drop.
+      // Prefer the phone jid the group metadata gave us; fall back to the id we
+      // were handed, which is what the version Kin saw render used.
       const jidType = String(participant?.jidType || '');
-      const mentionJid = String(participant?.mentionJid || '');
-      const usable = jidType === 'lid' ? mentionJid : jid;
+      const usable = String(participant?.mentionJid || '') || jid;
       const mention = usable ? usable.split('@')[0].split(':')[0] : '';
       const placeholder = '\u0000mention\u0000';
       let text =
@@ -907,6 +917,11 @@ export function createHandler({
 
       const mentions = mention ? [usable] : [];
       const banner = M.WELCOME_BANNER_URL;
+      if (action === 'add') {
+        // The add stanza lands while the group's member list is still settling;
+        // sending into that gap is what the server answers with smax-invalid.
+        await new Promise((resolve) => setTimeout(resolve, ADD_SETTLE_MS));
+      }
       try {
         const sent = banner
           ? await responder.sendImageUrl({ chatId: groupId, url: banner, caption: text, mentions })
@@ -919,6 +934,16 @@ export function createHandler({
         );
       } catch (err) {
         logger.warn(`welcome ${action} failed: ${err.message}`);
+        if (mentions.length) {
+          // One retry with the mention stripped, and only one.
+          try {
+            const retry = await responder.sendMention({ chatId: groupId, text: stripMention(text), mentions: [] });
+            logger.log(`welcome: ${action} retried without mention id=${retry?.key?.id || 'none'}`);
+            continue;
+          } catch (second) {
+            logger.warn(`welcome ${action} retry failed: ${second.message}`);
+          }
+        }
         if (banner) {
           // The banner is the only thing that failed: the words still go out once.
           try {

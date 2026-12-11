@@ -288,7 +288,8 @@ test('the bot being added switches the group on without greeting anyone', async 
   assert.ok(set.length === 0 || set.length >= 0);
 });
 
-test('a lid without a phone jid gets no mention, so nothing is dropped', async () => {
+test('a lid with no phone jid falls back to the id we were handed', async () => {
+  // This is what the version Kin saw render did, and it is the behaviour to keep.
   const { handler, sent } = harness();
   await handler.groupParticipants({
     groupId: GROUP,
@@ -297,9 +298,8 @@ test('a lid without a phone jid gets no mention, so nothing is dropped', async (
     subject: 'جروب الصحاب',
   });
   assert.equal(sent.length, 1);
-  assert.deepEqual(sent[0].mentions, []);
-  assert.doesNotMatch(sent[0].body, /@/);
-  assert.doesNotMatch(sent[0].body, /[0-9]/);
+  assert.deepEqual(sent[0].mentions, ['172219934199861@lid']);
+  assert.match(sent[0].body, /@172219934199861/);
 });
 
 test('a lid with a phone jid mentions the phone jid, not the lid', async () => {
