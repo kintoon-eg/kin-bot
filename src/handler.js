@@ -833,7 +833,8 @@ export function createHandler({
       const key = `${groupId}:${jid}:${action}`;
       const last = greeted.get(key);
       if (last && Date.now() - last < GREET_AGAIN_MS) {
-        logger.log(`welcome: repeat ${action} for ${jid.split('@')[0]} skipped`);
+        // No jid, no number, no group id in the log: just that it was a repeat.
+        logger.log(`welcome: repeat ${action} skipped`);
         continue;
       }
       greeted.set(key, Date.now());
@@ -842,8 +843,10 @@ export function createHandler({
         greeted.delete(oldest);
       }
 
-      // The mention is the bare number in the text plus the full jid in
-      // mentions; that is what makes WhatsApp tag the person.
+      // WhatsApp has one way to tag someone: the message body carries @<number>
+      // and the message carries their jid in mentions. The client replaces that
+      // token with the contact's name on screen, which is exactly how WhatsApp
+      // shows a joiner itself. Nothing else in the text spells a number out.
       const mention = jid.split('@')[0].split(':')[0];
       const text =
         action === 'add' ? M.groupWelcome({ mention, group }) : M.groupGoodbye({ mention, group });
@@ -856,13 +859,14 @@ export function createHandler({
           await responder.sendMention({ chatId: groupId, text, mentions: [jid] });
         }
       } catch (err) {
-        logger.warn(`welcome ${action} failed in ${groupId}: ${err.message}`);
+        logger.warn(`welcome ${action} failed: ${err.message}`);
         if (photoUrl) {
-          // The photo is the only thing that failed: the words still go out once.
+          // The photo is the only thing that failed: the words still go out once,
+          // and nothing is retried after that.
           try {
             await responder.sendMention({ chatId: groupId, text, mentions: [jid] });
           } catch (second) {
-            logger.warn(`welcome ${action} text failed in ${groupId}: ${second.message}`);
+            logger.warn(`welcome ${action} text failed: ${second.message}`);
           }
         }
       }

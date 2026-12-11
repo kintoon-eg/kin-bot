@@ -164,3 +164,65 @@ test('promotions and demotions are not greeted', async () => {
   }
   assert.equal(sent.length, 0);
 });
+
+test('no digits appear anywhere except inside the one mention token', async () => {
+  const { handler, sent } = harness();
+  await handler.groupParticipants({
+    groupId: GROUP,
+    action: 'add',
+    participants: [person({ photoUrl: 'https://example.invalid/me.jpg' })],
+    subject: 'جروب الصحاب',
+  });
+  const body = sent[0].caption;
+  // Exactly one mention token, and nothing else numeric in the words.
+  assert.equal((body.match(/@201111111111/g) || []).length, 1);
+  assert.equal(body.replace(/@201111111111/g, '').match(/[0-9]/), null);
+  assert.equal((body.match(/@/g) || []).length, 1);
+});
+
+test('the logs carry no jid, no number and no photo url', async () => {
+  const lines = [];
+  const { handler } = (() => {
+    const sent = [];
+    const responder = {
+      async sendText() {},
+      async sendImageUrl() {},
+      async sendMention({ text, mentions }) { sent.push({ text, mentions }); },
+      async sendImage() {}, async sendImageBuffer() {}, async sendVideo() {}, async sendFile() {},
+      async sendSticker() {}, async downloadMedia() { return null; },
+      hasMedia() { return false; }, isEphemeralMedia() { return false; },
+      async groupAdmins() { return []; }, async isAdmin() { return true; },
+      async isBotAdmin() { return true; }, async setGroupAnnouncement() {},
+    };
+    const h = createHandler({
+      config: {}, responder, downloader: {},
+      limiter: createRateLimiter({ windowMs: 60000, max: 10, dailyMax: 100 }),
+      logger: { log: (m) => lines.push(String(m)), warn: (m) => lines.push(String(m)), error() {} },
+      characters: [],
+      groupSettings: { async welcomeEnabled() { return true; }, async setWelcome() { return true; } },
+    });
+    return { handler: h, sent };
+  })();
+
+  const event = {
+    groupId: GROUP,
+    action: 'add',
+    participants: [person({ photoUrl: 'https://example.invalid/me.jpg' })],
+    subject: 'جروب الصحاب',
+  };
+  await handler.groupParticipants(event);
+  await handler.groupParticipants(event);
+  const text = lines.join('\n');
+  assert.doesNotMatch(text, /201111111111/);
+  assert.doesNotMatch(text, /@s\.whatsapp\.net/);
+  assert.doesNotMatch(text, /g\.us/);
+  assert.doesNotMatch(text, /https?:/);
+});
+
+test('an admin edit of a member is never a join', async () => {
+  const { handler, sent } = harness();
+  for (const action of ['promote', 'demote', 'modify']) {
+    await handler.groupParticipants({ groupId: GROUP, action, participants: [person()], subject: 'جروب' });
+  }
+  assert.equal(sent.length, 0);
+});
