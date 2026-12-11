@@ -18,7 +18,7 @@ import { imageToSticker } from './sticker.js';
 import { directMediaTypeOf, audioInfoOf } from './message-text.js';
 import { answerWithModel, createAiBudget, shouldAnswer } from './ai/reply.js';
 import { transcribeAudio, transcribeWithGroq, isAudioMime } from './ai/transcribe.js';
-import { speak, DEFAULT_TTS_MODEL, DEFAULT_TTS_VOICE } from './ai/speech.js';
+import { speak, speakWithGroq, DEFAULT_TTS_MODEL, DEFAULT_TTS_VOICE, GROQ_TTS_MODEL } from './ai/speech.js';
 import { pcmToVoiceNote } from './voice.js';
 import { BUILD } from './build.js';
 import { askModel, providerFromEnv, providerChainFromEnv } from './ai/provider.js';
@@ -74,6 +74,10 @@ export function createHandler({
     groq: providerChainFromEnv().find((item) => item.name === 'groq') || null,
     ttsModel: process.env.AI_TTS_MODEL || DEFAULT_TTS_MODEL,
     ttsVoice: process.env.AI_TTS_VOICE || DEFAULT_TTS_VOICE,
+    groqTtsModel: process.env.GROQ_TTS_MODEL || GROQ_TTS_MODEL,
+    groqTtsVoice: process.env.GROQ_TTS_VOICE || 'tara',
+    // VOICE_ENGINE=groq or gemini pins one; anything else uses the order above.
+    engine: String(process.env.VOICE_ENGINE || 'auto').toLowerCase(),
   },
   prayerApi = { fetchTimings },
   githubApi = { parseRepo, downloadRepoZip },
@@ -1199,11 +1203,36 @@ export function createHandler({
           // path is off or fails, the text still goes out rather than nothing.
           if ((voiceNote || askedForVoice || voiceChat) && voiceApi?.replyEnabled) {
             try {
-              const speech = await speak(voiceApi.provider, {
-                text: answer.reply,
-                model: voiceApi.ttsModel,
-                voice: voiceApi.ttsVoice,
-              });
+              // Voice engine order: Groq's Arabic model when its key exists (100 a
+              // day), then Gemini's TTS (10 a day). Both go through the same
+              // converter, so the note is identical in shape whichever speaks.
+              const engines = [];
+              if (voiceApi.groq && voiceApi.engine !== 'gemini') {
+                engines.push(async () => speakWithGroq(voiceApi.groq, {
+                  text: answer.reply,
+                  model: voiceApi.groqTtsModel,
+                  voice: voiceApi.groqTtsVoice,
+                }));
+              }
+              if (voiceApi.engine !== 'groq') {
+                engines.push(async () => speak(voiceApi.provider, {
+                  text: answer.reply,
+                  model: voiceApi.ttsModel,
+                  voice: voiceApi.ttsVoice,
+                }));
+              }
+              let speech = null;
+              let lastVoiceError = null;
+              for (const engine of engines) {
+                try {
+                  speech = await engine();
+                  break;
+                } catch (err) {
+                  lastVoiceError = err;
+                  logger.warn(`voice: engine failed (${err.message})`);
+                }
+              }
+              if (!speech) throw lastVoiceError || new Error('no voice engine');
               const note = await pcmToVoiceNote(speech);
               await responder.sendVoice({ chatId, buffer: note.buffer, mimetype: note.mimetype, quoted });
               logger.log(`voice: replied with a voice note (${note.buffer.length} bytes)`);

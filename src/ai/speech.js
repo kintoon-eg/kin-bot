@@ -2,6 +2,33 @@
 // the opus that WhatsApp wants for a voice note.
 
 export const DEFAULT_TTS_MODEL = 'gemini-3.8-flash-tts';
+export const GROQ_TTS_MODEL = 'canopylabs/orpheus-arabic-saudi';
+
+// Groq's Arabic voice model: 100 requests a day on the free tier, which is ten
+// times Gemini's free voice allowance. Its voice names are its own, not ours.
+export async function speakWithGroq(provider, { text, model = GROQ_TTS_MODEL, voice = 'tara' }, { fetchImpl = fetch } = {}) {
+  if (!provider?.enabled) throw new Error('groq off');
+  const said = String(text || '').trim();
+  if (!said) throw new Error('nothing to say');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 30000);
+  try {
+    const response = await fetchImpl(`${provider.baseUrl}/audio/speech`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${provider.apiKey}` },
+      body: JSON.stringify({ model, input: said, voice, response_format: 'wav' }),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      const detail = typeof response.text === 'function' ? await response.text().catch(() => '') : '';
+      throw new Error(`tts ${response.status} ${String(detail).replace(/\s+/g, ' ').slice(0, 200)}`.trim());
+    }
+    const buffer = Buffer.from(await response.arrayBuffer());
+    return { pcm: buffer, sampleRate: 24000, mime: 'audio/wav', seconds: null, engine: 'groq' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 export const DEFAULT_TTS_VOICE = 'Charon';
 
 export async function speak(

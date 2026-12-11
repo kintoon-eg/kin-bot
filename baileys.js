@@ -20,6 +20,9 @@ import { createImageCache, loadPool } from './src/character-pool.js';
 import { createBaileysBot, createResponder } from './src/baileys-client.js';
 import { searchImages } from './src/images.js';
 import { providerFromEnv, providerChainFromEnv } from './src/ai/provider.js';
+import { speakWithGroq } from './src/ai/speech.js';
+import { pcmToVoiceNote } from './src/voice.js';
+import { spawn } from 'node:child_process';
 
 export function createStatusServer({ config, state }) {
   function authorised(url) {
@@ -33,6 +36,45 @@ export function createStatusServer({ config, state }) {
     if (url.pathname === '/health') {
       res.writeHead(200, { 'Content-Type': 'text/plain' });
       res.end('ok');
+      return;
+    }
+
+    // Temporary, token-guarded voice engine check: Groq first, then Gemini, with
+    // the ogg decoded again so the numbers are measured.
+    if (req.method === 'POST' && url.pathname === '/voicecheck') {
+      const expected = String(process.env.AI_SELFTEST || '');
+      if (!expected || String(req.headers['x-selftest'] || '') !== expected) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('not found');
+        return;
+      }
+      const groq = providerChainFromEnv().find((item) => item.name === 'groq') || null;
+      const out = {};
+      const text = 'أهلاً بيك يا غالي، أنا كين بوت، تحت أمرك في أي وقت.';
+      if (groq) {
+        try {
+          const started = Date.now();
+          const speech = await speakWithGroq(groq, { text, voice: process.env.GROQ_TTS_VOICE || 'tara' });
+          const note = await pcmToVoiceNote(speech);
+          const fs = await import('node:fs/promises');
+          await fs.writeFile('/tmp/vc-groq.ogg', note.buffer);
+          const probed = await new Promise((resolve) => {
+            const ff = spawn('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_name,sample_rate,channels', '-of', 'json', '/tmp/vc-groq.ogg']);
+            let buf = '';
+            ff.stdout.on('data', (c) => { buf += String(c); });
+            ff.on('close', () => resolve(buf.trim()));
+            ff.on('error', (e) => resolve(`ffprobe error ${e.message}`));
+          });
+          out.groq = { ok: true, bytes: speech.pcm.length, ogg: note.buffer.length, ms: Date.now() - started, probed };
+        } catch (err) {
+          out.groq = { ok: false, error: err.message };
+        }
+      } else {
+        out.groq = { ok: false, error: 'no groq key' };
+      }
+      console.log(`voice: engine check groq=${out.groq.ok ? out.groq.ogg : out.groq.error}`);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(out));
       return;
     }
 
