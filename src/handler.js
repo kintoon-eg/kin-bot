@@ -363,7 +363,7 @@ export function createHandler({
     // The picture is resolved before anything is said, so the bot never
     // announces a conversion and then claims it saw no picture.
     const resolved = await resolveStickerSource({ chatId, senderId, quoted });
-    logger.log(`sticker: source=${resolved ? resolved.from : 'none'} ${shapeOf(quoted)}`);
+    logger.log(`sticker: id=${quoted?.key?.id || 'none'} source=${resolved ? resolved.from : 'none'} ${shapeOf(quoted)}`);
     if (!resolved) {
       await reply(chatId, M.stickerNeedsPhoto(), quoted);
       return;
