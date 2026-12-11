@@ -19,7 +19,7 @@ import { preload as preloadManhwaIndex, search as searchManhwaIndex } from './sr
 import { createImageCache, loadPool } from './src/character-pool.js';
 import { createBaileysBot, createResponder } from './src/baileys-client.js';
 import { searchImages } from './src/images.js';
-import { providerFromEnv } from './src/ai/provider.js';
+import { providerFromEnv, providerChainFromEnv } from './src/ai/provider.js';
 
 export function createStatusServer({ config, state }) {
   function authorised(url) {
@@ -285,8 +285,11 @@ async function main() {
     }
   }
 
-  const bootAi = providerFromEnv();
-  console.log(`ai: provider ${bootAi.name}, model ${bootAi.model}, enabled ${bootAi.enabled}`);
+  const bootChain = providerChainFromEnv();
+  const bootAi = bootChain[0] || providerFromEnv();
+  console.log(
+    `ai: chain ${bootChain.map((item) => `${item.name}:${item.model}`).join(' -> ') || 'off'} (enabled ${Boolean(bootChain.length)})`,
+  );
   console.log(
     `voice: in ${String(process.env.VOICE_ENABLED || '1') !== '0'} reply ${String(process.env.VOICE_REPLY_ENABLED || '1') !== '0'} ` +
     `tts ${process.env.AI_TTS_MODEL || 'gemini-3.8-flash-tts'} voice ${process.env.AI_TTS_VOICE || 'Charon'}`,

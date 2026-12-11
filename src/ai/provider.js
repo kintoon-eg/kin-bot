@@ -37,21 +37,54 @@ export function providerFromEnv(env = process.env) {
 // its own daily budget is worth more than any retry.
 export const DEFAULT_MODEL_CHAIN = 'gemini-flash-latest,gemini-flash-lite-latest,gemini-3.8-flash-lite,gemini-2.5-flash-lite';
 
-// Ask with the first model, and move down the chain only when Google says the
-// quota for that model is spent (429) or the model is gone (404). Whatever
-// answered sticks, so the next message starts where this one succeeded.
-export async function askModel(provider, request, options = {}) {
-  if (provider?.name !== 'gemini') return askOpenAiCompatible(provider, request, options);
-  const chain = [provider.model, ...(provider.models || [])].filter((item, index, all) => item && all.indexOf(item) === index);
+// A provider list, best first. Groq's free tier is 1,000 requests a day against
+// Google's 20, so it goes first when its key exists; Gemini stays as the fallback
+// and as the voice engine, where it is already proven.
+export function providerChainFromEnv(env = process.env) {
+  const chain = [];
+  const groqKey = String(env.GROQ_API_KEY || '').trim();
+  if (groqKey && String(env.AI_ENABLED || '1') !== '0') {
+    chain.push({
+      name: 'groq',
+      enabled: true,
+      apiKey: groqKey,
+      baseUrl: String(env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1').replace(/\/+$/, ''),
+      model: String(env.GROQ_MODEL || 'openai/gpt-oss-120b'),
+      models: String(env.GROQ_MODEL_CHAIN || 'openai/gpt-oss-120b,openai/gpt-oss-20b,qwen/qwen3.8-27b')
+        .split(',')
+        .map((item) => item.trim())
+        .filter(Boolean),
+    });
+  }
+  const gemini = providerFromEnv(env);
+  if (gemini.enabled) chain.push(gemini);
+  return chain;
+}
+
+// Ask down the whole chain: each provider's models in order, moving on only when
+// a model says its quota is spent (429), it is gone (404), or the service is
+// briefly unavailable (503). Anything else is a real error and stops the walk.
+export async function askModel(providerOrChain, request, options = {}) {
+  const chain = (Array.isArray(providerOrChain) ? providerOrChain : [providerOrChain]).filter(Boolean);
   let lastError = null;
-  for (const model of chain) {
-    try {
-      return await askGemini({ ...provider, model }, request, options);
-    } catch (err) {
-      lastError = err;
-      const status = Number((String(err.message).match(/^(?:model|tts|transcribe) (\d{3})/) || [])[1] || 0);
-      if (status !== 429 && status !== 404) throw err;
-      if (options.onModelFail) options.onModelFail({ model, status, error: err });
+  for (const provider of chain) {
+    if (!provider.enabled) {
+      lastError = new Error(provider.reason || 'off');
+      continue;
+    }
+    const models = [provider.model, ...(provider.models || [])].filter((item, index, all) => item && all.indexOf(item) === index);
+    for (const model of models) {
+      try {
+        const one = { ...provider, model };
+        return provider.name === 'gemini'
+          ? await askGemini(one, request, options)
+          : await askOpenAiCompatible(one, request, options);
+      } catch (err) {
+        lastError = err;
+        const status = Number((String(err.message).match(/^(?:model|tts|transcribe) (\d{3})/) || [])[1] || 0);
+        if (status !== 429 && status !== 404 && status !== 503) throw err;
+        if (options.onModelFail) options.onModelFail({ provider: provider.name, model, status, error: err });
+      }
     }
   }
   throw lastError || new Error('model unavailable');

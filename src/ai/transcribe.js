@@ -7,6 +7,28 @@ const TRANSCRIBE_PROMPT =
   'اكتب بالحرف الكلام اللي في التسجيل ده. اللهجة مصرية. ' +
   'اكتب الكلام بس من غير أي تعليق أو ترجمة أو وصف، ولو مفيش كلام مفهوم اكتب: (مفيش كلام).';
 
+// Groq runs whisper on its free tier (2,000 requests a day), so a voice note
+// costs none of Google's 20. Same contract: audio in, text out.
+export async function transcribeWithGroq(provider, { buffer, mimetype = 'audio/ogg' }, { fetchImpl = fetch } = {}) {
+  if (!provider?.enabled) throw new Error('groq off');
+  const form = new FormData();
+  form.append('file', new Blob([buffer], { type: mimetype }), 'note.ogg');
+  form.append('model', String(provider.transcribeModel || 'whisper-large-v3-turbo'));
+  form.append('language', 'ar');
+  form.append('response_format', 'json');
+  const response = await fetchImpl(`${provider.baseUrl}/audio/transcriptions`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${provider.apiKey}` },
+    body: form,
+  });
+  if (!response.ok) {
+    const detail = typeof response.text === 'function' ? await response.text().catch(() => '') : '';
+    throw new Error(`transcribe ${response.status} ${String(detail).replace(/\s+/g, ' ').slice(0, 160)}`.trim());
+  }
+  const payload = await response.json();
+  return String(payload?.text || '').trim();
+}
+
 export function isAudioMime(mimetype = '') {
   return /^audio\//i.test(String(mimetype));
 }

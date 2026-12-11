@@ -256,14 +256,18 @@ test('a busy model is tried once more before the answer counts as failed', async
   assert.equal(text, 'أهلاً');
 });
 
-test('two busy answers in a row still report the status', async () => {
+test('when every model is busy, the walk ends and the status is reported', async () => {
   const provider = providerFromEnv({ AI_API_KEY: 'k' });
   let calls = 0;
+  const seen = [];
   await assert.rejects(
     askModel(provider, { messages: [], maxTokens: 10, timeoutMs: 2000 }, {
       fetchImpl: async () => { calls += 1; return { ok: false, status: 503 }; },
+      onModelFail: ({ model }) => seen.push(model),
     }),
     /model 503/,
   );
-  assert.equal(calls, 2);
+  // Each model in the chain gets its own retry before the walk gives up.
+  assert.ok(calls >= 2);
+  assert.equal(seen.length, new Set([provider.model, ...(provider.models || [])]).size);
 });

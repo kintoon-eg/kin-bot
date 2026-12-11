@@ -17,11 +17,11 @@ import { downloadRepoZip, parseRepo } from './github-zip.js';
 import { imageToSticker } from './sticker.js';
 import { directMediaTypeOf, audioInfoOf } from './message-text.js';
 import { answerWithModel, createAiBudget, shouldAnswer } from './ai/reply.js';
-import { transcribeAudio, isAudioMime } from './ai/transcribe.js';
+import { transcribeAudio, transcribeWithGroq, isAudioMime } from './ai/transcribe.js';
 import { speak, DEFAULT_TTS_MODEL, DEFAULT_TTS_VOICE } from './ai/speech.js';
 import { pcmToVoiceNote } from './voice.js';
 import { BUILD } from './build.js';
-import { askModel, providerFromEnv } from './ai/provider.js';
+import { askModel, providerFromEnv, providerChainFromEnv } from './ai/provider.js';
 import { generateImage } from './image-gen.js';
 import { buildBladeAddon } from './minecraft.js';
 import { textDocument, writeTempDocument } from './documents.js';
@@ -35,6 +35,19 @@ import { largerCover } from './kitsu.js';
 import { guessContent, menuContent } from './interactive.js';
 import { messageForError } from './errors.js';
 import * as M from './messages.js';
+
+// The text answer walks the provider chain (Groq first when its key exists, then
+// Gemini), so a spent daily quota on one is not the end of the day.
+function defaultAiApi() {
+  const chain = providerChainFromEnv();
+  const primary = chain[0] || providerFromEnv();
+  return {
+    provider: primary,
+    chain,
+    askModel: (provider, request, options) => askModel(chain.length ? chain : provider, request, options),
+    budget: createAiBudget(),
+  };
+}
 
 export function createHandler({
   config,
@@ -51,13 +64,14 @@ export function createHandler({
   guess = { durationMs: 60000, attempts: 2 },
   groupSettings = { welcomeEnabled: async () => true, setWelcome: async () => false },
   kv = { getValue: async () => null, setValue: async () => false },
-  aiApi = { provider: providerFromEnv(), askModel, budget: createAiBudget() },
+  aiApi = defaultAiApi(),
   // Voice notes in, and (when the flag is on) voice notes back. Its own provider
   // handle so voice can be switched off without touching text chat.
   voiceApi = {
-    enabled: String(process.env.VOICE_ENABLED || '1') !== '0' && providerFromEnv().enabled,
+    enabled: String(process.env.VOICE_ENABLED || '1') !== '0' && providerChainFromEnv().length > 0,
     replyEnabled: String(process.env.VOICE_REPLY_ENABLED || '1') !== '0',
     provider: providerFromEnv(),
+    groq: providerChainFromEnv().find((item) => item.name === 'groq') || null,
     ttsModel: process.env.AI_TTS_MODEL || DEFAULT_TTS_MODEL,
     ttsVoice: process.env.AI_TTS_VOICE || DEFAULT_TTS_VOICE,
   },
@@ -1106,7 +1120,15 @@ export function createHandler({
         try {
           const buffer = await responder.downloadMedia(quoted);
           if (buffer && buffer.length) {
-            const said = await transcribeAudio(voiceApi.provider, { buffer, mimetype: media.mimetype });
+            let said = '';
+            if (voiceApi.groq) {
+              try {
+                said = await transcribeWithGroq(voiceApi.groq, { buffer, mimetype: media.mimetype });
+              } catch (err) {
+                logger.warn(`voice: groq transcribe failed (${err.message})`);
+              }
+            }
+            if (!said) said = await transcribeAudio(voiceApi.provider, { buffer, mimetype: media.mimetype });
             if (said) {
               incomingText = said;
               voiceNote = { seconds: media.seconds || 0 };
