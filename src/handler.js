@@ -18,6 +18,8 @@ import { imageToSticker } from './sticker.js';
 import { directMediaTypeOf } from './message-text.js';
 import { answerWithModel, createAiBudget, shouldAnswer } from './ai/reply.js';
 import { askModel, providerFromEnv } from './ai/provider.js';
+import { generateImage } from './image-gen.js';
+import { buildBladeAddon } from './minecraft.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
 import { genreFor, popularByGenre, searchManhwa } from './anilist.js';
@@ -47,7 +49,7 @@ export function createHandler({
   githubApi = { parseRepo, downloadRepoZip },
   stickerLib = { imageToSticker },
   pinterestApi = { fetchPinImage, findPinUrl },
-  imageApi = { searchImages },
+  imageApi = { searchImages, generateImage },
   manhwaApi = { searchManhwa, popularByGenre, genreFor },
   arabicApi = { arabicDescription, searchTermFor },
   coverApi = { largerCover },
@@ -542,6 +544,82 @@ export function createHandler({
       return { buffer, mimetype: url.endsWith('.png') ? 'image/png' : 'image/jpeg' };
     } catch {
       return null;
+    }
+  }
+
+  // Pollinations is free and needs no key, but it allows one image every 45
+  // seconds from one address, so the gap is enforced here for the whole bot.
+  const DRAW_GAP_MS = 45000;
+  let lastDrawAt = 0;
+
+  async function sendDrawing({ chatId, description, quoted }) {
+    const word = String(description || '').trim();
+    if (!word) {
+      await reply(chatId, M.drawUsage(), quoted);
+      return;
+    }
+    const waitMs = DRAW_GAP_MS - (Date.now() - lastDrawAt);
+    if (waitMs > 0) {
+      await reply(chatId, M.drawBusy({ seconds: Math.ceil(waitMs / 1000) }), quoted);
+      return;
+    }
+    lastDrawAt = Date.now();
+    const startedAt = Date.now();
+    try {
+      // The image model reads English best; Arabic gets translated first and
+      // falls back to what was typed if the translator is down.
+      let prompt = word;
+      if (/[\u0600-\u06ff]/.test(word) && arabicApi.translateToEnglish) {
+        const english = await arabicApi.translateToEnglish(word);
+        if (english) prompt = english;
+      }
+      const image = await imageApi.generateImage(prompt);
+      const { imageSize } = await import('./images.js');
+      const size = imageSize(image.buffer);
+      await responder.sendImageBuffer({
+        chatId,
+        buffer: image.buffer,
+        mimetype: image.mimetype,
+        width: size.width,
+        height: size.height,
+        caption: M.drawCaption({ text: word }),
+        quoted,
+      });
+      logger.log(`draw: sent ${Math.round(image.buffer.length / 1024)}KB in ${Date.now() - startedAt}ms`);
+    } catch (err) {
+      logger.warn(`draw failed: ${err.message}`);
+      await reply(chatId, M.drawFailed(), quoted);
+    }
+  }
+
+  // One addon type: a custom sword, behaviour pack plus resource pack, zipped as
+  // a .mcaddon. Built here, sent as a file, deleted straight after.
+  async function sendAddon({ chatId, name, quoted }) {
+    const itemName = String(name || '').trim() || 'KIN TON Blade';
+    let filePath = '';
+    try {
+      const addon = buildBladeAddon({ name: itemName.slice(0, 40) });
+      const { writeFile, unlink } = await import('node:fs/promises');
+      const os = await import('node:os');
+      const path = await import('node:path');
+      filePath = path.join(os.tmpdir(), `${Date.now()}-${addon.fileName}`);
+      await writeFile(filePath, addon.buffer);
+      await responder.sendFile({
+        chatId,
+        filePath,
+        delivery: { kind: 'document', mimeType: 'application/octet-stream', fileName: addon.fileName },
+        quoted,
+      });
+      await reply(chatId, M.addonCaption({ name: itemName, identifier: addon.identifier }), quoted);
+      logger.log(`addon: sent ${addon.fileName} (${Math.round(addon.buffer.length / 1024)}KB)`);
+    } catch (err) {
+      logger.warn(`addon failed: ${err.message}`);
+      await reply(chatId, M.addonFailed(), quoted);
+    } finally {
+      if (filePath) {
+        const { unlink } = await import('node:fs/promises');
+        await unlink(filePath).catch(() => {});
+      }
     }
   }
 
@@ -1101,6 +1179,16 @@ export function createHandler({
 
     if (command.type === 'developer') {
       await sendDeveloper({ chatId, quoted });
+      return;
+    }
+
+    if (command.type === 'draw') {
+      await sendDrawing({ chatId, description: command.description, quoted });
+      return;
+    }
+
+    if (command.type === 'addon') {
+      await sendAddon({ chatId, name: command.name, quoted });
       return;
     }
 

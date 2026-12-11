@@ -73,6 +73,28 @@ export function searchTermFor(word) {
   return SEARCH_ALIASES[key] || key;
 }
 
+// The image model reads English best. Same free endpoint, other direction, and
+// it is allowed to fail: the caller falls back to what the person typed.
+export async function translateToEnglish(text, { fetchImpl = fetch, timeoutMs = 6000 } = {}) {
+  const source = String(text || '').trim();
+  if (!source || !/[\u0600-\u06ff]/.test(source)) return source;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const url = `${MEMORY}?q=${encodeURIComponent(source.slice(0, 480))}&langpair=ar|en`;
+    const response = await fetchImpl(url, { signal: controller.signal });
+    if (!response.ok) return '';
+    const payload = await response.json();
+    const translated = payload?.responseData?.translatedText;
+    if (!translated || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(translated)) return '';
+    return /[a-z]/i.test(translated) ? String(translated).trim() : '';
+  } catch {
+    return '';
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function translateToArabic(
   text,
   { fetchImpl = fetch, cache = null, timeoutMs = 7000 } = {},

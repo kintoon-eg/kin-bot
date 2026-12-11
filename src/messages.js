@@ -290,6 +290,26 @@ const statusWords = {
   NOT_YET_RELEASED: 'لسه مانزلتش',
 };
 
+export const drawUsage = () =>
+  'اكتب وصف الصورة بعد الأمر كده:\n.ارسم لوفي بيضحك في البحر';
+
+export const drawBusy = ({ seconds }) =>
+  `استنى شوية، الرسمة اللي قبل دي لسه بتطلع. جرب تاني بعد ${seconds} ثانية.`;
+
+export const drawFailed = () => 'مقدرتش أرسم دلوقتي. جرب تاني بعد شوية.';
+
+export const drawCaption = ({ text }) => `🎨 ${String(text || '').slice(0, 120)}`;
+
+export const addonCaption = ({ name, identifier }) =>
+  [
+    `*${name}*`,
+    'أدون ماينكرافت بيدروك: سيف واحد جوه باك سلوك وباك موارد.',
+    `المعرّف: ${identifier}`,
+    'نزّل الملف وافتحه، ماينكرافت هيسألك توافق على الباكين.',
+  ].join('\n');
+
+export const addonFailed = () => 'مقدرتش أجهز الأدون. جرب تاني.';
+
 export const aiBusy = () =>
   'معلش، أنا رديت كتير في الشات ده دلوقتي. جرب تاني بعد شوية.';
 

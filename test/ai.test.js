@@ -22,7 +22,11 @@ test('no key means off, and the kill switch wins over a key', () => {
 
 test('the request carries the key in a header, never in the body or a log', async () => {
   let seen;
-  const provider = providerFromEnv({ AI_API_KEY: 'secret-key', AI_BASE_URL: 'https://model.test/v1' });
+  const provider = providerFromEnv({
+    AI_API_KEY: 'secret-key',
+    AI_PROVIDER: 'openai-compatible',
+    AI_BASE_URL: 'https://model.test/v1',
+  });
   const text = await askModel(
     provider,
     { messages: [{ role: 'user', content: 'hi' }], maxTokens: 50, timeoutMs: 1000 },
@@ -37,6 +41,36 @@ test('the request carries the key in a header, never in the body or a log', asyn
   assert.equal(seen.url, 'https://model.test/v1/chat/completions');
   assert.equal(seen.headers.Authorization, 'Bearer secret-key');
   assert.doesNotMatch(seen.body, /secret-key/);
+});
+
+test('the default provider is Gemini, and the key travels in a header', async () => {
+  let seen;
+  const provider = providerFromEnv({ AI_API_KEY: 'secret-key' });
+  assert.equal(provider.name, 'gemini');
+  assert.match(provider.model, /^gemini-/);
+  const text = await askModel(
+    provider,
+    { messages: [{ role: 'system', content: 'rules' }, { role: 'user', content: 'hi' }], maxTokens: 20, timeoutMs: 1000 },
+    {
+      fetchImpl: async (url, init) => {
+        seen = { url, headers: init.headers, body: init.body };
+        return {
+          ok: true,
+          async json() {
+            return { candidates: [{ content: { parts: [{ text: 'أهلاً' }] } }] };
+          },
+        };
+      },
+    },
+  );
+  assert.equal(text, 'أهلاً');
+  assert.match(seen.url, /:generateContent$/);
+  assert.equal(seen.headers['x-goog-api-key'], 'secret-key');
+  assert.doesNotMatch(seen.url, /secret-key/);
+  assert.doesNotMatch(seen.body, /secret-key/);
+  const body = JSON.parse(seen.body);
+  assert.equal(body.systemInstruction.parts[0].text, 'rules');
+  assert.equal(body.contents[0].parts[0].text, 'hi');
 });
 
 test('a rejected call reports the status only', async () => {

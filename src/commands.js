@@ -87,6 +87,8 @@ const SCORE_WORDS = ['نقاطي', 'نقطي', 'نقاط', 'score'];
 const ANSWER_WORD = 'جوابي';
 const WELCOME_WORDS = ['ترحيب', 'الترحيب', 'welcome'];
 const ASK_WORDS = ['اسأل', 'اسال', 'كلمني', 'ask'];
+const DRAW_WORDS = ['ارسم', 'ارسملي', 'رسم', 'draw'];
+const ADDON_WORDS = ['ادون', 'أدون', 'ماينكرافت', 'addon', 'minecraft'];
 const PRAYER_WORDS = ['اذان', 'الاذان', 'صلاه', 'مواقيت'];
 const STICKER_WORDS = ['ملصق', 'ستيكر', 'sticker'];
 const LOCK_WORDS = ['قفل', 'اقفل', 'lock'];
@@ -203,6 +205,14 @@ export function parseCommand(text) {
   }
   if (GITHUB_WORDS.includes(words[0])) {
     return { type: 'github', repo: words[1] || '' };
+  }
+  if (DRAW_WORDS.includes(words[0])) {
+    const description = raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim();
+    return { type: 'draw', description };
+  }
+  if (ADDON_WORDS.includes(words[0])) {
+    const name = raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim();
+    return { type: 'addon', name };
   }
   if (ASK_WORDS.includes(words[0])) {
     const question = raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim();

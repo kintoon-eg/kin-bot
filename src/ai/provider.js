@@ -2,8 +2,11 @@
 // sees askModel(). Switching providers later is a config change: base URL,
 // model name and key all come from the environment.
 
-export const DEFAULT_BASE_URL = 'https://api.groq.com/openai/v1';
-export const DEFAULT_MODEL = 'llama-3.3-70b-versatile';
+import { GEMINI_BASE_URL, GEMINI_MODEL, askGemini } from './gemini.js';
+
+export const DEFAULT_PROVIDER = 'gemini';
+export const DEFAULT_BASE_URL = GEMINI_BASE_URL;
+export const DEFAULT_MODEL = GEMINI_MODEL;
 
 // Reads the key from the environment and nowhere else. It is never logged, never
 // put in a message and never written to the repo.
@@ -12,18 +15,27 @@ export function providerFromEnv(env = process.env) {
   const enabled = String(env.AI_ENABLED || '1') !== '0';
   if (!enabled) return { name: 'off', enabled: false, reason: 'AI_ENABLED=0' };
   if (!apiKey) return { name: 'off', enabled: false, reason: 'no key' };
+  const name = String(env.AI_PROVIDER || DEFAULT_PROVIDER);
+  const baseUrl = String(env.AI_BASE_URL || (name === 'gemini' ? GEMINI_BASE_URL : 'https://api.groq.com/openai/v1'));
   return {
-    name: String(env.AI_PROVIDER || 'openai-compatible'),
+    name,
     enabled: true,
     apiKey,
-    baseUrl: String(env.AI_BASE_URL || DEFAULT_BASE_URL).replace(/\/+$/, ''),
-    model: String(env.AI_MODEL || DEFAULT_MODEL),
+    baseUrl: baseUrl.replace(/\/+$/, ''),
+    model: String(env.AI_MODEL || (name === 'gemini' ? GEMINI_MODEL : 'llama-3.3-70b-versatile')),
   };
+}
+
+// One entry point for both adapters. Google AI Studio is the default; anything
+// else is expected to speak OpenAI-compatible chat completions.
+export async function askModel(provider, request, options = {}) {
+  if (provider?.name === 'gemini') return askGemini(provider, request, options);
+  return askOpenAiCompatible(provider, request, options);
 }
 
 // OpenAI-compatible chat completions: Groq, Together, OpenRouter, a local
 // llama.cpp server, anything that speaks the same shape.
-export async function askModel(
+export async function askOpenAiCompatible(
   provider,
   { messages, maxTokens, timeoutMs },
   { fetchImpl = fetch } = {},
