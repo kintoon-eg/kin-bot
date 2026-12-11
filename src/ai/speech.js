@@ -21,6 +21,9 @@ export async function speak(
       body: JSON.stringify({
         contents: [{ parts: [{ text: said }] }],
         generationConfig: {
+          // Without an explicit ceiling the model stops early and the voice note
+          // ends mid-word. Audio is 25 tokens per second, so this is minutes.
+          maxOutputTokens: Number(process.env.AI_TTS_MAX_TOKENS || 4096),
           responseModalities: ['AUDIO'],
           speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
         },
@@ -36,7 +39,10 @@ export async function speak(
     if (!part) throw new Error('tts empty');
     const mime = String(part.inlineData.mimeType || 'audio/L16;rate=24000');
     const rate = Number((mime.match(/rate=(\d+)/) || [])[1] || 24000);
-    return { pcm: Buffer.from(part.inlineData.data, 'base64'), sampleRate: rate, mime };
+    const pcm = Buffer.from(part.inlineData.data, 'base64');
+    // Seconds of speech the model actually sent: 16-bit mono at `rate` Hz.
+    const seconds = pcm.length / (2 * rate);
+    return { pcm, sampleRate: rate, mime, seconds };
   } finally {
     clearTimeout(timer);
   }

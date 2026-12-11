@@ -20,6 +20,9 @@ import { createImageCache, loadPool } from './src/character-pool.js';
 import { createBaileysBot, createResponder } from './src/baileys-client.js';
 import { searchImages } from './src/images.js';
 import { providerFromEnv, providerChainFromEnv } from './src/ai/provider.js';
+import { speak } from './src/ai/speech.js';
+import { pcmToVoiceNote } from './src/voice.js';
+import { spawn } from 'node:child_process';
 
 export function createStatusServer({ config, state }) {
   function authorised(url) {
@@ -33,6 +36,59 @@ export function createStatusServer({ config, state }) {
     if (url.pathname === '/health') {
       res.writeHead(200, { 'Content-Type': 'text/plain' });
       res.end('ok');
+      return;
+    }
+
+    // Temporary, token-guarded voice check: three real sentences through the same
+    // path a reply takes, each decoded again so the numbers are measured, not
+    // assumed.
+    if (req.method === 'POST' && url.pathname === '/voicecheck') {
+      const expected = String(process.env.AI_SELFTEST || '');
+      if (!expected || String(req.headers['x-selftest'] || '') !== expected) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('not found');
+        return;
+      }
+      const provider = providerFromEnv();
+      const model = process.env.AI_TTS_MODEL || 'gemini-3.8-flash-tts';
+      const voice = process.env.AI_TTS_VOICE || 'Charon';
+      const lines = [
+        'أهلاً بيك يا غالي، أنا كين بوت، تحت أمرك في أي وقت.',
+        'النهارده الجو حلو في القاهرة، ولو عايز نخرج نتمشى قولي وأنا أجهزلك كل حاجة.',
+        'تمام، هبعتلك الصورة دلوقتي، وبعدها لو عايز حاجة تانية قولي بصراحة ومفيش مشكلة خالص.',
+      ];
+      const out = [];
+      for (const text of lines) {
+        try {
+          const started = Date.now();
+          const speech = await speak(provider, { text, model, voice });
+          const note = await pcmToVoiceNote(speech);
+          const file = `/tmp/vc-${out.length}.ogg`;
+          const fs = await import('node:fs/promises');
+          await fs.writeFile(file, note.buffer);
+          const probed = await new Promise((resolve) => {
+            const ff = spawn('ffprobe', ['-v', 'error', '-show_entries', 'format=duration:stream=codec_name,sample_rate,channels', '-of', 'json', file]);
+            let buf = '';
+            ff.stdout.on('data', (c) => { buf += String(c); });
+            ff.on('close', () => resolve(buf.trim()));
+            ff.on('error', (e) => resolve(`ffprobe error ${e.message}`));
+          });
+          out.push({
+            chars: text.length,
+            pcmBytes: speech.pcm.length,
+            pcmSeconds: Number(speech.seconds.toFixed(3)),
+            mime: speech.mime,
+            oggBytes: note.buffer.length,
+            ms: Date.now() - started,
+            probed,
+          });
+        } catch (err) {
+          out.push({ chars: text.length, error: err.message });
+        }
+      }
+      console.log(`voice: check ${out.map((item) => item.pcmSeconds ?? item.error).join(' | ')}`);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ model, voice, results: out }));
       return;
     }
 
