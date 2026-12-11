@@ -320,10 +320,12 @@ export function createHandler({
   }
 
   async function makeSticker({ chatId, quoted }) {
-    // Whether there is a picture to convert is decided before anything is said,
-    // so the bot never announces a sticker and then claims it saw no picture.
-    if (!quoted || !responder.hasMedia(quoted)) {
-      logger.log(`sticker: not a reply to a picture (${shapeOf(quoted)})`);
+    // Whether there is a picture to convert is decided once, before anything is
+    // said, so the bot never announces a sticker and then claims it saw no picture.
+    const hasPicture = Boolean(quoted) && Boolean(responder.hasMedia && responder.hasMedia(quoted));
+    logger.log(`sticker: media=${hasPicture} ${shapeOf(quoted)}`);
+    if (!hasPicture) {
+      logger.log('sticker: asking for a photo');
       await reply(chatId, M.stickerNeedsPhoto(), quoted);
       return;
     }

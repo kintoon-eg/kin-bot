@@ -16,6 +16,7 @@ import {
   isIgnoredChat,
   mediaTypeOf,
   messageShape,
+  structureOf,
   resolveMediaMessage,
 } from './message-text.js';
 
@@ -313,7 +314,7 @@ export function createResponder({ getSocket, logger = console }) {
   }
 
   function describeMedia(message) {
-    return messageShape(message);
+    return `${messageShape(message)} ${structureOf(message)}`;
   }
 
   async function sendImageUrl({ chatId, url, caption, quoted }) {

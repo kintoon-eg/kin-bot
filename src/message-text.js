@@ -111,3 +111,18 @@ export function extractImageCaption(message) {
   const caption = inner.imageMessage.caption;
   return typeof caption === 'string' ? caption : '';
 }
+
+// The structure of a message, with no content in it, for the log. Enough to see
+// whether a reply carried a quoted picture and under which wrapper it arrived.
+export function structureOf(message) {
+  const inner = unwrapMessage(message?.message ?? message) || {};
+  const type = Object.keys(inner)[0] || null;
+  const context = type ? inner[type]?.contextInfo : undefined;
+  const quoted = context?.quotedMessage;
+  return JSON.stringify({
+    type,
+    contextInfo: context ? Object.keys(context) : null,
+    quotedKeys: quoted ? Object.keys(quoted) : null,
+    quotedInner: quoted ? Object.keys(unwrapMessage(quoted) || {}) : null,
+  });
+}
