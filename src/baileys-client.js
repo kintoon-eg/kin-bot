@@ -195,12 +195,18 @@ export function createBaileysBot({
         const { id: groupId, participants = [], action } = update || {};
         if (!groupId) return;
         const selfId = (sock.user?.id || '').split(':')[0].split('@')[0];
-        const jids = participants
+        const all = participants
           .map((participant) => (typeof participant === 'string' ? participant : participant?.id))
           .filter(Boolean)
-          .map((jid) => String(jid))
-          .filter((jid) => !selfId || !jid.startsWith(selfId));
-        if (!jids.length) return;
+          .map((jid) => String(jid));
+        const jids = all.filter((jid) => !selfId || !jid.startsWith(selfId));
+        // Two short lines so a log read can tell "no event arrived" from
+        // "event arrived and was skipped". No jid, no number, no group id.
+        logger.log(`group participants: ${action} ${jids.length} of ${all.length}`);
+        if (!jids.length) {
+          logger.log(`group participants: own join ignored (${action})`);
+          return;
+        }
         // No profile photo is fetched for a member. A WhatsApp photo can be
         // restricted to contacts, so the bot seeing one does not mean the group
         // can, and a repost would outlive the member's own setting.
