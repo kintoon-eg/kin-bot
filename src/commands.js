@@ -106,6 +106,7 @@ const WELCOME_ON = ['تشغيل', 'فعل', 'شغل', 'on'];
 const WELCOME_OFF = ['ايقاف', 'قفل', 'وقف', 'off'];
 const FILE_WORDS = ['ملف', 'file', 'txt'];
 const HTML_GAME_WORDS = ['العاب', 'العبنى', 'games', 'htmlgame'];
+const VOICE_WORDS = ['صوت', 'فويس', 'voice'];
 
 const SUPPORTED_HOSTS = [
   { platform: 'tiktok', hosts: ['tiktok.com', 'vm.tiktok.com', 'vt.tiktok.com'] },
@@ -182,6 +183,11 @@ export function parseCommand(text) {
   }
   if (HTML_GAME_WORDS.includes(words[0])) {
     return { type: 'html_game', which: raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim() };
+  }
+  if (VOICE_WORDS.includes(words[0])) {
+    if (WELCOME_ON.includes(words[1])) return { type: 'voice', action: 'on' };
+    if (WELCOME_OFF.includes(words[1])) return { type: 'voice', action: 'off' };
+    return { type: 'voice', action: 'status' };
   }
   if (DEVELOPER_WORDS.includes(words[0])) return { type: 'developer' };
   if (MANHWA_WORDS.includes(words[0])) {

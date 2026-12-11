@@ -1144,6 +1144,22 @@ export function createHandler({
     }
 
     const command = parseCommand(incomingText);
+
+    // Asking for voice in words is as good as sending a voice note, and a chat
+    // can leave voice on with .صوت تشغيل so every answer comes back spoken.
+    const askedForVoice = /(فويس|صوت|بصوتك|voice)/i.test(String(incomingText || ''));
+    let voiceChat = false;
+    if (command.type === 'voice') {
+      if (command.action === 'on' || command.action === 'off') {
+        await kv.setValue(`kinbot:voice:${chatId}`, command.action === 'on' ? '1' : '0');
+        await reply(chatId, command.action === 'on' ? M.voiceOn() : M.voiceOff(), quoted);
+        return;
+      }
+      const on = (await cachedValue(`kinbot:voice:${chatId}`)) === '1';
+      await reply(chatId, M.voiceStatus(on), quoted);
+      return;
+    }
+    if (!isGroup) voiceChat = (await cachedValue(`kinbot:voice:${chatId}`)) === '1';
     const messageId = String(message.id || quoted?.key?.id || 'none');
     if (!isGroup) {
       logger.log(`dm: id=${messageId} build=${BUILD} pid=${process.pid} type=${command.type}`);
@@ -1184,7 +1200,7 @@ export function createHandler({
           aiApi.budget.record(chatId);
           // He sent a voice note, so the answer comes back as one. If the voice
           // path is off or fails, the text still goes out rather than nothing.
-          if (voiceNote && voiceApi?.replyEnabled) {
+          if ((voiceNote || askedForVoice || voiceChat) && voiceApi?.replyEnabled) {
             try {
               const speech = await speak(voiceApi.provider, {
                 text: answer.reply,

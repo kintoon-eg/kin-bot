@@ -321,6 +321,12 @@ export const gameLink = (url) =>
 
 export const gameFailed = () => 'مقدرتش أجهز اللعبة. جرب تاني.';
 
+export const voiceOn = () => 'تمام، من هنا ورايح هرد عليك بصوت.';
+
+export const voiceOff = () => 'تمام، هرجع أرد كتابة.';
+
+export const voiceStatus = (on) => (on ? 'الصوت شغال. عايز ترجعه كتابة؟ اكتب .صوت ايقاف' : 'الصوت مقفول. عايز أشغل الصوت؟ اكتب .صوت تشغيل');
+
 export const aiBusy = () =>
   'معلش، أنا رديت كتير في الشات ده دلوقتي. جرب تاني بعد شوية.';
 
