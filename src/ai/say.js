@@ -100,7 +100,7 @@ export async function sayArabic(
       voice: groq.voice || 'tara',
       run: async (voice) => {
         const speech = await speakWithGroq(groq, { text: said, model: groq.model || GROQ_TTS_MODEL, voice });
-        const note = await toNote({ buffer: speech.pcm, sampleRate: speech.sampleRate, mime: speech.mime });
+        const note = await toNote({ pcm: speech.pcm, sampleRate: speech.sampleRate, mime: speech.mime });
         return note.buffer;
       },
     });
@@ -112,7 +112,7 @@ export async function sayArabic(
       voice: GEMINI_SAY_VOICES[gender] || GEMINI_SAY_VOICES.male,
       run: async (voice) => {
         const speech = await speak(gemini, { text: said, model: gemini.model || DEFAULT_TTS_MODEL, voice });
-        const note = await toNote({ buffer: speech.pcm, sampleRate: speech.sampleRate, mime: speech.mime });
+        const note = await toNote({ pcm: speech.pcm, sampleRate: speech.sampleRate, mime: speech.mime });
         return note.buffer;
       },
     });
