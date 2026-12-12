@@ -510,11 +510,15 @@ export function createResponder({ getSocket, logger = console }) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
     const { createReadStream } = await import('node:fs');
-    return sock.sendMessage(
+    const sent = await sock.sendMessage(
       chatId,
       { video: { stream: createReadStream(videoPath) }, caption },
       quoteOption(quoted),
     );
+    // The menu video's id is what proves it was delivered, so keep it like the
+    // image and interactive senders do.
+    lastSentId = sent?.key?.id || null;
+    return sent;
   }
 
   // Buttons and lists. Returns the sent message so a caller can check that
