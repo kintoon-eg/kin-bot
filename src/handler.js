@@ -28,6 +28,7 @@ import { textDocument, writeTempDocument } from './documents.js';
 import { buildGame } from './games-html.js';
 import { uploadToFilebin } from './upload.js';
 import { videoToVoiceSticker } from './voice-sticker.js';
+import { SAY_MAX_CHARS, sayArabic } from './ai/say.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
 import { genreFor, popularByGenre, searchAnime, searchManhwa } from './anilist.js';
@@ -80,6 +81,12 @@ export function createHandler({
     groqTtsVoice: process.env.GROQ_TTS_VOICE || 'tara',
     // VOICE_ENGINE=groq or gemini pins one; anything else uses the order above.
     engine: String(process.env.VOICE_ENGINE || 'auto').toLowerCase(),
+  },
+  // ".صوت" — text in, a voice note out. Its own switch so it can be turned off
+  // without touching anything else.
+  sayApi = {
+    enabled: String(process.env.TTS_ENABLED || '1') !== '0',
+    say: (args) => sayArabic(args),
   },
   prayerApi = { fetchTimings },
   githubApi = { parseRepo, downloadRepoZip },
@@ -1579,6 +1586,35 @@ export function createHandler({
 
     if (command.type === 'guess') {
       await startGame({ chatId, quoted });
+      return;
+    }
+    if (command.type === 'say') {
+      if (!sayApi.enabled) {
+        await reply(chatId, M.sayFailed(), quoted);
+        return;
+      }
+      const said = String(command.text || '').trim();
+      if (!said) {
+        await reply(chatId, M.sayNeedText(), quoted);
+        return;
+      }
+      if (!command.gender) {
+        await reply(chatId, M.sayNeedGender(), quoted);
+        return;
+      }
+      if (said.length > SAY_MAX_CHARS) {
+        await reply(chatId, M.sayTooLong(SAY_MAX_CHARS), quoted);
+        return;
+      }
+      await reply(chatId, M.sayWorking(), quoted);
+      try {
+        const note = await sayApi.say({ text: said, gender: command.gender });
+        await responder.sendVoice({ chatId, buffer: note.buffer, mimetype: note.mimetype, quoted });
+        logger.log(`say: sent ${note.engine} voice=${note.voice} opus=${note.buffer.length}`);
+      } catch (err) {
+        logger.warn(`say: failed (${err.message})`);
+        await reply(chatId, M.sayFailed(), quoted);
+      }
       return;
     }
     if (command.type === 'score') {

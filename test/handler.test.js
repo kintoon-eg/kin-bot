@@ -27,6 +27,7 @@ function setup(overrides = {}) {
     hasMedia: (m) => !!(m && m.media),
     downloadMedia: async (m) => (m && m.media) || null,
     sendVoiceSticker: async (payload) => calls.push({ kind: 'voice-sticker', ...payload }),
+    sendVoice: async (payload) => calls.push({ kind: 'voice', ...payload }),
     ...overrides.responder,
   };
   const downloads = [];
@@ -63,6 +64,7 @@ function setup(overrides = {}) {
     startedAt: Date.now() - 65 * 60 * 1000,
     nameResolver: overrides.nameResolver || (async () => 'أحمد'),
     ...(overrides.commands ? { commands: overrides.commands } : {}),
+    ...(overrides.sayApi ? { sayApi: overrides.sayApi } : {}),
   });
   return { handler, calls, downloads };
 }
@@ -175,6 +177,39 @@ test('chatter typed on the bot phone is never answered', async () => {
   const { handler, calls } = setup();
   await handler(dm('ازيك يا بوت', { fromMe: true }));
   assert.equal(calls.length, 0);
+});
+
+test('.صوت speaks the text in the gender asked for, as a voice note', async () => {
+  const seen = [];
+  const { handler, calls } = setup({
+    sayApi: {
+      enabled: true,
+      say: async ({ text, gender }) => {
+        seen.push({ text, gender });
+        return { buffer: Buffer.alloc(4096, 1), mimetype: 'audio/ogg; codecs=opus', engine: 'edge', voice: 'v' };
+      },
+    },
+  });
+  await handler(dm('.صوت أهلاً بيك يا كين .ست'));
+  assert.deepEqual(seen, [{ text: 'أهلاً بيك يا كين', gender: 'female' }]);
+  assert.equal(calls[0].kind, 'text', 'it says it is working first');
+  const voice = calls.find((call) => call.kind === 'voice');
+  assert.ok(voice, 'the voice note went out');
+  assert.ok(voice.buffer.length > 1000);
+});
+
+test('.صوت without a gender asks which voice instead of guessing', async () => {
+  const { handler, calls } = setup({ sayApi: { enabled: true, say: async () => { throw new Error('should not run'); } } });
+  await handler(dm('.صوت كلام من غير جنس'));
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].body, /رجل/);
+});
+
+test('.صوت says so in Arabic when no voice can be made', async () => {
+  const { handler, calls } = setup({ sayApi: { enabled: true, say: async () => { throw new Error('edge tts http 403'); } } });
+  await handler(dm('.صوت أهلاً .رجل'));
+  const last = calls[calls.length - 1];
+  assert.match(last.body, /مش راضي يتعمل/);
 });
 
 test('a command typed on the bot phone in a group is answered', async () => {

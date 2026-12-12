@@ -109,6 +109,10 @@ const FILE_WORDS = ['ملف', 'file', 'txt'];
 const HTML_GAME_WORDS = ['العاب', 'العبنى', 'games', 'htmlgame'];
 const VOICE_WORDS = ['صوت', 'فويس', 'voice'];
 
+// The last word of a ".صوت" message names the voice, so the parser needs the
+// same word list the speaker uses.
+import { genderFromWord } from './ai/say.js';
+
 const SUPPORTED_HOSTS = [
   { platform: 'tiktok', hosts: ['tiktok.com', 'vm.tiktok.com', 'vt.tiktok.com'] },
   { platform: 'youtube', hosts: ['youtube.com', 'youtu.be', 'm.youtube.com', 'music.youtube.com'] },
@@ -191,6 +195,16 @@ export function parseCommand(text) {
   if (VOICE_WORDS.includes(words[0])) {
     if (WELCOME_ON.includes(words[1])) return { type: 'voice', action: 'on' };
     if (WELCOME_OFF.includes(words[1])) return { type: 'voice', action: 'off' };
+    // ".صوت <كلام> .رجل" or ".صوت <كلام> .ست": the word at the end picks the
+    // voice. Anything else after ".صوت" that is not just on/off is text to say.
+    const said = raw.replace(/^[\s.،,!:؛]+/, '').split(/\s+/).slice(1).join(' ').trim();
+    if (said) {
+      const parts = said.split(/\s+/);
+      const last = parts[parts.length - 1] || '';
+      const gender = genderFromWord(last);
+      const text = (gender ? parts.slice(0, -1).join(' ') : said).trim();
+      return { type: 'say', text, gender };
+    }
     return { type: 'voice', action: 'status' };
   }
   if (DEVELOPER_WORDS.includes(words[0])) return { type: 'developer' };

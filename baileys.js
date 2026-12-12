@@ -459,7 +459,7 @@ async function main() {
     const hasMedia = responder.hasMedia;
     const downloadMedia = responder.downloadMedia;
     const wrapped = [];
-    for (const name of ['sendText', 'sendImage', 'sendImageBuffer', 'sendVideo', 'sendFile', 'sendSticker', 'sendVoiceSticker']) {
+    for (const name of ['sendText', 'sendImage', 'sendImageBuffer', 'sendVideo', 'sendFile', 'sendSticker', 'sendVoiceSticker', 'sendVoice']) {
       const original = responder[name];
       if (typeof original !== 'function') continue;
       wrapped.push([name, original]);

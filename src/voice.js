@@ -10,16 +10,22 @@ export function pcmToVoiceNote({ pcm, sampleRate = 24000, mime = '' }, { ffmpegP
     let dir;
     try {
       dir = await mkdtemp(path.join(tmpdir(), 'kin-voice-'));
-      // Gemini returns a WAV container (audio/wav), not bare PCM. Reading a WAV
-      // header as samples puts a burst of noise at the front of the note, so the
-      // input format is decided from the bytes themselves.
-      const isWav = pcm.slice(0, 4).toString('ascii') === 'RIFF' || /wav/i.test(String(mime));
-      const input = path.join(dir, isWav ? 'in.wav' : 'in.pcm');
+      // Gemini returns a WAV container (audio/wav), not bare PCM, and the Edge
+      // voices return mp3. Reading a container header as samples puts a burst of
+      // noise at the front of the note, so the input format is decided from the
+      // bytes themselves and only bare PCM gets an explicit -f s16le.
+      const head = pcm.slice(0, 4);
+      const isWav = head.toString('ascii') === 'RIFF' || /wav/i.test(String(mime));
+      const isOgg = head.toString('ascii') === 'OggS' || /ogg/i.test(String(mime));
+      const isMp3 = head.toString('ascii').startsWith('ID3') || (pcm[0] === 0xff && (pcm[1] & 0xe0) === 0xe0) || /mpeg|mp3/i.test(String(mime));
+      const isContainer = isWav || isOgg || isMp3;
+      const ext = isWav ? 'wav' : (isOgg ? 'ogg' : (isMp3 ? 'mp3' : 'pcm'));
+      const input = path.join(dir, `in.${ext}`);
       const output = path.join(dir, 'out.ogg');
       await writeFile(input, pcm);
       const ff = spawn(ffmpegPath, [
         '-hide_banner', '-loglevel', 'error', '-y',
-        ...(isWav ? [] : ['-f', 's16le', '-ar', String(sampleRate), '-ac', '1']), '-i', input,
+        ...(isContainer ? [] : ['-f', 's16le', '-ar', String(sampleRate), '-ac', '1']), '-i', input,
         '-c:a', 'libopus', '-b:a', '32k', '-ar', '48000', '-ac', '1',
         '-f', 'ogg', output,
       ]);

@@ -63,6 +63,26 @@ export const notAllowed = () => 'الرقم ده مش مسموح له يستخد
 // The old "مش فاهم الأمر" reply is deliberately gone (Kin, 11 Dec): anything
 // that is not a real command gets no reply at all. Do not bring it back.
 
+// --- .صوت (كلام بصوت) ---
+
+export const sayNeedText = () =>
+  [
+    'ابعت الكلام اللي عايزه بصوت بعد الأمر، وفي الآخر حدد الصوت:',
+    '.صوت الكلام اللي عايزه .رجل',
+    '.صوت الكلام اللي عايزه .ست',
+  ].join('\n');
+
+export const sayNeedGender = () =>
+  ['حدد الصوت في آخر الرسالة: .رجل أو .ست', 'مثال: .صوت أهلاً بيك يا كين .رجل'].join('\n');
+
+export const sayTooLong = (max = 300) =>
+  `الكلام طويل أوي. خليه ${max} حرف أو أقل وأنا هعمله بصوت.`;
+
+export const sayWorking = () => 'بجهز الصوت...';
+
+export const sayFailed = () =>
+  'الصوت مش راضي يتعمل دلوقتي. جرب تاني بعد شوية.';
+
 // --- لعبة احزر ---
 
 export const guessQuestion = ({ options, seconds = 60, attempts = 2 }) =>

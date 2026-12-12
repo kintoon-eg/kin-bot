@@ -60,3 +60,28 @@ test('platforms are detected by host', () => {
   assert.equal(platformOf('https://vimeo.com/123'), 'unsupported');
   assert.equal(platformOf('not a url'), 'unsupported');
 });
+
+test('.صوت with a gender at the end is a speak command', () => {
+  assert.deepEqual(parseCommand('.صوت أهلاً بيك يا كين .رجل'), {
+    type: 'say',
+    text: 'أهلاً بيك يا كين',
+    gender: 'male',
+  });
+  assert.deepEqual(parseCommand('.صوت أهلاً بيك يا كين .ست'), {
+    type: 'say',
+    text: 'أهلاً بيك يا كين',
+    gender: 'female',
+  });
+});
+
+test('.صوت without a gender keeps the text and leaves the voice open', () => {
+  const parsed = parseCommand('.صوت كلام من غير صوت محدد');
+  assert.equal(parsed.type, 'say');
+  assert.equal(parsed.gender, null);
+  assert.equal(parsed.text, 'كلام من غير صوت محدد');
+});
+
+test('.صوت تشغيل is still the voice-reply switch, not a speak command', () => {
+  assert.deepEqual(parseCommand('.صوت تشغيل'), { type: 'voice', action: 'on' });
+  assert.deepEqual(parseCommand('.صوت'), { type: 'voice', action: 'status' });
+});

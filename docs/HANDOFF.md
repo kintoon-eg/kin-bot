@@ -68,6 +68,16 @@ The audio is cut to the animation length that was actually written, not to the
 seconds requested, so the two end together. Changing the length
 or the ladder means re-measuring the bytes, not guessing them.
 
+## .صوت (text to a voice note)
+
+`.صوت <text> .رجل` or `.صوت <text> .ست` replies with a real voice note. Engines
+are tried in order in `src/ai/say.js`: Edge neural voices (ar-EG-ShakirNeural /
+ar-EG-SalmaNeural, free, best Arabic, but the endpoint answers 403 to some
+datacenter addresses), then Groq's Arabic model for ".ست" only (one voice, a
+woman's), then Gemini's speech model (Charon / Kore). If none answers, the bot
+says so in Arabic rather than sending a mismatched voice. `TTS_ENABLED=0` turns
+the command off. Text is capped at 300 characters.
+
 ## Rules that come from Kin
 
 - The menu in `src/menu.js` is his own design. Do not reformat, rewrap or
