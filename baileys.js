@@ -463,16 +463,32 @@ async function main() {
       const original = responder[name];
       if (typeof original !== 'function') continue;
       wrapped.push([name, original]);
-      responder[name] = async (payload = {}) => {
+      // Some senders take an object ({ chatId, caption, ... }) and some take
+      // positional arguments (sendText(chatId, body, quoted)). Forward every
+      // argument: passing only the first one made a text reply go out with no
+      // body, which Baileys refused with "Invalid media type" while this probe
+      // still reported it as sent.
+      responder[name] = async (...args) => {
+        const first = args[0];
+        const payload = first && typeof first === 'object' ? first : { chatId: first, body: args[1] };
         out.sent.push({
           kind: name,
+          chatId: payload.chatId,
           caption: typeof payload.caption === 'string' ? payload.caption : undefined,
           body: typeof payload.body === 'string' ? payload.body : undefined,
           stickerBytes: payload.sticker ? payload.sticker.length : undefined,
           audioBytes: payload.audio ? payload.audio.length : undefined,
           seconds: payload.seconds,
         });
-        return original(payload);
+        try {
+          const result = await original(...args);
+          out.sent[out.sent.length - 1].ok = true;
+          return result;
+        } catch (err) {
+          out.sent[out.sent.length - 1].ok = false;
+          out.sent[out.sent.length - 1].error = err.message;
+          throw err;
+        }
       };
     }
     try {

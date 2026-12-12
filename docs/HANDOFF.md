@@ -48,7 +48,9 @@ Every capability sits behind its own flag. Set them in the Render dashboard.
 - `GET /status?key=PAIR_TOKEN` returns `{connected, hasQr, pairCode, lastStatus}`.
 - `POST /cmdtest?text=<command>` with header `x-selftest: <AI_SELFTEST>` runs the
   real handler on a synthetic message and returns what it sent. It sends to
-  Kin's DM, so use it sparingly.
+  Kin's DM, so use it sparingly. Add `&self=1` to run it as if typed on the bot's
+  own phone. Read the per-send `ok` field: a send that failed is reported with
+  `ok:false` and its error, so "sent" in the response is not proof on its own.
 - `POST /vstest?seconds=11` with the same header builds a voice sticker from
   `assets/menu.mp4` and sends it to Kin's DM.
 
