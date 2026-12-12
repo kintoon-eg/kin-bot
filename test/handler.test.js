@@ -86,15 +86,19 @@ const group = (text, extra = {}) => ({
   ...extra,
 });
 
-test('the menu arrives as the video with the block as its caption, one message', async () => {
+test('the menu goes out as the video and then the block, because the block no longer fits a caption', async () => {
   const { handler, calls } = setup();
   await handler(dm('.اوامر'));
-  assert.equal(calls.length, 1);
+  // Kin's block grew by one line (.صوت) and is now past WhatsApp's 1,024-unit
+  // caption limit, so the video goes first and the block follows untouched.
+  assert.equal(calls.length, 2);
   assert.equal(calls[0].kind, 'video');
   assert.equal(calls[0].videoPath, VIDEO);
-  assert.equal(calls[0].caption, buildMenu());
-  assert.match(calls[0].caption, /𝗞𝗜𝗡 𝗧𝗢𝗡/);
-  assert.match(calls[0].caption, /⚡ الأوامر ⚡/);
+  assert.ok(!calls[0].caption, 'no truncated caption on the video');
+  assert.equal(calls[1].kind, 'text');
+  assert.equal(calls[1].body, buildMenu());
+  assert.match(calls[1].body, /𝗞𝗜𝗡 𝗧𝗢𝗡/);
+  assert.match(calls[1].body, /⚡ الأوامر ⚡/);
 });
 
 test('without a media file the block still goes out on its own', async () => {
@@ -120,11 +124,10 @@ test('the menu is the same block whatever commands exist', async () => {
   }));
   const { handler, calls } = setup({ commands: many });
   await handler(dm('.اوامر'));
-  const sent = calls.find((call) => call.caption || call.kind === 'text');
+  const sent = calls.find((call) => call.kind === 'text' || call.caption);
   const body = sent.caption ?? sent.body;
   assert.ok(body, 'the block still goes out');
-  assert.ok(body.length <= 1024);
-  assert.equal(body, buildMenu());
+  assert.equal(body, buildMenu(), 'the block is fixed, whatever commands exist');
 });
 
 test('the group menu is the same fixed block', async () => {
@@ -407,7 +410,7 @@ test('the menu lists both sticker commands', async () => {
   assert.match(menu, /\.ملصق ━➤ رد على صورة/);
   assert.match(menu, /\.ملصق صوتي ━➤ من فيديو/);
   assert.match(menu, /\.انمي ━➤ معلومات أنمي/);
-  assert.ok(menu.length <= 1024);
+  assert.match(menu, /\.صوت ━➤ كلام بصوت \.رجل \/ \.ست/);
 });
 
 test('.انمي answers with a card from AniList, Arabic name and all', async () => {

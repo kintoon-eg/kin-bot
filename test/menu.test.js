@@ -41,10 +41,12 @@ test('all four sections are there with their commands', () => {
   }
 });
 
-test('the block fits a WhatsApp caption, and still goes out as text', () => {
-  // WhatsApp counts UTF-16 units; the drawn block is 1022 of the 1,024 allowed.
-  assert.ok(buildMenu().length <= MENU_CAPTION_LIMIT);
-  assert.equal(buildMenu().length, 1022);
+test('the block is now past the caption limit, and nothing in it is cut', () => {
+  // WhatsApp counts UTF-16 units. Kin's block was exactly 1,022 of the 1,024
+  // allowed until .صوت was added, which took it to 1,057. The plan below sends
+  // it as its own message rather than trimming a line of his design.
+  assert.ok(buildMenu().length > MENU_CAPTION_LIMIT);
+  assert.equal(buildMenu().length, 1057);
 });
 
 test('the plan is a caption while the block fits, and media-then-text after', () => {
