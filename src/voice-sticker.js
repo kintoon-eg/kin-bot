@@ -6,7 +6,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-export const VOICE_STICKER_SECONDS = 20;
+export const VOICE_STICKER_SECONDS = 15;
 // WhatsApp's animated sticker ceiling is 500 KB; staying under it is the whole
 // job of the frame rate and quality choices below.
 export const MAX_ANIMATED_BYTES = 480 * 1024;
@@ -85,20 +85,32 @@ export async function videoToVoiceSticker(buffer, { ffmpegBin = 'ffmpeg', size =
     // seconds needs 288px at 8fps (477 KB). The rest of the ladder is the
     // fallback for a clip that still will not fit, so the usual case is one
     // encode instead of four on a host this slow.
-    const long = seconds > 12;
-    const ladder = long
-      ? [
-        { size: Math.min(size, 320), fps: 8, quality: 28 },
-        { size: 288, fps: 8, quality: 34 },
-        { size: 256, fps: 8, quality: 30 },
-        { size: 224, fps: 6, quality: 26 },
-      ]
-      : [
+    // Three bands, each measured on a busy clip at 320px: up to 12 seconds the
+    // old settings fit (11 s = 369 KB), 15 seconds needs quality 34 to stay
+    // under 480 KB (480 KB), and past 17 seconds the frame rate has to give
+    // (20 s at 8 fps and quality 28 = 473 KB). Each band then steps down in
+    // size and quality until the file fits, so a busy clip still delivers.
+    const band = seconds > 17 ? 'long' : (seconds > 12 ? 'mid' : 'short');
+    const ladder = {
+      short: [
         { size: Math.min(size, 320), fps: 10, quality: 40 },
         { size: 256, fps: 8, quality: 35 },
         { size: 224, fps: 8, quality: 30 },
         { size: 200, fps: 6, quality: 28 },
-      ];
+      ],
+      mid: [
+        { size: Math.min(size, 320), fps: 10, quality: 34 },
+        { size: 304, fps: 10, quality: 32 },
+        { size: 288, fps: 9, quality: 34 },
+        { size: 256, fps: 8, quality: 30 },
+      ],
+      long: [
+        { size: Math.min(size, 320), fps: 8, quality: 28 },
+        { size: 288, fps: 8, quality: 34 },
+        { size: 256, fps: 8, quality: 30 },
+        { size: 224, fps: 6, quality: 26 },
+      ],
+    }[band];
     let sticker = null;
     let used = ladder[0];
     for (const step of ladder) {
@@ -114,13 +126,17 @@ export async function videoToVoiceSticker(buffer, { ffmpegBin = 'ffmpeg', size =
       used = step;
       if (sticker.length <= MAX_ANIMATED_BYTES) break;
     }
-    // The sound of the same clip, in the opus WhatsApp wants. Both tracks start
-    // at the clip's first frame and stop at the same second, so neither runs
-    // ahead of the other.
+    // The sound of the same clip, in the opus WhatsApp wants. Its length comes
+    // from the animation that was actually written, not from the seconds that
+    // were asked for: the encoder drops duplicate frames, so the real animation
+    // can be a little shorter, and cutting the audio to the requested number
+    // would leave it running past the last frame (or stop early). Both tracks
+    // now end on the same instant.
+    const animSeconds = animationSeconds(sticker);
     await run(ffmpegBin, [
       '-hide_banner', '-loglevel', 'error', '-y',
       '-stream_loop', '-1', '-i', input,
-      '-vn', '-map', '0:a:0', '-t', String(seconds),
+      '-vn', '-map', '0:a:0', '-t', String(animSeconds),
       '-af', AUDIO_LOUDNESS,
       '-c:a', 'libopus', '-b:a', '48k', '-ar', '48000', '-ac', '1',
       '-f', 'ogg', sound,
@@ -130,13 +146,13 @@ export async function videoToVoiceSticker(buffer, { ffmpegBin = 'ffmpeg', size =
       sticker,
       audio,
       mimetype: 'audio/ogg; codecs=opus',
-      seconds,
+      seconds: animSeconds,
       animated: countAnimationFrames(sticker) > 1,
       frames: countAnimationFrames(sticker),
       fps: used.fps,
       size: used.size,
       bytes: sticker.length,
-      animationSeconds: animationSeconds(sticker),
+      animationSeconds: animSeconds,
       audioSeconds: oggOpusSeconds(audio),
     };
   } finally {

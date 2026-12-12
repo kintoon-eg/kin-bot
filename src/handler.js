@@ -1153,10 +1153,9 @@ export function createHandler({
   async function handleIncoming(message) {
     const { chatId, senderId, isGroup, text, quoted, fromMe, selfChat } = message;
     // From this account means the owner typing on the bot's phone (the client
-    // has already dropped our own echoes). It never runs in a group, and below
-    // it only runs when the text really is a command, so a normal conversation
-    // from that phone is never answered.
-    if (fromMe && isGroup) return;
+    // has already dropped our own echoes). Below it only runs when the text
+    // really is a command, so a normal conversation from that phone is never
+    // answered, in a DM or in a group.
 
     if (isGroup) {
       if (config.allowedGroups?.length && !config.allowedGroups.includes(chatId)) return;
@@ -1244,7 +1243,11 @@ export function createHandler({
     }
     if (!isGroup) voiceChat = (await cachedValue(`kinbot:voice:${chatId}`)) === '1';
     const messageId = String(message.id || quoted?.key?.id || 'none');
-    if (!isGroup) {
+    if (isGroup) {
+      if (command.type !== 'unknown' && command.type !== 'empty') {
+        logger.log(`group: id=${messageId} build=${BUILD} type=${command.type}${fromMe ? ' self=1' : ''}`);
+      }
+    } else {
       logger.log(
         `dm: id=${messageId} build=${BUILD} pid=${process.pid} type=${command.type}${selfChat ? ' self=1' : ''}`,
       );

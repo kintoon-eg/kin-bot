@@ -177,9 +177,20 @@ test('chatter typed on the bot phone is never answered', async () => {
   assert.equal(calls.length, 0);
 });
 
-test('a command typed on the bot phone in a group is ignored', async () => {
-  const { handler, calls } = setup();
+test('a command typed on the bot phone in a group is answered', async () => {
+  const lines = [];
+  const { handler, calls } = setup({
+    logger: { log: (line) => lines.push(line), warn() {}, error() {} },
+  });
   await handler(group('.نقاطي', { fromMe: true }));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].kind, 'text');
+  assert.ok(lines.some((line) => line.startsWith('group:') && line.includes('self=1')), lines.join(' | '));
+});
+
+test('chatter typed on the bot phone in a group is still ignored', async () => {
+  const { handler, calls } = setup();
+  await handler(group('ازيك يا شباب', { fromMe: true }));
   assert.equal(calls.length, 0);
 });
 
@@ -344,7 +355,8 @@ test('a video replied to with .ملصق صوتي comes back as a voice sticker',
   assert.ok(sent.sticker.length <= 500 * 1024, 'inside WhatsApp\'s 500 KB animated ceiling');
   const built = await videoToVoiceSticker(media);
   assert.ok(Math.abs(built.animationSeconds - built.audioSeconds) < 0.1, 'sound and picture end together');
-  assert.ok(built.animationSeconds >= 19.5, 'it really runs the full twenty seconds');
+  assert.ok(built.animationSeconds >= 14.5, 'it really runs the fifteen seconds asked for');
+  assert.ok(Math.abs(built.audioSeconds - built.animationSeconds) < 0.05, 'the sound ends with the last frame');
 });
 
 test('.ملصق صوتي with nothing to reply to explains itself', async () => {

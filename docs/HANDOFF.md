@@ -60,9 +60,12 @@ Every capability sits behind its own flag. Set them in the Render dashboard.
 audio as a separate opus voice message, because a WhatsApp sticker cannot carry
 sound by itself. WhatsApp's limits are 500 KB per animated sticker and frames of
 at least 8 ms; its sticker guidance says animation should stay under 10 seconds,
-and the client in practice plays longer ones. The default is 20 seconds, which
-fits at 320 px, 8 fps, webp quality 28 (about 473 KB on a busy clip). Longer
-clips drop through a ladder of smaller sizes until they fit. Changing the length
+and the client in practice plays longer ones. The default is 15 seconds, which
+fits at 320 px, 10 fps, webp quality 34 (about 480 KB on a busy clip). The
+ladder has three bands by length: up to 12 s at quality 40, 13-17 s at 34, past
+17 s at 8 fps and quality 28, each stepping down in size until the file fits.
+The audio is cut to the animation length that was actually written, not to the
+seconds requested, so the two end together. Changing the length
 or the ladder means re-measuring the bytes, not guessing them.
 
 ## Rules that come from Kin

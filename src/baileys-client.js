@@ -327,9 +327,10 @@ export function createBaileysBot({
         const selfChat = isSelfChat(chatId, sock.user?.id);
         if (message.key?.fromMe) {
           // From this account: the owner typing on the bot's phone, or one of our
-          // own sends coming back. Never in a group, never our own echo, and
-          // never more than a handful a minute, which is the loop backstop.
-          if (isGroupChat(chatId) || isIgnoredChat(chatId)) continue;
+          // own sends coming back. Never our own echo, and never more than a
+          // handful a minute, which is the loop backstop. Groups included: his
+          // commands have to work where he writes them.
+          if (isIgnoredChat(chatId)) continue;
           const ownId = message.key?.id;
           const ownText = extractText(message.message) || extractImageCaption(message.message) || '';
           if (isOwnEcho({ id: ownId, text: ownText }, ownSends)) {
@@ -344,9 +345,10 @@ export function createBaileysBot({
           }
           ownRecent.push(now);
           const maskedChat = String(chatId || '').replace(/[^\d]/g, '').replace(/^(\d{4})\d+(\d{4})$/, '$1***$2');
+          const chatKind = isGroupChat(chatId) ? 'group' : 'dm';
           // Never the words: only that it happened, the shape and how long it was.
           logger.log(
-            `fromMe: inbound chat=${maskedChat} self=${selfChat ? 1 : 0} shape=${messageShape(message.message)} chars=${ownText.trim().length} dot=${ownText.trim().startsWith('.') ? 1 : 0}`,
+            `fromMe: inbound ${chatKind} chat=${maskedChat} self=${selfChat ? 1 : 0} shape=${messageShape(message.message)} chars=${ownText.trim().length} dot=${ownText.trim().startsWith('.') ? 1 : 0}`,
           );
         }
         if (alreadyHandled(message)) continue;
