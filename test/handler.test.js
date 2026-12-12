@@ -86,19 +86,16 @@ const group = (text, extra = {}) => ({
   ...extra,
 });
 
-test('the menu goes out as the video and then the block, because the block no longer fits a caption', async () => {
+test('the menu arrives as the video with the block as its caption, one message', async () => {
   const { handler, calls } = setup();
   await handler(dm('.اوامر'));
-  // Kin's block grew by one line (.صوت) and is now past WhatsApp's 1,024-unit
-  // caption limit, so the video goes first and the block follows untouched.
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 1);
   assert.equal(calls[0].kind, 'video');
   assert.equal(calls[0].videoPath, VIDEO);
-  assert.ok(!calls[0].caption, 'no truncated caption on the video');
-  assert.equal(calls[1].kind, 'text');
-  assert.equal(calls[1].body, buildMenu());
-  assert.match(calls[1].body, /𝗞𝗜𝗡 𝗧𝗢𝗡/);
-  assert.match(calls[1].body, /⚡ الأوامر ⚡/);
+  assert.equal(calls[0].caption, buildMenu());
+  assert.match(calls[0].caption, /𝗞𝗜𝗡 𝗧𝗢𝗡/);
+  assert.match(calls[0].caption, /⚡ الأوامر ⚡/);
+  assert.match(calls[0].caption, /\.صوت ➤ كلام بصوت/);
 });
 
 test('without a media file the block still goes out on its own', async () => {
@@ -407,10 +404,10 @@ test('.ملصق صوتي with nothing to reply to explains itself', async () => 
 
 test('the menu lists both sticker commands', async () => {
   const menu = buildMenu();
-  assert.match(menu, /\.ملصق ━➤ رد على صورة/);
-  assert.match(menu, /\.ملصق صوتي ━➤ من فيديو/);
-  assert.match(menu, /\.انمي ━➤ معلومات أنمي/);
-  assert.match(menu, /\.صوت ━➤ كلام بصوت \.رجل \/ \.ست/);
+  assert.match(menu, /\.ملصق ➤ رد على صورة/);
+  assert.match(menu, /\.ملصق صوتي ➤ من فيديو/);
+  assert.match(menu, /\.انمي ➤ معلومات أنمي/);
+  assert.match(menu, /\.صوت ➤ كلام بصوت \.رجل \/ \.ست/);
 });
 
 test('.انمي answers with a card from AniList, Arabic name and all', async () => {
