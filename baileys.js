@@ -115,7 +115,11 @@ export function createStatusServer({ config, state, responder }) {
       } catch (err) {
         out = { ok: false, error: err.message };
       }
-      console.log(`cmdtest: text=${out.text} id=${out.id || 'none'} ok=${out.ok}${out.error ? ` error=${out.error}` : ''}`);
+      // No body here either: the caller gets the reply text back in the
+      // response, the log keeps only its size and whether it worked.
+      console.log(
+        `cmdtest: chars=${String(out.text || '').length} sent=${Array.isArray(out.sent) ? out.sent.length : 0} id=${out.id || 'none'} ok=${out.ok}${out.error ? ` error=${out.error}` : ''}`,
+      );
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(out));
       return;
