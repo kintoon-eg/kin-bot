@@ -61,8 +61,11 @@ Every capability sits behind its own flag. Set them in the Render dashboard.
 - Do not delete the WhatsApp session.
 - Silence for anything that is not a command (11 Dec): no "مش فاهم الأمر" reply, in
   DMs or groups. A message that parses to no command is logged as
-  `ignored: ...` and answered with nothing. Group welcome and goodbye are
-  membership events and still fire.
+  `ignored: ...` and answered with nothing. That line never carries the message
+  body: only the masked sender, the chat kind, the message shape, a character
+  count and whether it began with a dot. Keep it that way; people write personal
+  things to this number. Group welcome and goodbye are membership events and
+  still fire.
 - Commands typed on the bot's own phone are accepted in DMs, including the chat
   with itself: fromMe there is the owner, not the bot. They never run in groups,
   and only when the text is a real command, so a normal conversation from that
