@@ -344,7 +344,10 @@ export function createBaileysBot({
           }
           ownRecent.push(now);
           const maskedChat = String(chatId || '').replace(/[^\d]/g, '').replace(/^(\d{4})\d+(\d{4})$/, '$1***$2');
-          logger.log(`fromMe: inbound chat=${maskedChat} self=${selfChat ? 1 : 0} chars=${ownText.length}`);
+          // Never the words: only that it happened, the shape and how long it was.
+          logger.log(
+            `fromMe: inbound chat=${maskedChat} self=${selfChat ? 1 : 0} shape=${messageShape(message.message)} chars=${ownText.trim().length} dot=${ownText.trim().startsWith('.') ? 1 : 0}`,
+          );
         }
         if (alreadyHandled(message)) continue;
         if (isIgnoredChat(chatId)) continue;

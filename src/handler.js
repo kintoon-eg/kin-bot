@@ -15,7 +15,7 @@ import { pickRound } from './characters.js';
 import { DEFAULT_CITY, currentLocalTime, fetchTimings, nextPrayer } from './prayer.js';
 import { downloadRepoZip, parseRepo } from './github-zip.js';
 import { imageToSticker } from './sticker.js';
-import { directMediaTypeOf, audioInfoOf } from './message-text.js';
+import { directMediaTypeOf, audioInfoOf, messageShape } from './message-text.js';
 import { answerWithModel, createAiBudget, shouldAnswer } from './ai/reply.js';
 import { transcribeAudio, transcribeWithGroq, isAudioMime } from './ai/transcribe.js';
 import { speak, speakWithGroq, DEFAULT_TTS_MODEL, DEFAULT_TTS_VOICE, GROQ_TTS_MODEL } from './ai/speech.js';
@@ -1610,14 +1610,17 @@ export function createHandler({
       // people, so it is gone; the message is logged so we can still see it
       // arrived. Silence is the answer.
       // The sender is masked (first four and last four digits) so a tester can be
-      // told apart in the log without writing a full phone number into it.
+      // told apart in the log without writing a full phone number into it. What
+      // was said is never logged: people write personal things to this number,
+      // and debugging needs the shape of the message, not the words.
       const ignoredDigits = String(senderId).replace(/[^\d]/g, '');
       const ignoredFrom =
         ignoredDigits.length > 8
           ? `${ignoredDigits.slice(0, 4)}***${ignoredDigits.slice(-4)}`
           : ignoredDigits || 'unknown';
+      const ignoredText = String(incomingText || '').trim();
       logger.log(
-        `ignored: id=${messageId} build=${BUILD} from=${ignoredFrom} ${isGroup ? `group=${chatId}` : 'dm'} chars=${String(incomingText || '').length} text=${JSON.stringify(String(incomingText || '').slice(0, 60))}`,
+        `ignored: id=${messageId} build=${BUILD} from=${ignoredFrom} ${isGroup ? `group=${chatId}` : 'dm'} shape=${messageShape(quoted)} chars=${ignoredText.length} dot=${ignoredText.startsWith('.') ? 1 : 0}`,
       );
       return;
     }

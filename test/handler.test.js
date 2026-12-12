@@ -202,12 +202,26 @@ test('an ordinary message in a DM gets no reply at all, and is logged', async ()
   assert.ok(ignored, lines.join(' | '));
   assert.match(ignored, /from=2011\*\*\*9962/, 'the sender is masked, never in full');
   assert.equal(ignored.includes('201125649962'), false);
+  assert.equal(ignored.includes('ازيك'), false, 'the words are never logged');
+  assert.match(ignored, /shape=/, 'the shape is logged instead');
+  assert.match(ignored, /chars=11/);
+  assert.match(ignored, /dot=0/);
 });
 
 test('an ordinary message in a group gets no reply at all', async () => {
   const { handler, calls } = setup();
   await handler(group('ازيك يا شباب'));
   assert.equal(calls.length, 0);
+});
+
+test('a command typed with a missing argument is not treated as chatter', async () => {
+  const lines = [];
+  const { handler, calls } = setup({
+    logger: { log: (line) => lines.push(line), warn() {}, error() {} },
+  });
+  await handler(dm('.تحميل'));
+  assert.equal(calls.length, 1, 'it still explains how to use the command');
+  assert.equal(lines.some((line) => line.startsWith('ignored:')), false);
 });
 
 test('a real command still answers after the silent path', async () => {
