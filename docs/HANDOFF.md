@@ -51,8 +51,19 @@ Every capability sits behind its own flag. Set them in the Render dashboard.
   Kin's DM, so use it sparingly. Add `&self=1` to run it as if typed on the bot's
   own phone. Read the per-send `ok` field: a send that failed is reported with
   `ok:false` and its error, so "sent" in the response is not proof on its own.
-- `POST /vstest?seconds=11` with the same header builds a voice sticker from
+- `POST /vstest?seconds=20` with the same header builds a voice sticker from
   `assets/menu.mp4` and sends it to Kin's DM.
+
+## The voice sticker
+
+`.ملصق صوتي` (reply to a video) sends an animated webp sticker plus the clip's own
+audio as a separate opus voice message, because a WhatsApp sticker cannot carry
+sound by itself. WhatsApp's limits are 500 KB per animated sticker and frames of
+at least 8 ms; its sticker guidance says animation should stay under 10 seconds,
+and the client in practice plays longer ones. The default is 20 seconds, which
+fits at 320 px, 8 fps, webp quality 28 (about 473 KB on a busy clip). Longer
+clips drop through a ladder of smaller sizes until they fit. Changing the length
+or the ladder means re-measuring the bytes, not guessing them.
 
 ## Rules that come from Kin
 

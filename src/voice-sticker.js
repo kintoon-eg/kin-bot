@@ -6,7 +6,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-export const VOICE_STICKER_SECONDS = 11;
+export const VOICE_STICKER_SECONDS = 20;
 // WhatsApp's animated sticker ceiling is 500 KB; staying under it is the whole
 // job of the frame rate and quality choices below.
 export const MAX_ANIMATED_BYTES = 480 * 1024;
@@ -78,19 +78,27 @@ export async function videoToVoiceSticker(buffer, { ffmpegBin = 'ffmpeg', size =
   const sound = path.join(dir, 'out.ogg');
   try {
     await writeFile(input, buffer);
-    // An animated webp: the clip itself, square, padded, six seconds long. The
-    // settings fall until it fits inside WhatsApp's 500 KB animated ceiling.
-    // Eleven seconds inside 500 KB is a tight budget, so the ladder keeps
-    // trading resolution and frame rate for bytes. A sticker is small on screen.
-    // The first rung is the setting that is known to fit eleven seconds, so the
-    // usual case is one encode instead of five. The rest are the fallbacks for a
-    // busy clip that will not fit at that size.
-    const ladder = [
-      { size: Math.min(size, 320), fps: 10, quality: 40 },
-      { size: 256, fps: 8, quality: 35 },
-      { size: 224, fps: 8, quality: 30 },
-      { size: 200, fps: 6, quality: 28 },
-    ];
+    // An animated webp: the clip itself, square, padded. The settings fall until
+    // it fits inside WhatsApp's 500 KB animated ceiling. How much room there is
+    // depends on the length asked for, so the first rung is picked by duration:
+    // measured on a busy clip, 320px at 10fps fits 11 seconds (369 KB) and 20
+    // seconds needs 288px at 8fps (477 KB). The rest of the ladder is the
+    // fallback for a clip that still will not fit, so the usual case is one
+    // encode instead of four on a host this slow.
+    const long = seconds > 12;
+    const ladder = long
+      ? [
+        { size: Math.min(size, 320), fps: 8, quality: 28 },
+        { size: 288, fps: 8, quality: 34 },
+        { size: 256, fps: 8, quality: 30 },
+        { size: 224, fps: 6, quality: 26 },
+      ]
+      : [
+        { size: Math.min(size, 320), fps: 10, quality: 40 },
+        { size: 256, fps: 8, quality: 35 },
+        { size: 224, fps: 8, quality: 30 },
+        { size: 200, fps: 6, quality: 28 },
+      ];
     let sticker = null;
     let used = ladder[0];
     for (const step of ladder) {

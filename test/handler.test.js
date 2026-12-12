@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { COMMANDS } from '../src/commands.js';
 import { createHandler } from '../src/handler.js';
-import { videoToVoiceSticker } from '../src/voice-sticker.js';
+import { videoToVoiceSticker, VOICE_STICKER_SECONDS } from '../src/voice-sticker.js';
 import { buildMenu } from '../src/menu.js';
 import { createRateLimiter } from '../src/rate-limit.js';
 import { DownloadError } from '../src/downloader.js';
@@ -340,9 +340,11 @@ test('a video replied to with .ملصق صوتي comes back as a voice sticker',
   assert.ok(sent, 'the sticker went out');
   assert.ok(sent.sticker.length > 1000, 'a real webp');
   assert.ok(sent.audio.length > 1000, 'and its audio');
-  assert.equal(sent.seconds, 11);
+  assert.equal(sent.seconds, VOICE_STICKER_SECONDS);
+  assert.ok(sent.sticker.length <= 500 * 1024, 'inside WhatsApp\'s 500 KB animated ceiling');
   const built = await videoToVoiceSticker(media);
   assert.ok(Math.abs(built.animationSeconds - built.audioSeconds) < 0.1, 'sound and picture end together');
+  assert.ok(built.animationSeconds >= 19.5, 'it really runs the full twenty seconds');
 });
 
 test('.ملصق صوتي with nothing to reply to explains itself', async () => {
