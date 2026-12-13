@@ -459,7 +459,7 @@ async function main() {
     const hasMedia = responder.hasMedia;
     const downloadMedia = responder.downloadMedia;
     const wrapped = [];
-    for (const name of ['sendText', 'sendImage', 'sendImageBuffer', 'sendVideo', 'sendFile', 'sendSticker', 'sendVoiceSticker', 'sendVoice']) {
+    for (const name of ['sendText', 'sendImage', 'sendImageBuffer', 'sendVideo', 'sendVideoBuffer', 'sendAudio', 'sendFile', 'sendSticker', 'sendVoiceSticker', 'sendVoice']) {
       const original = responder[name];
       if (typeof original !== 'function') continue;
       wrapped.push([name, original]);
@@ -478,6 +478,7 @@ async function main() {
           body: typeof payload.body === 'string' ? payload.body : undefined,
           stickerBytes: payload.sticker ? payload.sticker.length : undefined,
           audioBytes: payload.audio ? payload.audio.length : undefined,
+          videoBytes: payload.video ? payload.video.length : undefined,
           seconds: payload.seconds,
         });
         try {
