@@ -85,3 +85,21 @@ test('.صوت تشغيل is still the voice-reply switch, not a speak command', 
   assert.deepEqual(parseCommand('.صوت تشغيل'), { type: 'voice', action: 'on' });
   assert.deepEqual(parseCommand('.صوت'), { type: 'voice', action: 'status' });
 });
+
+// ".بطء" and ".تسريع": the word decides the direction, a number or a word
+// decides the speed, and "غويط" asks for the deeper tape sound.
+test('.بطء and .تسريع carry a speed and a sound', () => {
+  assert.deepEqual(parseCommand('.بطء'), { type: 'speed', direction: 'slow', speed: 0.5, mode: 'same' });
+  assert.deepEqual(parseCommand('.بطء نص'), { type: 'speed', direction: 'slow', speed: 0.5, mode: 'same' });
+  assert.deepEqual(parseCommand('.بطء نص غويط'), { type: 'speed', direction: 'slow', speed: 0.5, mode: 'tape' });
+  assert.deepEqual(parseCommand('.بطء 0.8'), { type: 'speed', direction: 'slow', speed: 0.8, mode: 'same' });
+  assert.deepEqual(parseCommand('.تسريع'), { type: 'speed', direction: 'fast', speed: 1.5, mode: 'same' });
+  assert.deepEqual(parseCommand('.تسريع ضعف'), { type: 'speed', direction: 'fast', speed: 2, mode: 'same' });
+  assert.deepEqual(parseCommand('تسريع 1.2'), { type: 'speed', direction: 'fast', speed: 1.2, mode: 'same' });
+});
+
+// ".ريموف": the green by default, the transparent PNG when he asks for it.
+test('.ريموف asks for green, .ريموف شفاف for transparent', () => {
+  assert.deepEqual(parseCommand('.ريموف'), { type: 'cutout', mode: 'green' });
+  assert.deepEqual(parseCommand('.ريموف شفاف'), { type: 'cutout', mode: 'transparent' });
+});

@@ -63,6 +63,80 @@ export const notAllowed = () => 'الرقم ده مش مسموح له يستخد
 // The old "مش فاهم الأمر" reply is deliberately gone (Kin, 11 Dec): anything
 // that is not a real command gets no reply at all. Do not bring it back.
 
+// --- .ايه ده (أنمي من صورة) ---
+
+export const sceneNeedsPhoto = () =>
+  ['ابعت الصورة ومعاها .ايه ده، أو رد على صورة واكتب .ايه ده.', 'وأنا أقولك الأنمي والحلقة والدقيقة.'].join('\n');
+
+export const sceneWorking = () => 'بدوّر على الأنمي...';
+
+export const sceneNoMatch = () =>
+  ['مش لاقي الصورة دي في أي أنمي.', 'جرب صورة أوضح، من غير قص أو كتابة كبيرة عليها.'].join('\n');
+
+export const sceneQuota = () =>
+  'خلص حد البحث عن الأنمي النهاردة (100 بحث). البحث بيرجع تاني بكرة.';
+
+export const sceneFailed = () => 'البحث مش راضي يشتغل دلوقتي. جرب تاني بعد شوية.';
+
+// The card, in the order Kin asked for: which anime, which episode, which minute.
+export const sceneCard = ({ title, episode, at, similarity, link = '', likely = false }) => {
+  const percent = Math.round((Number(similarity) || 0) * 100);
+  const lines = [
+    likely ? `غالباً: *${title}*` : `🎌 *${title}*`,
+    `الحلقة: ${episode || 'مش معروف'} · الدقيقة: ${at}`,
+    `الاحتمال: ${percent}%`,
+  ];
+  if (link) lines.push(link);
+  return lines.join('\n');
+};
+
+export const sceneUnsure = ({ title, episode, at, similarity }) => {
+  const percent = Math.round((Number(similarity) || 0) * 100);
+  return [
+    'مش متأكد من الصورة دي.',
+    `أقرب حاجة: ${title || 'بدون اسم'} · الحلقة: ${episode || 'مش معروفة'} · الدقيقة: ${at}`,
+    `الاحتمال ${percent}% بس، فخدها كتلميح مش كإجابة.`,
+  ].join('\n');
+};
+
+// --- .بطء / .تسريع (سرعة الصوت) ---
+
+export const speedUsage = () =>
+  [
+    'رد على أغنية أو فويس أو فيديو واكتب السرعة:',
+    '.بطء نص · .تسريع ضعف',
+    'ولو عايز الصوت أعمق زي الشريط زوّد: غويط',
+    'مثال: .بطء نص غويط',
+  ].join('\n');
+
+export const speedWorking = ({ speed, mode } = {}) =>
+  `بغيّر السرعة لـ ${Number(speed) || 1}x${mode === 'tape' ? ' وصوت أعمق' : ''}...`;
+
+export const speedFailed = () =>
+  'مش قادر أغير سرعة الملف ده. جرب ملف تاني أو أقصر.';
+
+export const speedVideoTooLong = (max = 30) =>
+  `الفيديو طويل. خليه ${max} ثانية أو أقل وأنا هغير سرعته.`;
+
+// --- .ريموف (خلفية خضرا) ---
+
+export const cutoutNeedsPhoto = () =>
+  ['رد على صورة واكتب .ريموف، وأنا أحطها على خلفية خضرا.', 'ولو عايز خلفية شفافة اكتب: .ريموف شفاف'].join('\n');
+
+export const cutoutWorking = () => 'بشيل الخلفية...';
+
+export const cutoutNoKey = () =>
+  'قص الخلفية محتاج مفتاح خدمة، والمفتاح لسه مش متسجل في البوت.';
+
+export const cutoutCredits = () =>
+  'حد خدمة قص الخلفية خلص. هيرجع لما يتجدد.';
+
+export const cutoutFailed = () =>
+  'مش قادر أشيل خلفية الصورة دي. جرب صورة أوضح وخلفيتها بسيطة.';
+
+export const cutoutDone = ({ mode = 'green', color = '' } = {}) =>
+  mode === 'transparent' ? 'خلفية شفافة (PNG)' : `خلفية خضرا #${color}`;
+
 // --- .صوت (كلام بصوت) ---
 
 export const sayNeedText = () =>

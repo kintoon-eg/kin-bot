@@ -28,6 +28,9 @@ import { textDocument, writeTempDocument } from './documents.js';
 import { buildGame } from './games-html.js';
 import { uploadToFilebin } from './upload.js';
 import { videoToVoiceSticker } from './voice-sticker.js';
+import { TRACE_DAILY_LIMIT, clockOf, confidenceOf, searchScene, titleOf } from './trace.js';
+import { AUDIO_MAX_SECONDS, VIDEO_MAX_SECONDS, changeSpeed } from './speed.js';
+import { GREEN_HEX, cutoutKeyFromEnv, cutoutProviderFromEnv, cutoutSizeFromEnv, removeBackground } from './cutout.js';
 import { SAY_MAX_CHARS, sayArabic } from './ai/say.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
@@ -99,6 +102,9 @@ export function createHandler({
     anime: String(process.env.ANIME_ENABLED || '1') !== '0',
     files: String(process.env.FILE_ENABLED || '1') !== '0',
     htmlGame: String(process.env.HTML_GAME_ENABLED || '1') !== '0',
+    scene: String(process.env.SCENE_ENABLED || '1') !== '0',
+    speed: String(process.env.SPEED_ENABLED || '1') !== '0',
+    cutout: String(process.env.CUTOUT_ENABLED || '1') !== '0',
   },
   manhwaApi = { searchManhwa, popularByGenre, genreFor },
   animeApi = { searchAnime },
@@ -107,6 +113,9 @@ export function createHandler({
   translationCache = createTranslateCache(),
   arabicApi = { arabicDescription, searchTermFor },
   coverApi = { largerCover },
+  sceneApi = { searchScene },
+  speedApi = { changeSpeed },
+  cutoutApi = { removeBackground, keyFromEnv: cutoutKeyFromEnv, providerFromEnv: cutoutProviderFromEnv, sizeFromEnv: cutoutSizeFromEnv },
 }) {
   // Group state that is read on every message (mute) is cached briefly so a busy
   // group does not turn into a Redis call per line.
@@ -122,6 +131,14 @@ export function createHandler({
     videoBytes: config.videoBytes,
     documentBytes: config.documentBytes,
   };
+
+  // The photo a picture command works on: the one it replies to, or the one it
+  // was written on as a caption.
+  function pictureFrom(quoted, message) {
+    if (directMediaTypeOf(message) === 'imageMessage') return message;
+    if (quoted && responder.hasMedia(quoted) && directMediaTypeOf(quoted) === 'imageMessage') return quoted;
+    return null;
+  }
 
   async function reply(chatId, body, quoted) {
     try {
@@ -1405,6 +1422,162 @@ export function createHandler({
       } catch (err) {
         logger.warn(`voice-sticker: failed (${err.message})`);
         await reply(chatId, M.voiceStickerFailed(), quoted);
+      }
+      return;
+    }
+
+    // ".ايه ده": which anime is this picture from. The daily count is kept here
+    // because trace.moe's limit is per IP per day and a silent stop is worse
+    // than an honest "the searches are done for today".
+    if (command.type === 'scene') {
+      if (!featureFlags.scene) return;
+      const picture = pictureFrom(quoted, message);
+      if (!picture) {
+        await reply(chatId, M.sceneNeedsPhoto(), quoted);
+        return;
+      }
+      const dayKey = `kinbot:trace:${new Date().toISOString().slice(0, 10)}`;
+      const used = Number(await kv.getValue(dayKey)) || 0;
+      if (used >= TRACE_DAILY_LIMIT) {
+        await reply(chatId, M.sceneQuota(), quoted);
+        return;
+      }
+      await reply(chatId, M.sceneWorking(), quoted);
+      const started = Date.now();
+      try {
+        const media = await responder.downloadMedia(picture);
+        if (!media || !media.length) throw new Error('no media');
+        const found = await sceneApi.searchScene(media);
+        if (found.error === 'quota') {
+          await reply(chatId, M.sceneQuota(), quoted);
+          return;
+        }
+        if (found.error) throw new Error(found.error);
+        await kv.setValue(dayKey, String(used + 1));
+        const best = found.best;
+        if (!best) {
+          await reply(chatId, M.sceneNoMatch(), quoted);
+          logger.log(`scene: no-match ms=${Date.now() - started} used=${used + 1}`);
+          return;
+        }
+        const title = titleOf(best);
+        const episode = best.episode ?? null;
+        const at = clockOf(best.from);
+        const similarity = Number(best.similarity) || 0;
+        const level = confidenceOf(similarity);
+        const anilistId = best.anilist?.id;
+        const link = anilistId ? `https://anilist.co/anime/${anilistId}` : '';
+        const body = level === 'unsure'
+          ? M.sceneUnsure({ title, episode, at, similarity })
+          : M.sceneCard({ title, episode, at, similarity, link, likely: level === 'likely' });
+        await reply(chatId, body, quoted);
+        logger.log(
+          `scene: hit=${level} sim=${similarity.toFixed(3)} episode=${episode ?? '?'} at=${at} ` +
+            `ms=${Date.now() - started} used=${used + 1}`,
+        );
+      } catch (err) {
+        logger.warn(`scene: failed (${err.message})`);
+        await reply(chatId, M.sceneFailed(), quoted);
+      }
+      return;
+    }
+
+    // ".بطء" and ".تسريع": the speed of a song, a voice note or a video, with the
+    // sound either kept at its pitch or dropped with the speed.
+    if (command.type === 'speed') {
+      if (!featureFlags.speed) return;
+      const target = quoted && responder.hasMedia(quoted) ? quoted : null;
+      const kind = target ? directMediaTypeOf(target) : null;
+      const isVideo = kind === 'videoMessage';
+      if (!target || (!isVideo && kind !== 'audioMessage')) {
+        await reply(chatId, M.speedUsage(), quoted);
+        return;
+      }
+      const audio = audioInfoOf(target);
+      if (isVideo && audio && audio.seconds > VIDEO_MAX_SECONDS + 1) {
+        await reply(chatId, M.speedVideoTooLong(VIDEO_MAX_SECONDS), quoted);
+        return;
+      }
+      await reply(chatId, M.speedWorking({ speed: command.speed, mode: command.mode }), quoted);
+      const started = Date.now();
+      try {
+        const media = await responder.downloadMedia(target);
+        if (!media || !media.length) throw new Error('no media');
+        const built = await speedApi.changeSpeed(media, {
+          speed: command.speed,
+          mode: command.mode,
+          isVideo,
+          maxSeconds: isVideo ? VIDEO_MAX_SECONDS : AUDIO_MAX_SECONDS,
+        });
+        if (built.kind === 'video') {
+          await responder.sendVideoBuffer({ chatId, buffer: built.buffer, mimetype: built.mimetype, quoted });
+        } else {
+          // The length follows the speed, so the player shows the real duration.
+          const seconds = audio?.seconds ? Math.round(audio.seconds / command.speed) : null;
+          await responder.sendAudio({
+            chatId,
+            buffer: built.buffer,
+            mimetype: built.mimetype,
+            seconds,
+            quoted,
+          });
+        }
+        logger.log(
+          `speed: ${command.direction} ${command.speed}x mode=${command.mode} kind=${built.kind} ` +
+            `out=${built.buffer.length}B ms=${Date.now() - started}`,
+        );
+      } catch (err) {
+        logger.warn(`speed: failed (${err.message})`);
+        await reply(chatId, M.speedFailed(), quoted);
+      }
+      return;
+    }
+
+    // ".ريموف": the subject on a flat chroma green, or a transparent PNG.
+    if (command.type === 'cutout') {
+      if (!featureFlags.cutout) return;
+      const picture = pictureFrom(quoted, message);
+      if (!picture) {
+        await reply(chatId, M.cutoutNeedsPhoto(), quoted);
+        return;
+      }
+      const apiKey = cutoutApi.keyFromEnv();
+      if (!apiKey) {
+        await reply(chatId, M.cutoutNoKey(), quoted);
+        return;
+      }
+      await reply(chatId, M.cutoutWorking(), quoted);
+      const started = Date.now();
+      try {
+        const media = await responder.downloadMedia(picture);
+        if (!media || !media.length) throw new Error('no media');
+        const done = await cutoutApi.removeBackground(media, {
+          mode: command.mode,
+          provider: cutoutApi.providerFromEnv(),
+          apiKey,
+          size: cutoutApi.sizeFromEnv(),
+        });
+        if (done.error === 'credits') {
+          await reply(chatId, M.cutoutCredits(), quoted);
+          return;
+        }
+        if (done.error) throw new Error(done.error);
+        await responder.sendImageBuffer({
+          chatId,
+          buffer: done.buffer,
+          caption: M.cutoutDone({ mode: done.mode, color: GREEN_HEX }),
+          mimetype: done.mimetype,
+          width: done.width || undefined,
+          height: done.height || undefined,
+          quoted,
+        });
+        logger.log(
+          `cutout: mode=${done.mode} color=${done.mode === 'green' ? GREEN_HEX : '-'} ` +
+            `out=${done.buffer.length}B ms=${Date.now() - started}`,
+        );
+      } catch (err) {
+        logger.warn(`cutout: failed (${err.message})`);
+        await reply(chatId, M.cutoutFailed(), quoted);
       }
       return;
     }

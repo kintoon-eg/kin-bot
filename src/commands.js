@@ -1,3 +1,4 @@
+import { speedFromWord, modeFromWords } from './speed.js';
 // Command parsing. He types Arabic with a leading dot: ".اوامر" and ".تحميل <link>".
 // Parsing is forgiving: extra spaces, missing dot, and the common Arabic letter
 // variants all resolve to the same command.
@@ -160,6 +161,10 @@ export function normalize(text) {
     .toLowerCase();
 }
 
+const SPEED_SLOW_WORDS = ['بطء', 'بطيء', 'ابطء', 'بطا', 'slow'];
+const SPEED_FAST_WORDS = ['تسريع', 'سرعه', 'اسرع', 'fast', 'سرع'];
+const CUTOUT_WORDS = ['ريموف', 'ريموموف', 'شيل', 'remove', 'rembg'];
+
 export function parseCommand(text) {
   const raw = String(text || '');
   const normalized = normalize(raw);
@@ -168,6 +173,30 @@ export function parseCommand(text) {
 
   const words = normalized.split(' ');
   if (HELP_WORDS.includes(words[0])) return { type: 'help' };
+  // ".ايه ده" — two words, so it is matched as a pair before anything else.
+  if (['ايه', 'اي', 'ايهو'].includes(words[0]) && ['ده', 'دي', 'دى', 'هو', 'هي', 'هذا'].includes(words[1])) {
+    return { type: 'scene' };
+  }
+
+  // ".بطء" and ".تسريع" with a speed word, and an optional "غويط" for the
+  // deeper tape sound. No speed word means the obvious half or one and a half.
+  if (SPEED_SLOW_WORDS.includes(words[0]) || SPEED_FAST_WORDS.includes(words[0])) {
+    const direction = SPEED_FAST_WORDS.includes(words[0]) ? 'fast' : 'slow';
+    const rest = words.slice(1);
+    const said = rest.map((word) => speedFromWord(word)).find((value) => value !== null && value !== undefined);
+    return {
+      type: 'speed',
+      direction,
+      speed: said ?? (direction === 'fast' ? 1.5 : 0.5),
+      mode: modeFromWords(rest),
+    };
+  }
+
+  // ".ريموف" — the photo on a flat green, unless he asks for the transparent one.
+  if (CUTOUT_WORDS.includes(words[0])) {
+    const transparent = ['شفاف', 'شفافه', 'transparent', 'png'].includes(words[1]);
+    return { type: 'cutout', mode: transparent ? 'transparent' : 'green' };
+  }
 
   if (GUESS_WORDS.includes(words[0])) return { type: 'guess' };
   if (SCORE_WORDS.includes(words[0])) return { type: 'score' };

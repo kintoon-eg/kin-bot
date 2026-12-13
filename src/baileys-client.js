@@ -506,6 +506,27 @@ export function createResponder({ getSocket, logger = console }) {
     await sock.sendMessage(chatId, { audio: buffer, mimetype, ptt: true }, quoteOption(quoted));
   }
 
+  // A song, not a voice note: ptt false so it arrives as a playable audio file.
+  async function sendAudio({ chatId, buffer, mimetype = 'audio/mpeg', seconds = null, quoted }) {
+    const sock = getSocket();
+    if (!sock) throw new Error('not connected');
+    const sent = await sock.sendMessage(
+      chatId,
+      { audio: buffer, mimetype, ptt: false, ...(seconds ? { seconds } : {}) },
+      quoteOption(quoted),
+    );
+    lastSentId = sent?.key?.id || null;
+    return sent;
+  }
+
+  async function sendVideoBuffer({ chatId, buffer, mimetype = 'video/mp4', caption, quoted }) {
+    const sock = getSocket();
+    if (!sock) throw new Error('not connected');
+    const sent = await sock.sendMessage(chatId, { video: buffer, mimetype, caption }, quoteOption(quoted));
+    lastSentId = sent?.key?.id || null;
+    return sent;
+  }
+
   async function sendVideo({ chatId, videoPath, caption, quoted }) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
@@ -729,7 +750,9 @@ export function createResponder({ getSocket, logger = console }) {
     sendDeveloper,
     sendMention,
     sendVideo,
+    sendVideoBuffer,
     sendVoice,
+    sendAudio,
     sendFile,
     downloadMedia,
     groupAdmins,

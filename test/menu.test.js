@@ -36,6 +36,7 @@ test('all four sections are there with their commands', () => {
     '.تحميل', '.احزر', '.نقاطي',
     '.قفل', '.فتح', '.منشن', '.كتم', '.ترحيب',
     '.صور', '.مانهوا', '.ترشيح', '.مفضلة', '.اذان', '.ملصق', '.جيتهاب', '.المطور',
+    '.بطء', '.تسريع',
   ]) {
     assert.ok(text.includes(command), command);
   }
@@ -44,9 +45,11 @@ test('all four sections are there with their commands', () => {
 test('the block fits a WhatsApp caption again, after compacting the formatting', () => {
   // WhatsApp counts UTF-16 units. Adding .صوت took the block to 1,057, nine past
   // the limit, so the formatting gave the room back: one space of indent on each
-  // command line and the long dash in the arrow. No word changed; 1,015 of 1,024.
+  // command line and the long dash in the arrow. Adding .بطء / .تسريع then cost
+  // 32 more, paid for by the empty "┃" rows inside each box and two dashes off
+  // every box floor. No command was dropped; 1,019 of 1,024.
   assert.ok(buildMenu().length <= MENU_CAPTION_LIMIT);
-  assert.equal(buildMenu().length, 1015);
+  assert.equal(buildMenu().length, 1019);
 });
 
 test('the plan is a caption while the block fits, and media-then-text after', () => {
