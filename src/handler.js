@@ -31,7 +31,7 @@ import { videoToVoiceSticker } from './voice-sticker.js';
 import { TRACE_DAILY_LIMIT, clockOf, confidenceOf, searchScene, titleOf } from './trace.js';
 import { AUDIO_MAX_SECONDS, VIDEO_MAX_SECONDS, changeSpeed } from './speed.js';
 import { GREEN_HEX, cutoutKeyFromEnv, cutoutProviderFromEnv, cutoutSizeFromEnv, removeBackground } from './cutout.js';
-import { MOD_CATALOG, fetchModFile, itemFromState, pageItems, pageLink, sizeText, stateFor, stateKey } from './mods.js';
+import { MOD_CATALOG, fetchModFile, itemFromState, numberedItems, pageLink, stateFor, stateKey } from './mods.js';
 import { SAY_MAX_CHARS, sayArabic } from './ai/say.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
@@ -1641,20 +1641,13 @@ export function createHandler({
     // restart, and "6" always means the sixth line of the page he is looking at.
     if (command.type === 'mods') {
       if (!featureFlags.mods) return;
-      const page = pageItems(command.page, modsApi.catalog);
-      const items = page.items.map((item) => ({ ...item, size: sizeText(item.bytes) }));
-      await kv.setValue(stateKey(chatId), JSON.stringify(stateFor(page)));
-      await reply(
-        chatId,
-        M.modsPage({
-          page: page.page,
-          total: page.total,
-          items,
-          more: page.page < page.total ? page.page + 1 : null,
-        }),
-        quoted,
-      );
-      logger.log(`mods: page=${page.page}/${page.total} items=${items.length} catalog=${modsApi.catalog.length}`);
+      // One message, the whole catalogue, numbered from one: Kin does not want
+      // pages, he wants a list he scrolls. It goes out as plain text, not a
+      // caption, so the caption limit does not apply to it.
+      const items = numberedItems(modsApi.catalog);
+      await kv.setValue(stateKey(chatId), JSON.stringify(stateFor(items)));
+      await reply(chatId, M.modsList({ items, count: items.length }), quoted);
+      logger.log(`mods: list count=${items.length} chars=${M.modsList({ items, count: items.length }).length}`);
       return;
     }
 

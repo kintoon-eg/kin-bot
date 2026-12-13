@@ -323,23 +323,17 @@ test('.جيتهاب with a bad name explains the format', async () => {
 
 // The Minecraft catalogue: pages of ten, and a number resolves to the entry on
 // the page the chat was shown, which is what makes a pick survive a restart.
-test('the mod catalogue pages by ten and a number resolves from the saved page', async () => {
+test('the whole mod catalogue goes out as one numbered list, and a number resolves from it', async () => {
   const mods = await import('../src/mods.js');
-  const page = mods.pageItems(1);
-  assert.equal(page.items.length, 10);
-  assert.equal(page.items[0].number, 1);
-  assert.equal(page.items[9].number, 10);
-  const second = mods.pageItems(2);
-  assert.equal(second.items[0].number, 11);
-  assert.equal(second.page, 2);
-  const state = mods.stateFor(second);
-  // Page two is numbered 11..20, so a reply of 15 is the fifth line of it.
-  assert.equal(second.items[0].number, 11);
-  const picked = mods.itemFromState(state, 15);
-  assert.equal(picked.slug, second.items[4].slug);
-  assert.equal(mods.itemFromState(state, 2), null);
-  assert.equal(mods.itemFromState(state, 99), null);
-  assert.ok(mods.MOD_CATALOG.length >= 60);
+  const items = mods.numberedItems();
+  assert.ok(items.length >= 60);
+  assert.equal(items[0].number, 1);
+  assert.equal(items.at(-1).number, items.length);
+  const state = mods.stateFor(items);
+  const picked = mods.itemFromState(state, 57);
+  assert.equal(picked.slug, items[56].slug);
+  assert.equal(mods.itemFromState(state, items.length + 1), null);
+  assert.equal(mods.itemFromState(state, 0), null);
   for (const item of mods.MOD_CATALOG) {
     assert.match(item.url, /^https:\/\/edge\.forgecdn\.net\/files\//);
     assert.ok(item.ar && item.title && item.file);

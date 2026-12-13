@@ -101,12 +101,10 @@ export const sceneUnsure = ({ title, episode, at, similarity }) => {
 
 // --- .مود (مودات ماين كرافت) ---
 
-export const modsPage = ({ page, total, items, more = null }) => {
-  const lines = [`🧱 *مودات ماين كرافت* — صفحة ${page} من ${total}`, ''];
-  for (const item of items) lines.push(`${item.number}. ${item.ar} (${item.size})`);
-  lines.push('');
-  if (more) lines.push(`في كتير غير دول. الصفحة اللي بعدها: .مود ${more}`);
-  lines.push('رد بالرقم اللي عايزه وأنا أبعتلك الملف.');
+export const modsList = ({ items, count }) => {
+  const lines = [`🧱 *مودات ماين كرافت* — ${count} مود`, ''];
+  for (const item of items) lines.push(`${item.number}. ${item.ar}`);
+  lines.push('', 'رد برقم المود اللي عايزه وأنا أبعتهولك ملف.');
   return lines.join('\n');
 };
 

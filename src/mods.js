@@ -5,28 +5,14 @@
 // table into numbered pages, remembers which page a chat was shown, and fetches
 // the file so the bot sends bytes instead of a link that might be dead.
 
-import { MOD_CATALOG, MOD_PAGE_SIZE, MCPEDL_PAGE } from './mod-catalog.js';
+import { MOD_CATALOG, MCPEDL_PAGE } from './mod-catalog.js';
 
-export { MOD_CATALOG, MOD_PAGE_SIZE, MCPEDL_PAGE };
+export { MOD_CATALOG, MCPEDL_PAGE };
 
-export function pageCount(catalog = MOD_CATALOG) {
-  return Math.max(1, Math.ceil(catalog.length / MOD_PAGE_SIZE));
-}
-
-// The items on one page, numbered the way the list shows them, so a reply of 6
-// means the sixth line he was looking at.
-export function pageItems(page = 1, catalog = MOD_CATALOG) {
-  const total = pageCount(catalog);
-  const wanted = Math.min(Math.max(1, Number(page) || 1), total);
-  const start = (wanted - 1) * MOD_PAGE_SIZE;
-  return {
-    page: wanted,
-    total,
-    items: catalog.slice(start, start + MOD_PAGE_SIZE).map((item, index) => ({
-      ...item,
-      number: start + index + 1,
-    })),
-  };
+// The whole catalogue, numbered from one. Kin does not want pages: the list goes
+// out as a single text message he scrolls, and a reply of 57 means line 57.
+export function numberedItems(catalog = MOD_CATALOG) {
+  return catalog.map((item, index) => ({ ...item, number: index + 1 }));
 }
 
 export function catalogItem(slug, catalog = MOD_CATALOG) {
@@ -72,29 +58,23 @@ export async function fetchModFile(url, { fetchImpl = fetch, timeoutMs = 60000, 
   }
 }
 
-// What the chat was last shown: the page number and the slug behind each
-// numbered line. Stored in the bot's own key-value store so a pick still works
-// after a restart or a redeploy.
+// What the chat was last shown, kept in the bot's own key-value store so a pick
+// still resolves after a restart or a redeploy.
 export function stateKey(chatId) {
   return `kinbot:mods:${chatId}`;
 }
 
-// The numbers on the list are absolute (page two starts at 11), so the page's
-// first number is stored with it and a reply of 15 resolves inside that page.
-export function stateFor(page) {
+export function stateFor(items) {
   return {
-    page: page.page,
-    total: page.total,
     at: new Date().toISOString(),
-    first: page.items[0]?.number || 1,
-    slugs: page.items.map((item) => item.slug),
+    count: items.length,
+    slugs: items.map((item) => item.slug),
   };
 }
 
 export function itemFromState(state, number) {
   const slugs = Array.isArray(state?.slugs) ? state.slugs : [];
-  const first = Number(state?.first) || 1;
-  const index = Number(number) - first;
+  const index = Number(number) - 1;
   if (!Number.isInteger(index) || index < 0 || index >= slugs.length) return null;
   return catalogItem(slugs[index]);
 }
