@@ -192,7 +192,7 @@ export function createHandler({
         quoted,
       });
     } catch (err) {
-      logger.warn(`download failed in ${chatId}: ${err.message}`);
+      logger.warn(`download failed in ${chatId}: ${err.code || err.message}${err.detail ? ` :: ${err.detail}` : ''}`);
       await reply(chatId, messageForError(err), quoted);
     } finally {
       busy.delete(chatId);

@@ -54,6 +54,8 @@ export class DownloadError extends Error {
     super(detail ? `${code}: ${detail}` : code);
     this.name = 'DownloadError';
     this.code = code;
+    // The line yt-dlp printed, kept for the log so a failure can be explained.
+    this.detail = detail || '';
   }
 }
 
@@ -84,6 +86,17 @@ export function decideDelivery(filePath, sizeBytes, limits = DEFAULT_LIMITS) {
   }
   if (sizeBytes > Math.max(videoBytes, documentBytes)) return { kind: 'too_large' };
   return { kind: 'wrong_format' };
+}
+
+// The last line yt-dlp printed, with any URL cut out, is what tells a person
+// what actually went wrong. It goes in the log, never to the chat.
+export function reasonFromStderr(stderr) {
+  const lines = String(stderr || '')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const last = lines.length ? lines[lines.length - 1] : '';
+  return last.replace(/https?:\/\/\S+/g, '<url>').slice(0, 200);
 }
 
 export function classifyError(stderr) {
@@ -182,6 +195,7 @@ export function createDownloader(config, logger = console) {
     if (platformOf(url) === 'unsupported') throw new DownloadError('unsupported_platform');
 
     let lastCode = 'failed';
+    let lastReason = '';
     for (const attempt of attempts) {
       const dir = await mkdtemp(path.join(tmpdir(), 'kinbot-'));
       const args = buildArgs({
@@ -216,11 +230,12 @@ export function createDownloader(config, logger = console) {
           throw new DownloadError(classified, stderr.slice(0, 300));
         }
         lastCode = classified;
-        logger.warn(`attempt ${attempt.id} failed: ${classified}`);
+        lastReason = reasonFromStderr(stderr);
+        logger.warn(`attempt ${attempt.id} failed: ${classified} :: ${reasonFromStderr(stderr)}`);
       }
       await rm(dir, { recursive: true, force: true });
     }
-    throw new DownloadError(lastCode);
+    throw new DownloadError(lastCode, lastReason);
   }
 
   return {
