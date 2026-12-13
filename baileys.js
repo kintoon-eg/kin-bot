@@ -502,7 +502,9 @@ async function main() {
           key: { id: 'cmdtest', remoteJid: '201125649962@s.whatsapp.net', fromMe: false },
           message: asset.endsWith('.png')
             ? { imageMessage: { mimetype: 'image/png', fileLength: media.length } }
-            : { videoMessage: { mimetype: 'video/mp4', fileLength: media.length, seconds: 14 } },
+            : /\.(ogg|opus|mp3|m4a)$/i.test(asset)
+              ? { audioMessage: { mimetype: asset.endsWith('.ogg') ? 'audio/ogg; codecs=opus' : 'audio/mpeg', fileLength: media.length, seconds: 6, ptt: asset.endsWith('.ogg') } }
+              : { videoMessage: { mimetype: 'video/mp4', fileLength: media.length, seconds: 14 } },
         }
         : null;
       responder.hasMedia = (m) => (m === fake ? true : hasMedia(m));

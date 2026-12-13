@@ -112,14 +112,34 @@ export async function changeSpeed(buffer, { speed, mode = 'same', isVideo = fals
       }
       return { buffer: await readFile(output), mimetype: 'video/mp4', kind: 'video', speed: ratio, mode };
     }
-    await run(ffmpegBin, [
-      '-hide_banner', '-loglevel', 'error', '-y',
-      '-t', String(limit), '-i', input,
-      '-vn', '-af', audioFilter,
-      '-c:a', 'libmp3lame', '-b:a', '128k', '-ar', '44100',
-      '-f', 'mp3', output,
-    ]);
-    return { buffer: await readFile(output), mimetype: 'audio/mpeg', kind: 'audio', speed: ratio, mode };
+    // mp3 is what a song wants in WhatsApp, but the encoder has to be in the
+    // image; opus is the fallback because the voice path already proves it.
+    try {
+      await run(ffmpegBin, [
+        '-hide_banner', '-loglevel', 'error', '-y',
+        '-t', String(limit), '-i', input,
+        '-vn', '-af', audioFilter,
+        '-c:a', 'libmp3lame', '-b:a', '128k', '-ar', '44100',
+        '-f', 'mp3', output,
+      ]);
+      return { buffer: await readFile(output), mimetype: 'audio/mpeg', kind: 'audio', speed: ratio, mode };
+    } catch (err) {
+      const opusOut = path.join(dir, 'out.ogg');
+      await run(ffmpegBin, [
+        '-hide_banner', '-loglevel', 'error', '-y',
+        '-t', String(limit), '-i', input,
+        '-vn', '-af', audioFilter,
+        '-c:a', 'libopus', '-b:a', '64k', '-ar', '48000',
+        '-f', 'ogg', opusOut,
+      ]);
+      return {
+        buffer: await readFile(opusOut),
+        mimetype: 'audio/ogg; codecs=opus',
+        kind: 'audio',
+        speed: ratio,
+        mode,
+      };
+    }
   } finally {
     rm(dir, { recursive: true, force: true }).catch(() => {});
   }
