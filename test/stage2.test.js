@@ -352,7 +352,18 @@ test('the maps list goes out whole, clean names, one version note at the top', a
       assert.ok(map.label, `${map.slug} needs a version label`);
       continue;
     }
-    assert.match(map.url, /^https:\/\/edge\.forgecdn\.net\/files\//);
+    if (map.localFile) {
+      // A world we host ourselves, because its licence allows it: the file has
+      // to be there at the size the catalogue claims.
+      const { statSync } = await import('node:fs');
+      const path = await import('node:path');
+      const { fileURLToPath } = await import('node:url');
+      const here = path.dirname(fileURLToPath(import.meta.url));
+      const size = statSync(path.join(here, '..', 'assets', 'worlds', map.localFile)).size;
+      assert.equal(size, map.bytes, `${map.slug} bytes`);
+    } else {
+      assert.match(map.url, /^https:\/\/edge\.forgecdn\.net\/files\//);
+    }
     assert.ok(map.ar && map.title && map.file && map.minEngine, map.slug);
     const parts = map.minEngine.split('.').map(Number);
     while (parts.length < 3) parts.push(0);

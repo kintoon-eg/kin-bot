@@ -128,7 +128,7 @@ export const mapsListRule = () => '━━━━━━━━━━━━';
 // One line at the top instead of a tag on every map: the names stay clean and
 // the whole catalogue fits.
 export const mapsVersionNote = () =>
-  'كل المابات دي مضمونة على 1.21.90، والبيد وورز منها لـ 1.21.90 بس.';
+  'كل المابات دي مضمونة على 1.21.90، ما عدا اللي مكتوب على اسمه 1.26.';
 export const mapsLine = ({ number, ar }) => `${number}. ${ar}`;
 export const mapsListFooter = () => '🎯 رد برقم الماب وأنا أبعتهولك ملف جاهز';
 

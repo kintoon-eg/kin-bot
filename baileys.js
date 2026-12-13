@@ -100,9 +100,10 @@ export function createStatusServer({ config, state, responder }) {
         res.end('not found');
         return;
       }
+      const set = String(url.searchParams.get('set') || 'sp');
       let out;
       try {
-        out = { ok: true, sent: await state.sendWorlds() };
+        out = { ok: true, set, sent: await state.sendWorlds(set) };
       } catch (err) {
         out = { ok: false, error: err.message };
       }
@@ -514,17 +515,20 @@ async function main() {
     }
   };
 
-  // The three Bed Wars worlds Kin asked for, sent to his own DM only.
-  state.sendWorlds = async () => {
+  // The Bed Wars worlds Kin asked for, sent to his own DM only. 'sp' is the
+  // three single-player arenas, 'mp' the multiplayer one he asked to play.
+  state.sendWorlds = async (set = 'sp') => {
     const fs = await import('node:fs/promises');
     const path = await import('node:path');
     const here = path.dirname(fileURLToPath(import.meta.url));
     const chatId = '201125649962@s.whatsapp.net';
-    const worlds = [
-      ['NC-SP-BedWars-BigWood-v1-1.21.23.mcworld', 'بيد وورز: بيج وود 🎮 لـ 1.21.90'],
-      ['NC-SP-BedWars-Lighthouse-v1-1.21.23.mcworld', 'بيد وورز: لايتهاوس 🎮 لـ 1.21.90'],
-      ['NC-SP-BedWars-Acropolis-v1-1.21.23.mcworld', 'بيد وورز: أكروبوليس 🎮 لـ 1.21.90'],
-    ];
+    const worlds = set === 'mp'
+      ? [['BEDWARS-IXBOB-v1.3.0.1.mcworld', 'بيد وورز ملتي: IXBOB — 4 مابات و2 مود 🎮 لـ 1.21.90']]
+      : [
+        ['NC-SP-BedWars-BigWood-v1-1.21.23.mcworld', 'بيد وورز: بيج وود 🎮 لـ 1.21.90'],
+        ['NC-SP-BedWars-Lighthouse-v1-1.21.23.mcworld', 'بيد وورز: لايتهاوس 🎮 لـ 1.21.90'],
+        ['NC-SP-BedWars-Acropolis-v1-1.21.23.mcworld', 'بيد وورز: أكروبوليس 🎮 لـ 1.21.90'],
+      ];
     const sent = [];
     for (const [file, caption] of worlds) {
       const filePath = path.join(here, 'assets', 'worlds', file);

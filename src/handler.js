@@ -44,6 +44,22 @@ import { guessContent, menuContent } from './interactive.js';
 import { messageForError } from './errors.js';
 import * as M from './messages.js';
 
+// A world we host ourselves (the open-source IXBOB bed wars). Read it from
+// assets/worlds and hand back the same shape as fetchModFile, so the pick path
+// does not care whether a map came from a URL or from our own disk.
+async function readWorldAsset(name) {
+  try {
+    const { readFile } = await import('node:fs/promises');
+    const path = await import('node:path');
+    const { fileURLToPath } = await import('node:url');
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const buffer = await readFile(path.join(here, '..', 'assets', 'worlds', name));
+    return { buffer, bytes: buffer.length };
+  } catch (err) {
+    return { error: 'asset', message: err.message };
+  }
+}
+
 // The text answer walks the provider chain (Groq first when its key exists, then
 // Gemini), so a spent daily quota on one is not the end of the day.
 function defaultAiApi() {
@@ -312,7 +328,7 @@ export function createHandler({
     }
     await reply(chatId, isMaps ? M.mapsWorking({ ar: item.ar }) : M.modsWorking({ ar: item.ar }), quoted);
     const started = Date.now();
-    const got = await modsApi.fetchFile(item.url);
+    const got = item.localFile ? await readWorldAsset(item.localFile) : await modsApi.fetchFile(item.url);
     if (got.error) {
       logger.warn(`${isMaps ? 'maps' : 'mods'}: pick=${item.slug} number=${number} download=${got.error}`);
       await reply(
