@@ -120,16 +120,26 @@ export const modsCaption = ({ items }) => {
 
 // The maps list has its own look on purpose: Kin wants maps to read as a
 // separate, polished section, not a second mods list.
-export const MAPS_CAPTION_LIMIT = 1024;
+// The maps list is a plain text message, not a caption, so the 1,024 limit does
+// not apply to it; it is only kept short enough to stay readable on a phone.
+export const MAPS_TEXT_LIMIT = 3500;
 export const mapsListHeader = (count) => `🗺️ *مابات ماين كرافت* — ${count} ماب`;
 export const mapsListRule = () => '━━━━━━━━━━━━';
-export const mapsLine = ({ number, ar, label }) => (label ? `${number}. ${ar} (${label})` : `${number}. ${ar}`);
+// One line at the top instead of a tag on every map: the names stay clean and
+// the whole catalogue fits.
+export const mapsVersionNote = () =>
+  'كل المابات دي مضمونة على 1.21.90، والبيد وورز منها لـ 1.21.90 بس.';
+export const mapsLine = ({ number, ar }) => `${number}. ${ar}`;
 export const mapsListFooter = () => '🎯 رد برقم الماب وأنا أبعتهولك ملف جاهز';
 
-export const mapsList = ({ items }) => {
+export const mapsList = ({ items, part = null }) => {
   const header = mapsListHeader(items.length);
   const rule = mapsListRule();
-  return [header, rule, ...items.map((item) => mapsLine(item)), rule, mapsListFooter()].join('\n');
+  const lines = [header];
+  if (!part || part.index === 1) lines.push(mapsVersionNote());
+  if (part && part.total > 1) lines.push(`(الجزء ${part.index} من ${part.total})`);
+  lines.push(rule, ...items.map((item) => mapsLine(item)), rule, mapsListFooter());
+  return lines.join('\n');
 };
 
 export const mapsWorking = ({ ar }) => `بجهز ماب ${ar}...`;

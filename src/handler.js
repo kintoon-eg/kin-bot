@@ -31,7 +31,7 @@ import { videoToVoiceSticker } from './voice-sticker.js';
 import { TRACE_DAILY_LIMIT, clockOf, confidenceOf, searchScene, titleOf } from './trace.js';
 import { AUDIO_MAX_SECONDS, VIDEO_MAX_SECONDS, changeSpeed } from './speed.js';
 import { GREEN_HEX, cutoutKeyFromEnv, cutoutProviderFromEnv, cutoutSizeFromEnv, removeBackground } from './cutout.js';
-import { MOD_CATALOG, fetchModFile, fitList, itemFromState, pageLink, stateFor, stateKey } from './mods.js';
+import { MOD_CATALOG, fetchModFile, fitList, itemFromState, pageLink, splitList, stateFor, stateKey } from './mods.js';
 import { MAP_CATALOG } from './map-catalog.js';
 import { SAY_MAX_CHARS, sayArabic } from './ai/say.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
@@ -1719,16 +1719,22 @@ export function createHandler({
     // by number as the mods, but maps are a separate thing to Kin.
     if (command.type === 'maps') {
       if (!featureFlags.mods) return;
-      const fit = fitList({
-        limit: M.MAPS_CAPTION_LIMIT,
+      // Nothing is dropped: the catalogue goes out whole, in one message when it
+      // fits and in ordered parts when it does not.
+      const parts = splitList({
+        limit: M.MAPS_TEXT_LIMIT,
         catalog: mapsApi.catalog,
-        build: (items) => M.mapsList({ items }),
+        build: (items, part) => M.mapsList({ items, part }),
       });
-      const items = fit.items;
-      const list = M.mapsList({ items });
+      const items = parts.flat();
       await kv.setValue(stateKey(chatId), JSON.stringify(stateFor(items, 'maps')));
-      await reply(chatId, list, null);
-      logger.log(`maps: list count=${items.length} chars=${list.length} dropped=${fit.dropped.length}`);
+      let chars = 0;
+      for (let index = 0; index < parts.length; index += 1) {
+        const body = M.mapsList({ items: parts[index], part: { index: index + 1, total: parts.length } });
+        chars += body.length;
+        await reply(chatId, body, null);
+      }
+      logger.log(`maps: list count=${items.length} parts=${parts.length} chars=${chars}`);
       return;
     }
 

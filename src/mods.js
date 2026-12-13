@@ -72,6 +72,25 @@ export function fitList({ limit, catalog = MOD_CATALOG, build }) {
   return { items: shown, dropped };
 }
 
+// Split a numbered list into as many messages as it needs, in order, without
+// dropping anything: the numbers keep running across the parts.
+export function splitList({ limit, catalog = MOD_CATALOG, build }) {
+  const numbered = catalog.map((item, index) => ({ ...item, number: index + 1 }));
+  const parts = [];
+  let current = [];
+  for (const item of numbered) {
+    const candidate = [...current, item];
+    if (current.length && build(candidate, { index: parts.length + 1, total: 1 }).length > limit) {
+      parts.push(current);
+      current = [item];
+    } else {
+      current = candidate;
+    }
+  }
+  if (current.length) parts.push(current);
+  return parts;
+}
+
 // What the chat was last shown, kept in the bot's own key-value store so a pick
 // still resolves after a restart or a redeploy.
 export function stateKey(chatId) {

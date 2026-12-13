@@ -341,11 +341,11 @@ test('the mods caption fits WhatsApp and keeps the catalogue order', async () =>
   assert.equal(mods.itemFromState(state, fit.items.length + 1), null);
 });
 
-test('the maps list fits, has its own look, and every entry loads on 1.21.90 and 1.26.40', async () => {
+test('the maps list goes out whole, clean names, one version note at the top', async () => {
   const mods = await import('../src/mods.js');
   const M = await import('../src/messages.js');
   const { MAP_CATALOG } = await import('../src/map-catalog.js');
-  assert.ok(MAP_CATALOG.length >= 40, `only ${MAP_CATALOG.length} maps`);
+  assert.ok(MAP_CATALOG.length >= 50, `only ${MAP_CATALOG.length} maps`);
   for (const map of MAP_CATALOG) {
     if (map.linkOnly) {
       assert.match(map.url, /^https:\/\/mcpedl\.com\//);
@@ -358,17 +358,19 @@ test('the maps list fits, has its own look, and every entry loads on 1.21.90 and
     while (parts.length < 3) parts.push(0);
     assert.ok(parts[0] <= 1 && (parts[1] < 21 || (parts[1] === 21 && parts[2] <= 90)), `${map.slug} needs ${map.minEngine}`);
   }
-  const fit = mods.fitList({
-    limit: M.MAPS_CAPTION_LIMIT,
+  const parts = mods.splitList({
+    limit: M.MAPS_TEXT_LIMIT,
     catalog: MAP_CATALOG,
-    build: (items) => M.mapsList({ items }),
+    build: (items, part) => M.mapsList({ items, part }),
   });
-  const list = M.mapsList({ items: fit.items });
-  assert.ok(list.length <= M.MAPS_CAPTION_LIMIT, `maps list ${list.length}`);
-  assert.match(list.split('\n')[0], /مابات ماين كرافت/);
-  const state = mods.stateFor(fit.items, 'maps');
-  assert.equal(state.kind, 'maps');
-  assert.equal(mods.itemFromState(state, 2, MAP_CATALOG).slug, fit.items[1].slug);
+  const all = parts.flat();
+  assert.equal(all.length, MAP_CATALOG.length, 'nothing is dropped');
+  assert.equal(all.at(-1).number, MAP_CATALOG.length);
+  const first = M.mapsList({ items: parts[0], part: { index: 1, total: parts.length } });
+  assert.match(first, /مضمونة على 1\.21\.90/);
+  assert.ok(!/لـ 1\.21\.90\)$/.test(first.split('\n')[3]), 'names carry no version tag');
+  const state = mods.stateFor(all, 'maps');
+  assert.equal(mods.itemFromState(state, 2, MAP_CATALOG).slug, all[1].slug);
 });
 
 test('every mod also declares an engine old enough for both versions', async () => {
