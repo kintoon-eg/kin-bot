@@ -36,7 +36,7 @@ test('all four sections are there with their commands', () => {
     '.تحميل', '.احزر', '.نقاطي',
     '.قفل', '.فتح', '.منشن', '.كتم', '.ترحيب',
     '.صور', '.مانهوا', '.ترشيح', '.مفضلة', '.اذان', '.ملصق', '.جيتهاب', '.المطور',
-    '.بطء', '.تسريع', '.مود',
+    '.بطء', '.تسريع', '.مود', '.مابات',
   ]) {
     assert.ok(text.includes(command), command);
   }
@@ -51,8 +51,10 @@ test('the block fits a WhatsApp caption again, after compacting the formatting',
   // معلومات box was folded into أدوات (its two lines are still there), the blank
   // rows between boxes went, and every floor lost ten dashes. No command was
   // dropped; 994 of 1,024.
+  // .مابات then added its own line to the Minecraft box: 1,022 of 1,024, with
+  // both commands visible and nothing dropped.
   assert.ok(buildMenu().length <= MENU_CAPTION_LIMIT);
-  assert.equal(buildMenu().length, 994);
+  assert.equal(buildMenu().length, 1022);
 });
 
 test('the plan is a caption while the block fits, and media-then-text after', () => {

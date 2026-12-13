@@ -118,6 +118,25 @@ export const modsCaption = ({ items }) => {
   return [header, '', ...items.map((item) => modsLine(item)), '', footer].join('\n');
 };
 
+// The maps list has its own look on purpose: Kin wants maps to read as a
+// separate, polished section, not a second mods list.
+export const MAPS_CAPTION_LIMIT = 1024;
+export const mapsListHeader = (count) => `🗺️ *مابات ماين كرافت* — ${count} ماب`;
+export const mapsListRule = () => '━━━━━━━━━━━━';
+export const mapsLine = ({ number, ar }) => `${number}. ${ar}`;
+export const mapsListFooter = () => '🎯 رد برقم الماب وأنا أبعتهولك ملف جاهز';
+
+export const mapsList = ({ items }) => {
+  const header = mapsListHeader(items.length);
+  const rule = mapsListRule();
+  return [header, rule, ...items.map((item) => mapsLine(item)), rule, mapsListFooter()].join('\n');
+};
+
+export const mapsWorking = ({ ar }) => `بجهز ماب ${ar}...`;
+
+export const mapsFailed = ({ ar, link }) =>
+  [`مش قادر أنزّل ماب ${ar} دلوقتي.`, `اللينك لو حبيت: ${link}`].join('\n');
+
 export const modsNoList = () =>
   'مفيش قايمة مفتوحة. اكتب .مود وأنا أبعتلك القايمة.';
 

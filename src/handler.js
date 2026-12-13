@@ -31,7 +31,8 @@ import { videoToVoiceSticker } from './voice-sticker.js';
 import { TRACE_DAILY_LIMIT, clockOf, confidenceOf, searchScene, titleOf } from './trace.js';
 import { AUDIO_MAX_SECONDS, VIDEO_MAX_SECONDS, changeSpeed } from './speed.js';
 import { GREEN_HEX, cutoutKeyFromEnv, cutoutProviderFromEnv, cutoutSizeFromEnv, removeBackground } from './cutout.js';
-import { MOD_CATALOG, captionSet, fetchModFile, itemFromState, pageLink, stateFor, stateKey } from './mods.js';
+import { MOD_CATALOG, fetchModFile, fitList, itemFromState, pageLink, stateFor, stateKey } from './mods.js';
+import { MAP_CATALOG } from './map-catalog.js';
 import { SAY_MAX_CHARS, sayArabic } from './ai/say.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
@@ -119,6 +120,7 @@ export function createHandler({
   speedApi = { changeSpeed },
   cutoutApi = { removeBackground, keyFromEnv: cutoutKeyFromEnv, providerFromEnv: cutoutProviderFromEnv, sizeFromEnv: cutoutSizeFromEnv },
   modsApi = { catalog: MOD_CATALOG, fetchFile: fetchModFile },
+  mapsApi = { catalog: MAP_CATALOG },
 }) {
   // Group state that is read on every message (mute) is cached briefly so a busy
   // group does not turn into a Redis call per line.
@@ -296,17 +298,22 @@ export function createHandler({
     } catch {
       return false;
     }
-    const item = itemFromState(state, number);
+    const isMaps = state?.kind === 'maps';
+    const item = itemFromState(state, number, isMaps ? mapsApi.catalog : modsApi.catalog);
     if (!item) {
       await reply(chatId, M.modsNoList(), quoted);
       return true;
     }
-    await reply(chatId, M.modsWorking({ ar: item.ar }), quoted);
+    await reply(chatId, isMaps ? M.mapsWorking({ ar: item.ar }) : M.modsWorking({ ar: item.ar }), quoted);
     const started = Date.now();
     const got = await modsApi.fetchFile(item.url);
     if (got.error) {
-      logger.warn(`mods: pick=${item.slug} number=${number} download=${got.error}`);
-      await reply(chatId, M.modsFailed({ ar: item.ar, link: pageLink(item.slug) }), quoted);
+      logger.warn(`${isMaps ? 'maps' : 'mods'}: pick=${item.slug} number=${number} download=${got.error}`);
+      await reply(
+        chatId,
+        isMaps ? M.mapsFailed({ ar: item.ar, link: pageLink(item.slug) }) : M.modsFailed({ ar: item.ar, link: pageLink(item.slug) }),
+        quoted,
+      );
       return true;
     }
     const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
@@ -323,7 +330,7 @@ export function createHandler({
         quoted,
       });
       logger.log(
-        `mods: pick=${item.slug} number=${number} bytes=${got.bytes} ms=${Date.now() - started} sent=file`,
+        `${isMaps ? 'maps' : 'mods'}: pick=${item.slug} number=${number} bytes=${got.bytes} ms=${Date.now() - started} sent=file`,
       );
     } catch (err) {
       logger.warn(`mods: pick=${item.slug} send failed (${err.message})`);
@@ -1659,16 +1666,14 @@ export function createHandler({
       // One message: the clip with the numbered list as its caption. The caption
       // limit decides how many entries go out, so the list is cut in catalogue
       // order and every number still means a real entry.
-      const fit = captionSet({
+      const fit = fitList({
         limit: M.MODS_CAPTION_LIMIT,
         catalog: modsApi.catalog,
-        headerFor: (count) => M.modsCaptionHeader(count),
-        footer: M.modsCaptionFooter(),
-        lineFor: (item) => M.modsLine(item),
+        build: (items) => M.modsCaption({ items }),
       });
       const items = fit.items;
       const list = M.modsCaption({ items });
-      await kv.setValue(stateKey(chatId), JSON.stringify(stateFor(items)));
+      await kv.setValue(stateKey(chatId), JSON.stringify(stateFor(items, 'mods')));
       // The clip first, the list straight after it: the list is 1,514 characters
       // so it cannot ride as the video's caption, and Kin wants the two to feel
       // like the commands menu. No quote strip on either: quoting his command
@@ -1701,6 +1706,23 @@ export function createHandler({
       }
       await reply(chatId, list, null);
       logger.log(`mods: no-video list count=${items.length} chars=${list.length}`);
+      return;
+    }
+
+    // ".مابات": the maps catalogue, its own list with its own look. Same pick
+    // by number as the mods, but maps are a separate thing to Kin.
+    if (command.type === 'maps') {
+      if (!featureFlags.mods) return;
+      const fit = fitList({
+        limit: M.MAPS_CAPTION_LIMIT,
+        catalog: mapsApi.catalog,
+        build: (items) => M.mapsList({ items }),
+      });
+      const items = fit.items;
+      const list = M.mapsList({ items });
+      await kv.setValue(stateKey(chatId), JSON.stringify(stateFor(items, 'maps')));
+      await reply(chatId, list, null);
+      logger.log(`maps: list count=${items.length} chars=${list.length} dropped=${fit.dropped.length}`);
       return;
     }
 

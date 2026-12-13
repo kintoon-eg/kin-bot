@@ -165,6 +165,7 @@ const SPEED_SLOW_WORDS = ['بطء', 'بطيء', 'ابطء', 'بطا', 'slow'];
 const SPEED_FAST_WORDS = ['تسريع', 'سرعه', 'اسرع', 'fast', 'سرع'];
 const CUTOUT_WORDS = ['ريموف', 'ريموموف', 'شيل', 'remove', 'rembg'];
 const MOD_WORDS = ['مود', 'مودات', 'mods', 'mod'];
+const MAP_WORDS = ['مابات', 'ماب', 'خرايط', 'maps', 'map'];
 
 export function parseCommand(text) {
   const raw = String(text || '');
@@ -198,6 +199,9 @@ export function parseCommand(text) {
     const page = Number(words[1]);
     return { type: 'mods', page: Number.isFinite(page) && page > 0 ? page : 1 };
   }
+
+  // ".مابات" — the Minecraft maps catalogue, a separate thing from the mods.
+  if (MAP_WORDS.includes(words[0])) return { type: 'maps' };
 
   // ".ريموف" — the photo on a flat green, unless he asks for the transparent one.
   if (CUTOUT_WORDS.includes(words[0])) {

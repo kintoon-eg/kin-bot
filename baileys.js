@@ -149,6 +149,9 @@ export function createStatusServer({ config, state, responder }) {
           // self=1 runs the message as if it were typed on the bot's own phone
           // in the chat with itself, which is the only fromMe path that answers.
           self: url.searchParams.get('self') === '1',
+          // group=1 runs it through the group path, which answers a different
+          // set of questions than a DM (mute, admin, explicit dot).
+          group: url.searchParams.get('group') === '1',
         });
       } catch (err) {
         out = { ok: false, error: err.message };
@@ -492,7 +495,7 @@ async function main() {
 
   // Temporary: runs one command through the real handler for the probe route,
   // stubbing only the download of the media the command replies to.
-  state.cmdTest = async ({ text = '', asset = '', self = false }) => {
+  state.cmdTest = async ({ text = '', asset = '', self = false, group = false }) => {
     const out = { ok: true, text, sent: [] };
     const hasMedia = responder.hasMedia;
     const downloadMedia = responder.downloadMedia;
@@ -547,10 +550,11 @@ async function main() {
         : null;
       responder.hasMedia = (m) => (m === fake ? true : hasMedia(m));
       responder.downloadMedia = async (m) => (media && (m === fake || (m && m.key && m.key.id === 'cmdtest')) ? media : downloadMedia(m));
+      const testChatId = group ? '120363000000000001@g.us' : '201125649962@s.whatsapp.net';
       await handler({
-        chatId: '201125649962@s.whatsapp.net',
+        chatId: testChatId,
         senderId: '201125649962@s.whatsapp.net',
-        isGroup: false,
+        isGroup: group,
         quoted: fake,
         fromMe: Boolean(self),
         selfChat: Boolean(self),

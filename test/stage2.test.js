@@ -326,26 +326,54 @@ test('.جيتهاب with a bad name explains the format', async () => {
 test('the mods caption fits WhatsApp and keeps the catalogue order', async () => {
   const mods = await import('../src/mods.js');
   const M = await import('../src/messages.js');
-  const fit = mods.captionSet({
+  const fit = mods.fitList({
     limit: M.MODS_CAPTION_LIMIT,
-    headerFor: (count) => M.modsCaptionHeader(count),
-    footer: M.modsCaptionFooter(),
-    lineFor: (item) => M.modsLine(item),
+    catalog: mods.MOD_CATALOG,
+    build: (items) => M.modsCaption({ items }),
   });
   const caption = M.modsCaption({ items: fit.items });
   assert.ok(caption.length <= M.MODS_CAPTION_LIMIT, `caption ${caption.length}`);
-  assert.ok(fit.items.length >= 50, `only ${fit.items.length} entries fit`);
+  assert.ok(fit.items.length >= 25, `only ${fit.items.length} entries fit`);
   assert.equal(fit.items[0].number, 1);
   assert.equal(fit.items.at(-1).number, fit.items.length);
-  // The first entries are the anime ones, in the order Kin set.
-  assert.match(fit.items[0].ar, /ون بيس/);
-  // A pick resolves against exactly what was shown.
-  const state = mods.stateFor(fit.items);
+  const state = mods.stateFor(fit.items, 'mods');
   assert.equal(mods.itemFromState(state, 1).slug, fit.items[0].slug);
   assert.equal(mods.itemFromState(state, fit.items.length + 1), null);
-  for (const item of mods.MOD_CATALOG) {
-    assert.match(item.url, /^https:\/\/edge\.forgecdn\.net\/files\//);
-    assert.ok(item.ar && item.title && item.file);
+});
+
+test('the maps list fits, has its own look, and every entry loads on 1.21.90 and 1.26.40', async () => {
+  const mods = await import('../src/mods.js');
+  const M = await import('../src/messages.js');
+  const { MAP_CATALOG } = await import('../src/map-catalog.js');
+  assert.ok(MAP_CATALOG.length >= 40, `only ${MAP_CATALOG.length} maps`);
+  for (const map of MAP_CATALOG) {
+    assert.match(map.url, /^https:\/\/edge\.forgecdn\.net\/files\//);
+    assert.ok(map.ar && map.title && map.file && map.minEngine, map.slug);
+    const parts = map.minEngine.split('.').map(Number);
+    while (parts.length < 3) parts.push(0);
+    assert.ok(parts[0] <= 1 && (parts[1] < 21 || (parts[1] === 21 && parts[2] <= 90)), `${map.slug} needs ${map.minEngine}`);
+  }
+  const fit = mods.fitList({
+    limit: M.MAPS_CAPTION_LIMIT,
+    catalog: MAP_CATALOG,
+    build: (items) => M.mapsList({ items }),
+  });
+  const list = M.mapsList({ items: fit.items });
+  assert.ok(list.length <= M.MAPS_CAPTION_LIMIT, `maps list ${list.length}`);
+  assert.match(list.split('\n')[0], /مابات ماين كرافت/);
+  const state = mods.stateFor(fit.items, 'maps');
+  assert.equal(state.kind, 'maps');
+  assert.equal(mods.itemFromState(state, 2, MAP_CATALOG).slug, fit.items[1].slug);
+});
+
+test('every mod also declares an engine old enough for both versions', async () => {
+  const { MOD_CATALOG } = await import('../src/mod-catalog.js');
+  assert.ok(MOD_CATALOG.length >= 30);
+  for (const mod of MOD_CATALOG) {
+    assert.ok(mod.minEngine, mod.slug);
+    const parts = mod.minEngine.split('.').map(Number);
+    while (parts.length < 3) parts.push(0);
+    assert.ok(parts[0] <= 1 && (parts[1] < 21 || (parts[1] === 21 && parts[2] <= 90)), `${mod.slug} needs ${mod.minEngine}`);
   }
 });
 

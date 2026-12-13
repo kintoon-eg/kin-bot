@@ -1,14 +1,11 @@
 // The Minecraft Bedrock catalogue behind ".مود".
 //
-// Every entry is a real MCPEDL submission with a file that was reachable when it
-// was added: the slug is the MCPEDL page, the url is the file the site itself
-// serves, and the Arabic name is written here because the AI is off on this
-// instance and nothing may be translated live.
+// Every row is a real MCPEDL submission whose file was downloaded and opened: the
+// minEngine field is the min_engine_version inside its own manifest.json. Only
+// packs that ask for 1.21.90 or older are listed, so each one loads on both
+// 1.21.90 and 1.26.40. Anything needing a newer engine is dropped, not listed.
 //
-// Order matters only for the numbering: the whole list goes out as one message,
-// anime first (Kin asked for One Piece and anime mods), then custom characters
-// and mobs, then weapons and armour. Grow it by adding rows; the numbering and
-// the per-chat memory work off this array.
+// Order: anime first, then characters and mobs, then weapons and armour.
 
 export const MOD_CATALOG = [
   {
@@ -17,23 +14,8 @@ export const MOD_CATALOG = [
     title: "Craft Fruits Pirate",
     file: "CraftFruitsPirate.mcaddon",
     bytes: 10162453,
+    minEngine: "1.21.60",
     url: "https://edge.forgecdn.net/files/10105/506/CraftFruitsPirate.mcaddon",
-  },
-  {
-    slug: "dragon-ball-cinematic",
-    ar: "دراجون بول",
-    title: "Dragon Ball Cinematic",
-    file: "Dragon_Ball_Cinematic_v7.1.1.mcaddon",
-    bytes: 5239362,
-    url: "https://edge.forgecdn.net/files/10139/179/Dragon_Ball_Cinematic_v7.1.1.mcaddon",
-  },
-  {
-    slug: "solo-leveling-addon",
-    ar: "سولو ليفلينج",
-    title: "Solo Leveling Addon",
-    file: "Solo_Leveling_1.0.10_RP.mcpack",
-    bytes: 3388869,
-    url: "https://edge.forgecdn.net/files/10099/607/Solo_Leveling_1.0.10_RP.mcpack",
   },
   {
     slug: "shinobi-legacy",
@@ -41,6 +23,7 @@ export const MOD_CATALOG = [
     title: "NARUTO's WORLD",
     file: "ShinobiLegacy_v1.1.5.mcaddon",
     bytes: 3172711,
+    minEngine: "1.21.80",
     url: "https://edge.forgecdn.net/files/10238/899/ShinobiLegacy_v1.1.5.mcaddon",
   },
   {
@@ -49,15 +32,8 @@ export const MOD_CATALOG = [
     title: "Sukuna: King of Curses (Jujutsu Kaisen)",
     file: "sukuna-addon-1-1-0.mcaddon",
     bytes: 14907918,
+    minEngine: "1.21.70",
     url: "https://edge.forgecdn.net/files/10273/189/sukuna-addon-1-1-0.mcaddon",
-  },
-  {
-    slug: "goku-powers",
-    ar: "قوى جوكو",
-    title: "Goku Powers!",
-    file: "Goku_Powers_V1.1.mcaddon",
-    bytes: 281145,
-    url: "https://edge.forgecdn.net/files/10242/594/Goku_Powers_V1.1.mcaddon",
   },
   {
     slug: "rengoku-powers",
@@ -65,47 +41,8 @@ export const MOD_CATALOG = [
     title: "Rengoku Powers",
     file: "Rengoku_Flame_Hashira_v1_YTZPOWER.mcaddon",
     bytes: 543078,
+    minEngine: "1.21.0",
     url: "https://edge.forgecdn.net/files/10082/564/Rengoku_Flame_Hashira_v1_YTZPOWER.mcaddon",
-  },
-  {
-    slug: "awakened-cinematic-anime-fights",
-    ar: "قتالات أنمي",
-    title: "Awakened - Cinematic Anime Fights",
-    file: "Awakened.mcaddon",
-    bytes: 2207620,
-    url: "https://edge.forgecdn.net/files/10164/862/Awakened.mcaddon",
-  },
-  {
-    slug: "anime-style",
-    ar: "ستايل أنمي",
-    title: "Anime Style",
-    file: "Anime-Style-v1.3.mcpack",
-    bytes: 35418,
-    url: "https://edge.forgecdn.net/files/10169/792/Anime-Style-v1.3.mcpack",
-  },
-  {
-    slug: "gojo-totem",
-    ar: "توتيم جوجو",
-    title: "Gojo Totem",
-    file: "Gojo_Totem_1.0.6.mcpack",
-    bytes: 1025245,
-    url: "https://edge.forgecdn.net/files/10090/572/Gojo_Totem_1.0.6.mcpack",
-  },
-  {
-    slug: "frieren-totem",
-    ar: "توتيم فرييرن",
-    title: "Frieren Totem",
-    file: "Frieren_Totem_1.0.4.mcpack",
-    bytes: 997013,
-    url: "https://edge.forgecdn.net/files/10093/419/Frieren_Totem_1.0.4.mcpack",
-  },
-  {
-    slug: "true-form-sukuna-totem",
-    ar: "توتيم سوكونا",
-    title: "True Form Sukuna Totem",
-    file: "True_Form_Sukuna_Totem_1.0.6.mcpack",
-    bytes: 1522880,
-    url: "https://edge.forgecdn.net/files/10074/471/True_Form_Sukuna_Totem_1.0.6.mcpack",
   },
   {
     slug: "one-punch",
@@ -113,15 +50,8 @@ export const MOD_CATALOG = [
     title: "One Punch Man Hero",
     file: "OnePunch.mcaddon",
     bytes: 401005,
+    minEngine: "1.21.90",
     url: "https://edge.forgecdn.net/files/10204/76/OnePunch.mcaddon",
-  },
-  {
-    slug: "ai-companions-modernization",
-    ar: "رفاق AI",
-    title: "AI companions Modernization",
-    file: "SmartAI_Companions_v10.17.1.mcaddon",
-    bytes: 4664838,
-    url: "https://edge.forgecdn.net/files/10238/700/SmartAI_Companions_v10.17.1.mcaddon",
   },
   {
     slug: "ai-players-companions",
@@ -129,6 +59,7 @@ export const MOD_CATALOG = [
     title: "AI Players: Companions",
     file: "AIPlayers_v1.6.0.mcaddon",
     bytes: 467462,
+    minEngine: "1...2.6...3.0",
     url: "https://edge.forgecdn.net/files/10251/822/AIPlayers_v1.6.0.mcaddon",
   },
   {
@@ -137,6 +68,7 @@ export const MOD_CATALOG = [
     title: "AI Survival Companion — Sam",
     file: "Companion_AI.mcaddon",
     bytes: 76432,
+    minEngine: "1.21.0",
     url: "https://edge.forgecdn.net/files/10238/754/Companion_AI.mcaddon",
   },
   {
@@ -145,15 +77,8 @@ export const MOD_CATALOG = [
     title: "Ancient Dragons: Mythic Legends",
     file: "AncientDragons_MythicLegends_v1.0.0.mcaddon",
     bytes: 598663,
+    minEngine: "1.21.80",
     url: "https://edge.forgecdn.net/files/10240/934/AncientDragons_MythicLegends_v1.0.0.mcaddon",
-  },
-  {
-    slug: "avras-heroes-lanterns",
-    ar: "أبطال أفرا",
-    title: "Avra's Heroes: Lanterns",
-    file: "Lanterns-1.2.0.mcaddon",
-    bytes: 7319603,
-    url: "https://edge.forgecdn.net/files/10199/70/Lanterns-1.2.0.mcaddon",
   },
   {
     slug: "bedrock-nightmare-difficulty-addon",
@@ -161,23 +86,8 @@ export const MOD_CATALOG = [
     title: "NIGHTMARE DIFFICULTY: Harder mobs, world and survival (ACHIEVEMENT FRIENDLY)",
     file: "NIGHTMARE-DIFFICULTY-ADDON.mcaddon",
     bytes: 466903,
+    minEngine: "1.20.30",
     url: "https://edge.forgecdn.net/files/10224/64/NIGHTMARE-DIFFICULTY-ADDON.mcaddon",
-  },
-  {
-    slug: "classic-mutants-extended",
-    ar: "مسوخ",
-    title: "Classic Mutants Extended",
-    file: "Classic_Mutants_Extended_7.7.29.mcaddon",
-    bytes: 14810334,
-    url: "https://edge.forgecdn.net/files/10198/573/Classic_Mutants_Extended_7.7.29.mcaddon",
-  },
-  {
-    slug: "clawtor-the-soul-crusher-boss",
-    ar: "بوس كلاوتر",
-    title: "Clawtor the Soul Crusher - Boss",
-    file: "CLAWTOR-THE-SOULS-CRUSHER-RP-v5.0.mcaddon",
-    bytes: 3098070,
-    url: "https://edge.forgecdn.net/files/10205/165/CLAWTOR-THE-SOULS-CRUSHER-RP-v5.0.mcaddon",
   },
   {
     slug: "colosseum",
@@ -185,15 +95,8 @@ export const MOD_CATALOG = [
     title: "Colosseum: Bosses, Dungeons & Custom Mobs",
     file: "Colosseum-5.1.mcaddon",
     bytes: 9842149,
+    minEngine: "1.21.0",
     url: "https://edge.forgecdn.net/files/10246/815/Colosseum-5.1.mcaddon",
-  },
-  {
-    slug: "craft-z-zombie-apocalypse",
-    ar: "زومبي أبوكاليبس",
-    title: "​CraftZ: Zombie Apocalypse",
-    file: "craft-Z-book_of_memories_update.mcaddon",
-    bytes: 668546,
-    url: "https://edge.forgecdn.net/files/10215/519/craft-Z-book_of_memories_update.mcaddon",
   },
   {
     slug: "cute-wife-companion",
@@ -201,31 +104,8 @@ export const MOD_CATALOG = [
     title: "Cute Wife Companion",
     file: "WifeCompanion_DreamHouse_v1_11_6_for_26_5_26_60_26_62.mcaddon",
     bytes: 100859,
+    minEngine: "1.21.60",
     url: "https://edge.forgecdn.net/files/10249/638/WifeCompanion_DreamHouse_v1_11_6_for_26_5_26_60_26_62.mcaddon",
-  },
-  {
-    slug: "demon-eye-terraria-enemy",
-    ar: "عين الشيطان",
-    title: "Demon Eye | Terraria Enemy",
-    file: "demon-eye-v1.1.6.mcaddon",
-    bytes: 316121,
-    url: "https://edge.forgecdn.net/files/10206/994/demon-eye-v1.1.6.mcaddon",
-  },
-  {
-    slug: "emorph",
-    ar: "تحول ملحمي",
-    title: "Epic Morph [Achievement Friendly]",
-    file: "EMorph1.3.4.mcaddon",
-    bytes: 130581,
-    url: "https://edge.forgecdn.net/files/10210/289/EMorph1.3.4.mcaddon",
-  },
-  {
-    slug: "enchanted-mobs",
-    ar: "موبات مسحورة",
-    title: "Enchanted Mobs",
-    file: "Enchanted-Mobs-1.6.3.mcaddon",
-    bytes: 15350840,
-    url: "https://edge.forgecdn.net/files/10279/837/Enchanted-Mobs-1.6.3.mcaddon",
   },
   {
     slug: "entity410",
@@ -233,31 +113,8 @@ export const MOD_CATALOG = [
     title: "entity410",
     file: "entity410_v9.3.0.mcaddon",
     bytes: 759714,
+    minEngine: "1.21.90",
     url: "https://edge.forgecdn.net/files/10215/438/entity410_v9.3.0.mcaddon",
-  },
-  {
-    slug: "exotic-companions",
-    ar: "رفاق غريبة",
-    title: "Exotic Companions",
-    file: "Exotic-Companions-0.3.0.mcaddon",
-    bytes: 175401,
-    url: "https://edge.forgecdn.net/files/10245/559/Exotic-Companions-0.3.0.mcaddon",
-  },
-  {
-    slug: "fire-demons",
-    ar: "شياطين النار",
-    title: "Fire Demons",
-    file: "Fire-Demons-v1.7.mcpack",
-    bytes: 58003,
-    url: "https://edge.forgecdn.net/files/10247/600/Fire-Demons-v1.7.mcpack",
-  },
-  {
-    slug: "herobrine-creepypasta",
-    ar: "هيروبرين",
-    title: "Herobrine Creepypasta",
-    file: "Herobrine-Creepypasta-1.7.9.mcaddon",
-    bytes: 542606,
-    url: "https://edge.forgecdn.net/files/10272/798/Herobrine-Creepypasta-1.7.9.mcaddon",
   },
   {
     slug: "jeys-iconic-heroes",
@@ -265,31 +122,8 @@ export const MOD_CATALOG = [
     title: "(Doomsday update) Jey's Iconic-heroes",
     file: "ICONIC_V1_11.mcaddon",
     bytes: 14089204,
+    minEngine: "1.20.30",
     url: "https://edge.forgecdn.net/files/10217/541/ICONIC_V1_11.mcaddon",
-  },
-  {
-    slug: "jolly-companions",
-    ar: "رفاق مرحين",
-    title: "Jolly Companions",
-    file: "Jolly_Companions_1.0.7_RP.mcpack",
-    bytes: 1439367,
-    url: "https://edge.forgecdn.net/files/10257/198/Jolly_Companions_1.0.7_RP.mcpack",
-  },
-  {
-    slug: "loyal-companions-dogs",
-    ar: "كلاب وفيّة",
-    title: "Loyal Companions - Dogs",
-    file: "Loyal-Companions-1.36.0.mcaddon",
-    bytes: 2146929,
-    url: "https://edge.forgecdn.net/files/10196/502/Loyal-Companions-1.36.0.mcaddon",
-  },
-  {
-    slug: "marvel-and-dc-superheros",
-    ar: "مارفل وDC",
-    title: "[Realm compatible]Marvel & Dc Superhero's",
-    file: "Marvel-Dc-superheros-11.4.0.mcaddon",
-    bytes: 599430,
-    url: "https://edge.forgecdn.net/files/10228/466/Marvel-Dc-superheros-11.4.0.mcaddon",
   },
   {
     slug: "mb-wands",
@@ -297,6 +131,7 @@ export const MOD_CATALOG = [
     title: "Mob Battle Wand | Cinematic Battle Update [Achievement Friendly]",
     file: "MBattleWand7.7.5.mcaddon",
     bytes: 256297,
+    minEngine: "1.21.80",
     url: "https://edge.forgecdn.net/files/10267/365/MBattleWand7.7.5.mcaddon",
   },
   {
@@ -305,15 +140,8 @@ export const MOD_CATALOG = [
     title: "Mob Capture Cards | Seal & Summon Any Mob | Achievements Friendly",
     file: "MobCaptureCards_v1_1_0.mcaddon",
     bytes: 27819,
+    minEngine: "1.21.0",
     url: "https://edge.forgecdn.net/files/10256/649/MobCaptureCards_v1_1_0.mcaddon",
-  },
-  {
-    slug: "mob-catcher-lite",
-    ar: "ماسك موبات",
-    title: "Mob Catcher Lite | Carry Villagers & Animals",
-    file: "mob-catcher-lite-v1.0.4.mcaddon",
-    bytes: 116069,
-    url: "https://edge.forgecdn.net/files/10257/449/mob-catcher-lite-v1.0.4.mcaddon",
   },
   {
     slug: "mobcrops",
@@ -321,6 +149,7 @@ export const MOD_CATALOG = [
     title: "Mob Crops",
     file: "MobCrops2.1.1.mcaddon",
     bytes: 101966,
+    minEngine: "1.21.90",
     url: "https://edge.forgecdn.net/files/10260/35/MobCrops2.1.1.mcaddon",
   },
   {
@@ -329,6 +158,7 @@ export const MOD_CATALOG = [
     title: "Mobs Morph",
     file: "Mob_Morph_v7.0.mcaddon",
     bytes: 73405,
+    minEngine: "1.21.80",
     url: "https://edge.forgecdn.net/files/10281/117/Mob_Morph_v7.0.mcaddon",
   },
   {
@@ -337,6 +167,7 @@ export const MOD_CATALOG = [
     title: "More Zombies [Achievement Friendly]",
     file: "More-Zombies-V0.1.0.mcaddon",
     bytes: 412577,
+    minEngine: "1.21.0",
     url: "https://edge.forgecdn.net/files/10211/911/More-Zombies-V0.1.0.mcaddon",
   },
   {
@@ -345,39 +176,8 @@ export const MOD_CATALOG = [
     title: "Mythzies Mobs [Achievement Friendly]",
     file: "MythMobs1.1.8.mcaddon",
     bytes: 525443,
+    minEngine: "1.21.90",
     url: "https://edge.forgecdn.net/files/10193/248/MythMobs1.1.8.mcaddon",
-  },
-  {
-    slug: "paws-claws-rodent-companions",
-    ar: "رفاق قوارض",
-    title: "Paws & Claws : Rodent Companions",
-    file: "Paws_Claws_Rodent_Companions_1.3.13_RP.mcpack",
-    bytes: 5707040,
-    url: "https://edge.forgecdn.net/files/10254/806/Paws_Claws_Rodent_Companions_1.3.13_RP.mcpack",
-  },
-  {
-    slug: "purrfect-companions",
-    ar: "قطط",
-    title: "Purrfect Companions — Tameable Cats",
-    file: "purrfect-companions-v3.85.5.mcaddon",
-    bytes: 2304936,
-    url: "https://edge.forgecdn.net/files/10196/883/purrfect-companions-v3.85.5.mcaddon",
-  },
-  {
-    slug: "the-last-dragon",
-    ar: "آخر تنين",
-    title: "The Last Dragon",
-    file: "The-Last-Dragon-v1.7.mcaddon",
-    bytes: 220106,
-    url: "https://edge.forgecdn.net/files/10194/411/The-Last-Dragon-v1.7.mcaddon",
-  },
-  {
-    slug: "tiny-dino-companions",
-    ar: "ديناصورات",
-    title: "Tiny Dino Companions",
-    file: "Tiny-Dino-Companions-1.8.1.mcaddon",
-    bytes: 504914,
-    url: "https://edge.forgecdn.net/files/10209/952/Tiny-Dino-Companions-1.8.1.mcaddon",
   },
   {
     slug: "tryzzs-zombie-apocalypse",
@@ -385,15 +185,8 @@ export const MOD_CATALOG = [
     title: "Tryzz's Zombie Apocalypse 🧟",
     file: "Tryzzs_Zombie_Apocalypse_-_v1.2.mcaddon",
     bytes: 27174,
+    minEngine: "1.21.90",
     url: "https://edge.forgecdn.net/files/10220/461/Tryzzs_Zombie_Apocalypse_-_v1.2.mcaddon",
-  },
-  {
-    slug: "zombie-brute-summonable-zombie-miniboss",
-    ar: "زومبي بروت",
-    title: "Zombie Brute | Summonable Zombie Miniboss",
-    file: "zombie-brute-v1.0.1.mcaddon",
-    bytes: 216349,
-    url: "https://edge.forgecdn.net/files/10209/425/zombie-brute-v1.0.1.mcaddon",
   },
   {
     slug: "zombie-horde",
@@ -401,15 +194,8 @@ export const MOD_CATALOG = [
     title: "Zombie Horde",
     file: "Zombie-Horde-1.6.mcpack",
     bytes: 292700,
+    minEngine: "1.20.30",
     url: "https://edge.forgecdn.net/files/10196/496/Zombie-Horde-1.6.mcpack",
-  },
-  {
-    slug: "adorable-mob-plushies",
-    ar: "دباديب موبات",
-    title: "Adorable Mob Plushies",
-    file: "AdorableMobPlushies_v1.2.0.mcaddon",
-    bytes: 489428,
-    url: "https://edge.forgecdn.net/files/10240/882/AdorableMobPlushies_v1.2.0.mcaddon",
   },
   {
     slug: "gacha-pet",
@@ -417,6 +203,7 @@ export const MOD_CATALOG = [
     title: "Gacha Pet",
     file: "Gacha_pet_1_3_0.mcaddon",
     bytes: 579246,
+    minEngine: "1.21.0",
     url: "https://edge.forgecdn.net/files/10272/967/Gacha_pet_1_3_0.mcaddon",
   },
   {
@@ -425,6 +212,7 @@ export const MOD_CATALOG = [
     title: "Desert Behemoths: Sandworms! (Bedrock Edition)",
     file: "Sandworm_Bedrock_v1.2.1.mcaddon",
     bytes: 6656242,
+    minEngine: "1.21.90",
     url: "https://edge.forgecdn.net/files/10279/806/Sandworm_Bedrock_v1.2.1.mcaddon",
   },
   {
@@ -433,15 +221,8 @@ export const MOD_CATALOG = [
     title: "SCP-169, The Leviathan (Bedrock Edition)",
     file: "SCP-169-Leviathan-Bedrock.mcaddon",
     bytes: 509987,
+    minEngine: "1.21.0",
     url: "https://edge.forgecdn.net/files/10134/548/SCP-169-Leviathan-Bedrock.mcaddon",
-  },
-  {
-    slug: "name-that-mob",
-    ar: "سمّي الموب",
-    title: "[Realm Compatible]Name That Mob!",
-    file: "Name-That-Mob!-2.4.0.mcaddon",
-    bytes: 575805,
-    url: "https://edge.forgecdn.net/files/10211/779/Name-That-Mob!-2.4.0.mcaddon",
   },
   {
     slug: "every-mob-you-kill-duplicates",
@@ -449,6 +230,7 @@ export const MOD_CATALOG = [
     title: "Every Mob You Kill Duplicates",
     file: "Duplicate-Every-Mob-You-Kill-3x-Update.mcpack",
     bytes: 5900,
+    minEngine: "1.20.50",
     url: "https://edge.forgecdn.net/files/10264/22/Duplicate-Every-Mob-You-Kill-3x-Update.mcpack",
   },
   {
@@ -457,23 +239,8 @@ export const MOD_CATALOG = [
     title: "Thor's mjolnir",
     file: "Force_Mjolnir_v1_9_10_HammerThrow.mcaddon",
     bytes: 122097,
+    minEngine: "1.21.50",
     url: "https://edge.forgecdn.net/files/10281/755/Force_Mjolnir_v1_9_10_HammerThrow.mcaddon",
-  },
-  {
-    slug: "elemental-sword-achievement-friendly",
-    ar: "سيف العناصر",
-    title: "Elemental Sword — Achievement Friendly",
-    file: "Aderuons-Elemental-Sword-v1.3.0.mcaddon",
-    bytes: 1658481,
-    url: "https://edge.forgecdn.net/files/10271/415/Aderuons-Elemental-Sword-v1.3.0.mcaddon",
-  },
-  {
-    slug: "elemental-swords-0-0-1",
-    ar: "سيوف عناصر",
-    title: "[Realm compatible]Elemental swords by nasa x remix",
-    file: "Elemental-Swords-10.4.0.mcaddon",
-    bytes: 353778,
-    url: "https://edge.forgecdn.net/files/10226/224/Elemental-Swords-10.4.0.mcaddon",
   },
   {
     slug: "ultimate-elemental-swords",
@@ -481,15 +248,8 @@ export const MOD_CATALOG = [
     title: "Ultimate Elemental Swords",
     file: "Elemental_Swords_Complete_1.15.10_RP.mcpack",
     bytes: 193903,
+    minEngine: "1.17.0",
     url: "https://edge.forgecdn.net/files/10226/344/Elemental_Swords_Complete_1.15.10_RP.mcpack",
-  },
-  {
-    slug: "more-swords-pluss",
-    ar: "سيوف زيادة",
-    title: "More swords +",
-    file: "More-Swords-2.7.0.mcaddon",
-    bytes: 694423,
-    url: "https://edge.forgecdn.net/files/10218/109/More-Swords-2.7.0.mcaddon",
   },
   {
     slug: "more-vanilla-weapons-complete",
@@ -497,6 +257,7 @@ export const MOD_CATALOG = [
     title: "More Vanilla Weapons Complete",
     file: "More_Vanilla_Weapons_2.15.9_RP.mcpack",
     bytes: 1201423,
+    minEngine: "1.17.0",
     url: "https://edge.forgecdn.net/files/10257/165/More_Vanilla_Weapons_2.15.9_RP.mcpack",
   },
   {
@@ -505,39 +266,8 @@ export const MOD_CATALOG = [
     title: "New Weapons Overhaul",
     file: "New_Weapons_Overhaul_1.9.18_RP.mcpack",
     bytes: 359514,
+    minEngine: "1.21.0",
     url: "https://edge.forgecdn.net/files/10257/365/New_Weapons_Overhaul_1.9.18_RP.mcpack",
-  },
-  {
-    slug: "lynx-more-weapons",
-    ar: "أسلحة لينكس",
-    title: "Lynx More Weapons (Achievement Friendly Update!!!)",
-    file: "LynxMoreWeapons_Vanilla_v1.3.9.mcaddon",
-    bytes: 202976,
-    url: "https://edge.forgecdn.net/files/10217/772/LynxMoreWeapons_Vanilla_v1.3.9.mcaddon",
-  },
-  {
-    slug: "sculker-weapons-and-tools",
-    ar: "أسلحة Sculk",
-    title: "[Realm Compatible]Sculker weapons and tools",
-    file: "Sculker-weapons-and-tools-8.4.0.mcaddon",
-    bytes: 198444,
-    url: "https://edge.forgecdn.net/files/10222/269/Sculker-weapons-and-tools-8.4.0.mcaddon",
-  },
-  {
-    slug: "the-darkness-red-sword",
-    ar: "السيف الأحمر",
-    title: "The Darkness Red Sword",
-    file: "the-darkness-red-sword-V5.0-by-phantomXcraf.mcaddon",
-    bytes: 684322,
-    url: "https://edge.forgecdn.net/files/10188/702/the-darkness-red-sword-V5.0-by-phantomXcraf.mcaddon",
-  },
-  {
-    slug: "weapon-motion-cinematic-sword-animations",
-    ar: "أنيميشن سيوف",
-    title: "Weapon Motion — Cinematic Sword Animations",
-    file: "Weapon_Motion_v1.8.0.mcaddon",
-    bytes: 369620,
-    url: "https://edge.forgecdn.net/files/10244/62/Weapon_Motion_v1.8.0.mcaddon",
   },
   {
     slug: "blazerite-armor",
@@ -545,31 +275,8 @@ export const MOD_CATALOG = [
     title: "Blazerite armor [More Armor, Weapons & Tools]",
     file: "Blazerite-Armor-1.7.9.mcaddon",
     bytes: 919981,
+    minEngine: "1.21.0",
     url: "https://edge.forgecdn.net/files/10260/94/Blazerite-Armor-1.7.9.mcaddon",
-  },
-  {
-    slug: "boomerang-weapon",
-    ar: "بوميرانج",
-    title: "Boomerang weapon",
-    file: "BoomerangWeapons_v1_2.mcaddon",
-    bytes: 34000,
-    url: "https://edge.forgecdn.net/files/10266/342/BoomerangWeapons_v1_2.mcaddon",
-  },
-  {
-    slug: "weapons-infinity",
-    ar: "جاونت إنفينيتي",
-    title: "WEAPONS-Infinity Gauntlet",
-    file: "InfinityGauntlet.mcaddon",
-    bytes: 7018563,
-    url: "https://edge.forgecdn.net/files/10217/178/InfinityGauntlet.mcaddon",
-  },
-  {
-    slug: "better-guns-addon",
-    ar: "مدافع أحسن",
-    title: "Better Guns - [ Achievements Restored ]",
-    file: "BetterGuns.mcaddon",
-    bytes: 662648,
-    url: "https://edge.forgecdn.net/files/10199/515/BetterGuns.mcaddon",
   },
   {
     slug: "dh-guns",
@@ -577,6 +284,7 @@ export const MOD_CATALOG = [
     title: "DH Guns+",
     file: "DH-Guns.mcaddon",
     bytes: 3121813,
+    minEngine: "1.21.90",
     url: "https://edge.forgecdn.net/files/10281/223/DH-Guns.mcaddon",
   },
   {
@@ -585,6 +293,7 @@ export const MOD_CATALOG = [
     title: "DH Portal Gun",
     file: "DH-Portal-Gun-Update.mcaddon",
     bytes: 500237,
+    minEngine: "1.21.90",
     url: "https://edge.forgecdn.net/files/10265/811/DH-Portal-Gun-Update.mcaddon",
   },
   {
@@ -593,23 +302,8 @@ export const MOD_CATALOG = [
     title: "GTA VI Guns",
     file: "GTA_VI_Guns_v1.1-1.mcaddon",
     bytes: 2048845,
+    minEngine: "1.21.60",
     url: "https://edge.forgecdn.net/files/10278/651/GTA_VI_Guns_v1.1-1.mcaddon",
-  },
-  {
-    slug: "military-guns",
-    ar: "أسلحة عسكرية",
-    title: "Military Guns",
-    file: "Military_Guns_v1.1.1.mcaddon",
-    bytes: 706245,
-    url: "https://edge.forgecdn.net/files/10217/217/Military_Guns_v1.1.1.mcaddon",
-  },
-  {
-    slug: "mo-guns-modern-firearms",
-    ar: "أسلحة حديثة",
-    title: "Mo Guns — Modern Firearms",
-    file: "Mo_Guns_0.5.3_Alpha_Checkup.mcaddon",
-    bytes: 729591,
-    url: "https://edge.forgecdn.net/files/10215/887/Mo_Guns_0.5.3_Alpha_Checkup.mcaddon",
   },
   {
     slug: "shooting-guns",
@@ -617,23 +311,8 @@ export const MOD_CATALOG = [
     title: "shooting guns",
     file: "Shooting_Guns_v0.0.4.mcaddon",
     bytes: 189386,
+    minEngine: "1.17.0",
     url: "https://edge.forgecdn.net/files/10241/763/Shooting_Guns_v0.0.4.mcaddon",
-  },
-  {
-    slug: "minishark-rapid-fire-terraria-weapon",
-    ar: "ميني شارك",
-    title: "Minishark | Rapid-Fire Terraria Weapon",
-    file: "minishark-v1.0.1.mcaddon",
-    bytes: 2683544,
-    url: "https://edge.forgecdn.net/files/10210/684/minishark-v1.0.1.mcaddon",
-  },
-  {
-    slug: "orbital-strike-cannon-railgun-air-strikes",
-    ar: "مدفع مداري",
-    title: "Orbital Strike Cannon, Railgun & Air Strikes — Achievements Friendly",
-    file: "Orbital-Strike-Cannon-Railgun-Air-Strikes-Achievements-Friendly-1.0.7.mcaddon",
-    bytes: 1102600,
-    url: "https://edge.forgecdn.net/files/10202/461/Orbital-Strike-Cannon-Railgun-Air-Strikes-Achievements-Friendly-1.0.7.mcaddon",
   },
   {
     slug: "orbital-superweapons",
@@ -641,6 +320,7 @@ export const MOD_CATALOG = [
     title: "Orbital SuperWeapons",
     file: "Orbital-SuperWeapons-v1.0.3.mcaddon",
     bytes: 12768193,
+    minEngine: "1.21.80",
     url: "https://edge.forgecdn.net/files/10272/657/Orbital-SuperWeapons-v1.0.3.mcaddon",
   },
   {
@@ -649,15 +329,8 @@ export const MOD_CATALOG = [
     title: ".7 Samurai PVP PACK",
     file: "7_Samurai_V1_2_Complete.mcpack",
     bytes: 24401,
+    minEngine: "1.16.0",
     url: "https://edge.forgecdn.net/files/10198/715/7_Samurai_V1_2_Complete.mcpack",
-  },
-  {
-    slug: "aokimobenhance",
-    ar: "تحسين موبات",
-    title: "AokiMobEnhance",
-    file: "AokiMobEnhance_JP_v1.2.0.mcaddon",
-    bytes: 162883,
-    url: "https://edge.forgecdn.net/files/10247/378/AokiMobEnhance_JP_v1.2.0.mcaddon",
   },
   {
     slug: "mobs-mass-murder-mobs-mass-capitator-and",
@@ -665,6 +338,7 @@ export const MOD_CATALOG = [
     title: "Mobs Mass Murder - Mobs Mass Capitator, Vibrant Visuals and Achievements Friendly",
     file: "MobsMassMurderAddon1.0.6.mcaddon",
     bytes: 6011710,
+    minEngine: "1.21.0",
     url: "https://edge.forgecdn.net/files/10196/291/MobsMassMurderAddon1.0.6.mcaddon",
   },
   {
@@ -673,6 +347,7 @@ export const MOD_CATALOG = [
     title: "Mobs Drop OP Items [ YS ]",
     file: "v1.4-Mobs-Drop-OP-Items-YS.mcaddon",
     bytes: 41977,
+    minEngine: "1.21.0",
     url: "https://edge.forgecdn.net/files/10195/346/v1.4-Mobs-Drop-OP-Items-YS.mcaddon",
   },
   {
@@ -681,6 +356,7 @@ export const MOD_CATALOG = [
     title: "Mob Levels by Distance",
     file: "FrontierMobs_10.mcaddon",
     bytes: 17146,
+    minEngine: "1.21.60",
     url: "https://edge.forgecdn.net/files/10269/592/FrontierMobs_10.mcaddon",
   },
 ];

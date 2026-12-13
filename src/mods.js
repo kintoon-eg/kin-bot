@@ -58,20 +58,15 @@ export async function fetchModFile(url, { fetchImpl = fetch, timeoutMs = 60000, 
   }
 }
 
-// As many entries as fit the caption, in catalogue order (anime, then
-// characters and mobs, then weapons and armour). The list is cut, never squeezed:
-// a line is only "number. name", so the only way to make room is fewer entries.
-export function captionSet({ limit = 1024, catalog = MOD_CATALOG, headerFor, footer, lineFor } = {}) {
+// As many entries as fit the message, in catalogue order. `build` renders the
+// whole message for a set of items, so whatever furniture it has (rules, footer,
+// emoji) is counted too. The list is cut, never squeezed.
+export function fitList({ limit, catalog = MOD_CATALOG, build }) {
   const shown = [];
   const dropped = [];
-  const fits = (items) => {
-    const header = headerFor(items.length);
-    const body = items.map((item) => lineFor(item)).join('\n');
-    return [header, '', body, '', footer].join('\n').length;
-  };
   for (const item of catalog) {
     const candidate = [...shown, { ...item, number: shown.length + 1 }];
-    if (fits(candidate) <= limit) shown.push(candidate[0] === undefined ? item : candidate.at(-1));
+    if (build(candidate).length <= limit) shown.push(candidate.at(-1));
     else dropped.push(item);
   }
   return { items: shown, dropped };
@@ -83,17 +78,18 @@ export function stateKey(chatId) {
   return `kinbot:mods:${chatId}`;
 }
 
-export function stateFor(items) {
+export function stateFor(items, kind = 'mods') {
   return {
+    kind,
     at: new Date().toISOString(),
     count: items.length,
     slugs: items.map((item) => item.slug),
   };
 }
 
-export function itemFromState(state, number) {
+export function itemFromState(state, number, catalog = MOD_CATALOG) {
   const slugs = Array.isArray(state?.slugs) ? state.slugs : [];
   const index = Number(number) - 1;
   if (!Number.isInteger(index) || index < 0 || index >= slugs.length) return null;
-  return catalogItem(slugs[index]);
+  return catalogItem(slugs[index], catalog);
 }
