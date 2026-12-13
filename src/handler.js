@@ -1889,6 +1889,11 @@ export function createHandler({
         await reply(chatId, M.guessNeedNumber(), quoted);
         return;
       }
+      // A number the game does not have is a mod pick, not a wrong answer.
+      if (command.wide && command.choice > 4) {
+        const picked = await deliverModPick({ chatId, number: command.choice, quoted });
+        if (picked) return;
+      }
       await answerGame({ chatId, senderId, choice: command.choice, quoted });
       return;
     }

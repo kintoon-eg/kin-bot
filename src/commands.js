@@ -303,6 +303,15 @@ export function parseCommand(text) {
   if (words.length === 1 && answerNumber(words[0])) {
     return { type: 'answer', choice: answerNumber(words[0]), bare: true };
   }
+  // A number above the game's four choices is a pick from the mod page he was
+  // last shown. Marked `wide` so a live game never mistakes it for a wrong
+  // answer and takes a point off him.
+  if (words.length === 1) {
+    const wide = Number(words[0].replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))));
+    if (Number.isInteger(wide) && wide >= 5 && wide <= 99) {
+      return { type: 'answer', choice: wide, bare: true, wide: true };
+    }
+  }
 
   if (words[0] === DOWNLOAD_WORD) {
     const url = extractUrl(raw);
