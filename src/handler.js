@@ -1486,8 +1486,10 @@ export function createHandler({
     // sound either kept at its pitch or dropped with the speed.
     if (command.type === 'speed') {
       if (!featureFlags.speed) return;
-      const target = quoted && responder.hasMedia(quoted) ? quoted : null;
-      const kind = target ? directMediaTypeOf(target) : null;
+      // Audio is not in the media list the responder checks (it is handled by
+      // the transcription path), so a voice note or a song is detected here.
+      const target = quoted && (responder.hasMedia(quoted) || audioInfoOf(quoted)) ? quoted : null;
+      const kind = target ? (audioInfoOf(target) ? 'audioMessage' : directMediaTypeOf(target)) : null;
       const isVideo = kind === 'videoMessage';
       if (!target || (!isVideo && kind !== 'audioMessage')) {
         await reply(chatId, M.speedUsage(), quoted);
