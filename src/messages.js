@@ -99,6 +99,32 @@ export const sceneUnsure = ({ title, episode, at, similarity }) => {
   ].join('\n');
 };
 
+// --- .مود (مودات ماين كرافت) ---
+
+export const modsPage = ({ page, total, items, more = null }) => {
+  const lines = [`🧱 *مودات ماين كرافت* — صفحة ${page} من ${total}`, ''];
+  for (const item of items) lines.push(`${item.number}. ${item.ar} (${item.size})`);
+  lines.push('');
+  if (more) lines.push(`في كتير غير دول. الصفحة اللي بعدها: .مود ${more}`);
+  lines.push('رد بالرقم اللي عايزه وأنا أبعتلك الملف.');
+  return lines.join('\n');
+};
+
+export const modsNoList = () =>
+  'مفيش قايمة مفتوحة. اكتب .مود وأنا أبعتلك القايمة.';
+
+export const modsWorking = ({ ar }) => `بجهز ملف ${ar}...`;
+
+export const modsFile = ({ ar, title }) => `🧱 ${ar}\n${title}`;
+
+export const modsLinkOnly = ({ ar, link, why = '' }) =>
+  [`🧱 ${ar}`, why ? `${why}` : '', `الملف مش راضي ينزل عندي دلوقتي، فده اللينك المباشر:`, link]
+    .filter(Boolean)
+    .join('\n');
+
+export const modsFailed = ({ ar, link }) =>
+  [`مش قادر أنزّل ${ar} دلوقتي.`, `اللينك لو حبيت تجرب بنفسك: ${link}`].join('\n');
+
 // --- .بطء / .تسريع (سرعة الصوت) ---
 
 export const speedUsage = () =>

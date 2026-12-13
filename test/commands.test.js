@@ -103,3 +103,11 @@ test('.ريموف asks for green, .ريموف شفاف for transparent', () => {
   assert.deepEqual(parseCommand('.ريموف'), { type: 'cutout', mode: 'green' });
   assert.deepEqual(parseCommand('.ريموف شفاف'), { type: 'cutout', mode: 'transparent' });
 });
+
+// ".مود": the Minecraft catalogue, and ".مود 2" for the second page.
+test('.مود opens the catalogue and takes a page number', () => {
+  assert.deepEqual(parseCommand('.مود'), { type: 'mods', page: 1 });
+  assert.deepEqual(parseCommand('.مود 2'), { type: 'mods', page: 2 });
+  assert.deepEqual(parseCommand('مود 3'), { type: 'mods', page: 3 });
+  assert.deepEqual(parseCommand('.مود 0'), { type: 'mods', page: 1 });
+});

@@ -320,3 +320,39 @@ test('.جيتهاب with a bad name explains the format', async () => {
   await handler(dm('.جيتهاب'));
   assert.match(sent[0].body, /owner\/repo/);
 });
+
+// The Minecraft catalogue: pages of ten, and a number resolves to the entry on
+// the page the chat was shown, which is what makes a pick survive a restart.
+test('the mod catalogue pages by ten and a number resolves from the saved page', async () => {
+  const mods = await import('../src/mods.js');
+  const page = mods.pageItems(1);
+  assert.equal(page.items.length, 10);
+  assert.equal(page.items[0].number, 1);
+  assert.equal(page.items[9].number, 10);
+  const second = mods.pageItems(2);
+  assert.equal(second.items[0].number, 11);
+  assert.equal(second.page, 2);
+  const state = mods.stateFor(second);
+  const picked = mods.itemFromState(state, 2);
+  assert.equal(picked.slug, second.items[1].slug);
+  assert.equal(mods.itemFromState(state, 99), null);
+  assert.ok(mods.MOD_CATALOG.length >= 60);
+  for (const item of mods.MOD_CATALOG) {
+    assert.match(item.url, /^https:\/\/edge\.forgecdn\.net\/files\//);
+    assert.ok(item.ar && item.title && item.file);
+  }
+});
+
+test('a mod file is only sent when what came back is really a zip', async () => {
+  const mods = await import('../src/mods.js');
+  const zip = Buffer.from('504b030400000000', 'hex');
+  const ok = await mods.fetchModFile('https://example.test/a.mcaddon', {
+    fetchImpl: async () => ({ ok: true, status: 200, arrayBuffer: async () => zip }),
+  });
+  assert.equal(ok.error, undefined);
+  assert.equal(mods.looksLikeArchive(ok.buffer), true);
+  const html = await mods.fetchModFile('https://example.test/a.mcaddon', {
+    fetchImpl: async () => ({ ok: true, status: 200, arrayBuffer: async () => Buffer.from('<html>') }),
+  });
+  assert.equal(html.error, 'not-a-file');
+});

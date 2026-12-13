@@ -31,6 +31,7 @@ import { videoToVoiceSticker } from './voice-sticker.js';
 import { TRACE_DAILY_LIMIT, clockOf, confidenceOf, searchScene, titleOf } from './trace.js';
 import { AUDIO_MAX_SECONDS, VIDEO_MAX_SECONDS, changeSpeed } from './speed.js';
 import { GREEN_HEX, cutoutKeyFromEnv, cutoutProviderFromEnv, cutoutSizeFromEnv, removeBackground } from './cutout.js';
+import { MOD_CATALOG, fetchModFile, itemFromState, pageItems, pageLink, sizeText, stateFor, stateKey } from './mods.js';
 import { SAY_MAX_CHARS, sayArabic } from './ai/say.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
@@ -105,6 +106,7 @@ export function createHandler({
     scene: String(process.env.SCENE_ENABLED || '1') !== '0',
     speed: String(process.env.SPEED_ENABLED || '1') !== '0',
     cutout: String(process.env.CUTOUT_ENABLED || '1') !== '0',
+    mods: String(process.env.MODS_ENABLED || '1') !== '0',
   },
   manhwaApi = { searchManhwa, popularByGenre, genreFor },
   animeApi = { searchAnime },
@@ -116,6 +118,7 @@ export function createHandler({
   sceneApi = { searchScene },
   speedApi = { changeSpeed },
   cutoutApi = { removeBackground, keyFromEnv: cutoutKeyFromEnv, providerFromEnv: cutoutProviderFromEnv, sizeFromEnv: cutoutSizeFromEnv },
+  modsApi = { catalog: MOD_CATALOG, fetchFile: fetchModFile },
 }) {
   // Group state that is read on every message (mute) is cached briefly so a busy
   // group does not turn into a Redis call per line.
@@ -268,6 +271,55 @@ export function createHandler({
     const game = games.get(chatId);
     if (game?.timer) clearTimeout(game.timer);
     games.delete(chatId);
+  }
+
+  // A number after a mod list: fetch the file and send it. Returns false when
+  // this chat has no list open, so the caller can stay silent.
+  async function deliverModPick({ chatId, number, quoted }) {
+    const raw = await kv.getValue(stateKey(chatId));
+    if (!raw) return false;
+    let state = null;
+    try {
+      state = JSON.parse(raw);
+    } catch {
+      return false;
+    }
+    const item = itemFromState(state, number);
+    if (!item) {
+      await reply(chatId, M.modsNoList(), quoted);
+      return true;
+    }
+    await reply(chatId, M.modsWorking({ ar: item.ar }), quoted);
+    const started = Date.now();
+    const got = await modsApi.fetchFile(item.url);
+    if (got.error) {
+      logger.warn(`mods: pick=${item.slug} number=${number} download=${got.error}`);
+      await reply(chatId, M.modsFailed({ ar: item.ar, link: pageLink(item.slug) }), quoted);
+      return true;
+    }
+    const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
+    const { tmpdir } = await import('node:os');
+    const path = await import('node:path');
+    const dir = await mkdtemp(path.join(tmpdir(), 'kinbot-mod-'));
+    const filePath = path.join(dir, item.file || `${item.slug}.mcaddon`);
+    try {
+      await writeFile(filePath, got.buffer);
+      await responder.sendFile({
+        chatId,
+        filePath,
+        delivery: { kind: 'document', mimeType: 'application/octet-stream', fileName: item.file || `${item.slug}.mcaddon` },
+        quoted,
+      });
+      logger.log(
+        `mods: pick=${item.slug} number=${number} bytes=${got.bytes} ms=${Date.now() - started} sent=file`,
+      );
+    } catch (err) {
+      logger.warn(`mods: pick=${item.slug} send failed (${err.message})`);
+      await reply(chatId, M.modsFailed({ ar: item.ar, link: pageLink(item.slug) }), quoted);
+    } finally {
+      rm(dir, { recursive: true, force: true }).catch(() => {});
+    }
+    return true;
   }
 
   async function startGame({ chatId, quoted }) {
@@ -1584,6 +1636,28 @@ export function createHandler({
       return;
     }
 
+    // ".مود": a numbered page of the Minecraft catalogue. What he was shown is
+    // stored per chat, so the number he replies with still resolves after a
+    // restart, and "6" always means the sixth line of the page he is looking at.
+    if (command.type === 'mods') {
+      if (!featureFlags.mods) return;
+      const page = pageItems(command.page, modsApi.catalog);
+      const items = page.items.map((item) => ({ ...item, size: sizeText(item.bytes) }));
+      await kv.setValue(stateKey(chatId), JSON.stringify(stateFor(page)));
+      await reply(
+        chatId,
+        M.modsPage({
+          page: page.page,
+          total: page.total,
+          items,
+          more: page.page < page.total ? page.page + 1 : null,
+        }),
+        quoted,
+      );
+      logger.log(`mods: page=${page.page}/${page.total} items=${items.length} catalog=${modsApi.catalog.length}`);
+      return;
+    }
+
     // A text document the bot writes and sends as a .txt. No model call, so it
     // costs none of the daily AI quota.
     if (command.type === 'file') {
@@ -1800,7 +1874,12 @@ export function createHandler({
     if (command.type === 'answer' || command.type === 'answer_missing') {
       const live = games.has(chatId);
       if (!live) {
-        // A stray number in a chat with no game is not worth an answer.
+        // No game running, so a bare number is a pick from the mod page he was
+        // last shown. Anything else stays silent, as Kin asked.
+        if (command.type === 'answer' && command.bare) {
+          const picked = await deliverModPick({ chatId, number: command.choice, quoted });
+          if (picked) return;
+        }
         if (command.type === 'answer_missing' || !command.bare) {
           await reply(chatId, M.guessNoGame(), quoted);
         }

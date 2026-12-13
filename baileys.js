@@ -90,6 +90,44 @@ export function createStatusServer({ config, state, responder }) {
       return;
     }
 
+    // Temporary, token-guarded probe: can this instance reach a URL at all, and
+    // is what comes back the file or an error page? Used to check a catalogue
+    // source from the host's own network before pointing a command at it.
+    if ((req.method === 'GET' || req.method === 'POST') && url.pathname === '/srctest') {
+      const expected = String(process.env.AI_SELFTEST || '');
+      const given = String(req.headers['x-selftest'] || '');
+      if (!expected || given !== expected) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('not found');
+        return;
+      }
+      const target = url.searchParams.get('url') || '';
+      let out;
+      try {
+        const started = Date.now();
+        const response = await fetch(target, {
+          headers: { 'User-Agent': 'KINBOT/1.0 (+whatsapp bot)' },
+          redirect: 'follow',
+          signal: AbortSignal.timeout(45000),
+        });
+        const buffer = Buffer.from(await response.arrayBuffer());
+        out = {
+          url: target,
+          status: response.status,
+          contentType: response.headers.get('content-type') || '',
+          bytes: buffer.length,
+          pk: buffer.length > 1 ? buffer.subarray(0, 2).toString('hex') : '',
+          ms: Date.now() - started,
+        };
+      } catch (err) {
+        out = { url: target, error: err.name === 'TimeoutError' ? 'timeout' : err.message };
+      }
+      console.log(`srctest: status=${out.status || out.error} bytes=${out.bytes || 0} pk=${out.pk || '-'}`);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(out));
+      return;
+    }
+
     // Temporary, token-guarded proof that a command answers: it runs the real
     // handler with a synthetic inbound message through state.cmdTest.
     if (req.method === 'POST' && url.pathname === '/cmdtest') {

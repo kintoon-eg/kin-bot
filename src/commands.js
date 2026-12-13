@@ -164,6 +164,7 @@ export function normalize(text) {
 const SPEED_SLOW_WORDS = ['بطء', 'بطيء', 'ابطء', 'بطا', 'slow'];
 const SPEED_FAST_WORDS = ['تسريع', 'سرعه', 'اسرع', 'fast', 'سرع'];
 const CUTOUT_WORDS = ['ريموف', 'ريموموف', 'شيل', 'remove', 'rembg'];
+const MOD_WORDS = ['مود', 'مودات', 'mods', 'mod'];
 
 export function parseCommand(text) {
   const raw = String(text || '');
@@ -190,6 +191,12 @@ export function parseCommand(text) {
       speed: said ?? (direction === 'fast' ? 1.5 : 0.5),
       mode: modeFromWords(rest),
     };
+  }
+
+  // ".مود" — the Minecraft catalogue, and ".مود 2" for its second page.
+  if (MOD_WORDS.includes(words[0])) {
+    const page = Number(words[1]);
+    return { type: 'mods', page: Number.isFinite(page) && page > 0 ? page : 1 };
   }
 
   // ".ريموف" — the photo on a flat green, unless he asks for the transparent one.

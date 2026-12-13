@@ -36,7 +36,7 @@ test('all four sections are there with their commands', () => {
     '.تحميل', '.احزر', '.نقاطي',
     '.قفل', '.فتح', '.منشن', '.كتم', '.ترحيب',
     '.صور', '.مانهوا', '.ترشيح', '.مفضلة', '.اذان', '.ملصق', '.جيتهاب', '.المطور',
-    '.بطء', '.تسريع',
+    '.بطء', '.تسريع', '.مود',
   ]) {
     assert.ok(text.includes(command), command);
   }
@@ -47,9 +47,12 @@ test('the block fits a WhatsApp caption again, after compacting the formatting',
   // the limit, so the formatting gave the room back: one space of indent on each
   // command line and the long dash in the arrow. Adding .بطء / .تسريع then cost
   // 32 more, paid for by the empty "┃" rows inside each box and two dashes off
-  // every box floor. No command was dropped; 1,019 of 1,024.
+  // every box floor. The Minecraft section then needed a box of its own: the
+  // معلومات box was folded into أدوات (its two lines are still there), the blank
+  // rows between boxes went, and every floor lost ten dashes. No command was
+  // dropped; 994 of 1,024.
   assert.ok(buildMenu().length <= MENU_CAPTION_LIMIT);
-  assert.equal(buildMenu().length, 1019);
+  assert.equal(buildMenu().length, 994);
 });
 
 test('the plan is a caption while the block fits, and media-then-text after', () => {
