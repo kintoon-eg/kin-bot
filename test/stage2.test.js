@@ -333,8 +333,11 @@ test('the mod catalogue pages by ten and a number resolves from the saved page',
   assert.equal(second.items[0].number, 11);
   assert.equal(second.page, 2);
   const state = mods.stateFor(second);
-  const picked = mods.itemFromState(state, 2);
-  assert.equal(picked.slug, second.items[1].slug);
+  // Page two is numbered 11..20, so a reply of 15 is the fifth line of it.
+  assert.equal(second.items[0].number, 11);
+  const picked = mods.itemFromState(state, 15);
+  assert.equal(picked.slug, second.items[4].slug);
+  assert.equal(mods.itemFromState(state, 2), null);
   assert.equal(mods.itemFromState(state, 99), null);
   assert.ok(mods.MOD_CATALOG.length >= 60);
   for (const item of mods.MOD_CATALOG) {

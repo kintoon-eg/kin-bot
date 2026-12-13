@@ -79,18 +79,22 @@ export function stateKey(chatId) {
   return `kinbot:mods:${chatId}`;
 }
 
+// The numbers on the list are absolute (page two starts at 11), so the page's
+// first number is stored with it and a reply of 15 resolves inside that page.
 export function stateFor(page) {
   return {
     page: page.page,
     total: page.total,
     at: new Date().toISOString(),
+    first: page.items[0]?.number || 1,
     slugs: page.items.map((item) => item.slug),
   };
 }
 
 export function itemFromState(state, number) {
   const slugs = Array.isArray(state?.slugs) ? state.slugs : [];
-  const index = Number(number) - 1;
+  const first = Number(state?.first) || 1;
+  const index = Number(number) - first;
   if (!Number.isInteger(index) || index < 0 || index >= slugs.length) return null;
   return catalogItem(slugs[index]);
 }
