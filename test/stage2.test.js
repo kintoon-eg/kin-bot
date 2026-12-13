@@ -384,6 +384,26 @@ test('the maps list goes out whole, clean names, one version note at the top', a
   assert.equal(mods.itemFromState(state, 2, MAP_CATALOG).slug, all[1].slug);
 });
 
+test('picking the open-source bed wars sends the world we host, not a download', async () => {
+  const { MAP_CATALOG } = await import('../src/map-catalog.js');
+  const index = MAP_CATALOG.findIndex((m) => m.localFile);
+  assert.ok(index >= 0, 'no self-hosted world in the catalogue');
+  const map = MAP_CATALOG[index];
+
+  const { handler, sent } = harness();
+  await handler(dm('.مابات'));
+  assert.match(sent[0].body, /مابات ماين كرافت/);
+  await handler(dm(String(index + 1)));
+
+  const file = sent.find((s) => s.kind === 'file');
+  assert.ok(file, 'no file was sent');
+  assert.ok(file.filePath.endsWith(map.localFile), file.filePath);
+  assert.equal(file.delivery.caption, undefined);
+  const { statSync, readFileSync } = await import('node:fs');
+  assert.equal(statSync(file.filePath).size, map.bytes);
+  assert.equal(readFileSync(file.filePath).subarray(0, 2).toString(), 'PK');
+});
+
 test('every mod also declares an engine old enough for both versions', async () => {
   const { MOD_CATALOG } = await import('../src/mod-catalog.js');
   assert.ok(MOD_CATALOG.length >= 30);
