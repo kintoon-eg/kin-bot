@@ -1,11 +1,50 @@
 // The Minecraft Bedrock MAPS catalogue behind ".مابات".
 //
 // Same rule as the mods: each row's file was downloaded and its manifest.json
-// read, and only packs whose min_engine_version is 1.21.90 or older are listed,
-// so they load on both 1.21.90 and 1.26.40. Practice maps with bots come first,
+// read, and only packs whose min_engine_version is 1.21.90 or older are listed.
+// Older is NOT proof it opens on 1.26.40, so an entry carries a label whenever
+// the source only declares the older versions. linkOnly entries point at the
+// creator's own download page instead of the file, because their terms do not
+// allow us to serve it. Practice maps with bots come first,
 // then parkour, horror, lucky block, skyblock, survival, cities and builds.
 
 export const MAP_CATALOG = [
+  {
+    slug: "nc-bedwars-big-wood",
+    ar: "بيد وورز: بيج وود",
+    title: "NC Single Player Bed Wars — Big Wood",
+    file: "",
+    bytes: 0,
+    minEngine: "1.21.30",
+    label: "لـ 1.21.90",
+    linkOnly: true,
+    world: "Big Wood",
+    url: "https://mcpedl.com/nc-single-player-bed-wars-3-maps/",
+  },
+  {
+    slug: "nc-bedwars-lighthouse",
+    ar: "بيد وورز: لايتهاوس",
+    title: "NC Single Player Bed Wars — Lighthouse",
+    file: "",
+    bytes: 0,
+    minEngine: "1.21.30",
+    label: "لـ 1.21.90",
+    linkOnly: true,
+    world: "Lighthouse",
+    url: "https://mcpedl.com/nc-single-player-bed-wars-3-maps/",
+  },
+  {
+    slug: "nc-bedwars-acropolis",
+    ar: "بيد وورز: أكروبوليس",
+    title: "NC Single Player Bed Wars — Acropolis",
+    file: "",
+    bytes: 0,
+    minEngine: "1.21.30",
+    label: "لـ 1.21.90",
+    linkOnly: true,
+    world: "Acropolis",
+    url: "https://mcpedl.com/nc-single-player-bed-wars-3-maps/",
+  },
   {
     slug: "all-in-1-chest-pvp-kits",
     ar: "صندوق PvP ببوتات",

@@ -304,6 +304,12 @@ export function createHandler({
       await reply(chatId, M.modsNoList(), quoted);
       return true;
     }
+    // A map we may not serve as a file: send the creator's own download page.
+    if (item.linkOnly) {
+      await reply(chatId, M.mapsOfficialLink({ ar: item.ar, label: item.label || '', link: item.url }), quoted);
+      logger.log(`maps: pick=${item.slug} number=${number} sent=official-link`);
+      return true;
+    }
     await reply(chatId, isMaps ? M.mapsWorking({ ar: item.ar }) : M.modsWorking({ ar: item.ar }), quoted);
     const started = Date.now();
     const got = await modsApi.fetchFile(item.url);

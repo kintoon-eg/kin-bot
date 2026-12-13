@@ -123,7 +123,7 @@ export const modsCaption = ({ items }) => {
 export const MAPS_CAPTION_LIMIT = 1024;
 export const mapsListHeader = (count) => `🗺️ *مابات ماين كرافت* — ${count} ماب`;
 export const mapsListRule = () => '━━━━━━━━━━━━';
-export const mapsLine = ({ number, ar }) => `${number}. ${ar}`;
+export const mapsLine = ({ number, ar, label }) => (label ? `${number}. ${ar} (${label})` : `${number}. ${ar}`);
 export const mapsListFooter = () => '🎯 رد برقم الماب وأنا أبعتهولك ملف جاهز';
 
 export const mapsList = ({ items }) => {
@@ -133,6 +133,16 @@ export const mapsList = ({ items }) => {
 };
 
 export const mapsWorking = ({ ar }) => `بجهز ماب ${ar}...`;
+
+// Some maps are the creator's own file on their own site, and their terms do not
+// allow us to serve it. Then the bot sends the official page instead of a file,
+// and says so plainly.
+export const mapsOfficialLink = ({ ar, label, link }) =>
+  [
+    `🗺️ *${ar}*${label ? ` — ${label}` : ''}`,
+    'الماب ده مش من حقنا نبعته ملف، فده لينك التحميل الرسمي من صاحبه:',
+    link,
+  ].join('\n');
 
 export const mapsFailed = ({ ar, link }) =>
   [`مش قادر أنزّل ماب ${ar} دلوقتي.`, `اللينك لو حبيت: ${link}`].join('\n');

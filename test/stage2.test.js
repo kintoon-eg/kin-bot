@@ -347,6 +347,11 @@ test('the maps list fits, has its own look, and every entry loads on 1.21.90 and
   const { MAP_CATALOG } = await import('../src/map-catalog.js');
   assert.ok(MAP_CATALOG.length >= 40, `only ${MAP_CATALOG.length} maps`);
   for (const map of MAP_CATALOG) {
+    if (map.linkOnly) {
+      assert.match(map.url, /^https:\/\/mcpedl\.com\//);
+      assert.ok(map.label, `${map.slug} needs a version label`);
+      continue;
+    }
     assert.match(map.url, /^https:\/\/edge\.forgecdn\.net\/files\//);
     assert.ok(map.ar && map.title && map.file && map.minEngine, map.slug);
     const parts = map.minEngine.split('.').map(Number);
