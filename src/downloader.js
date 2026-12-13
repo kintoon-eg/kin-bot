@@ -125,11 +125,6 @@ export function buildArgs({ attempt, url, outDir, cookiesFile, maxBytes = VIDEO_
     '-o', path.join(outDir, '%(id)s.%(ext)s'),
   ];
   if (attempt.merge) args.push('--merge-output-format', 'mp4');
-  // YouTube refuses its default web client from a datacenter IP with "Failed to
-  // extract any player response". The tv and android_vr clients still answer, so
-  // they are tried first; the web client stays last so an ordinary IP keeps
-  // working exactly as before.
-  args.push('--extractor-args', 'youtube:player_client=tv,android_vr,web');
   if (cookiesFile) args.push('--cookies', cookiesFile);
   args.push(url);
   return args;
