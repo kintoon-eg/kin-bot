@@ -102,6 +102,9 @@ export function reasonFromStderr(stderr) {
 export function classifyError(stderr) {
   const text = String(stderr || '');
   if (/max-filesize/i.test(text)) return 'too_large';
+  // YouTube refusing to hand over a player response is its anti-bot answer to a
+  // datacenter IP, not a broken link: say that instead of "something went wrong".
+  if (/failed to extract any player response|player response|sign in to confirm|not a bot/i.test(text)) return 'blocked';
   if (/sign in to confirm|not a bot|cookies|--cookies/i.test(text)) return 'blocked';
   if (/private video|login required|members-only|age.restricted|requested content is not available/i.test(text)) return 'private';
   if (/http error 403|http error 429|rate.?limit/i.test(text)) return 'blocked';
