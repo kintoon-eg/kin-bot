@@ -130,6 +130,10 @@ export function createHandler({
   const menuMedia =
     config.menuMediaPath && existsSync(config.menuMediaPath) ? config.menuMediaPath : null;
   const menuMediaIsVideo = Boolean(menuMedia) && /\.(mp4|3gp|mov|m4v)$/i.test(menuMedia);
+  // The clip Kin sent for the mods section. It goes out first, then the list,
+  // the same way the commands menu sends its video before its block.
+  const modsMedia =
+    config.modsMediaPath && existsSync(config.modsMediaPath) ? config.modsMediaPath : null;
   const limits = {
     videoBytes: config.videoBytes,
     documentBytes: config.documentBytes,
@@ -144,6 +148,12 @@ export function createHandler({
   }
 
   async function reply(chatId, body, quoted) {
+    // An empty bubble in the chat is worse than silence: if a message body ever
+    // comes out empty, say so in the log instead of sending it.
+    if (!String(body ?? '').trim()) {
+      logger.warn('reply skipped: empty body');
+      return;
+    }
     try {
       await responder.sendText(chatId, body, quoted);
     } catch (err) {
@@ -1645,9 +1655,21 @@ export function createHandler({
       // pages, he wants a list he scrolls. It goes out as plain text, not a
       // caption, so the caption limit does not apply to it.
       const items = numberedItems(modsApi.catalog);
+      const list = M.modsList({ items, count: items.length });
       await kv.setValue(stateKey(chatId), JSON.stringify(stateFor(items)));
-      await reply(chatId, M.modsList({ items, count: items.length }), quoted);
-      logger.log(`mods: list count=${items.length} chars=${M.modsList({ items, count: items.length }).length}`);
+      // The clip first, the list straight after it: the list is 1,514 characters
+      // so it cannot ride as the video's caption, and Kin wants the two to feel
+      // like the commands menu. No quote strip on either: quoting his command
+      // only puts a dark box over the top of the list.
+      if (modsMedia) {
+        try {
+          await responder.sendVideo({ chatId, videoPath: modsMedia, caption: '', quoted: null });
+        } catch (err) {
+          logger.warn(`mods video failed, sending the list alone: ${err.message}`);
+        }
+      }
+      await reply(chatId, list, null);
+      logger.log(`mods: video=${modsMedia ? 'yes' : 'no'} list count=${items.length} chars=${list.length}`);
       return;
     }
 
