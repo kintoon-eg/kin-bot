@@ -323,17 +323,26 @@ test('.جيتهاب with a bad name explains the format', async () => {
 
 // The Minecraft catalogue: pages of ten, and a number resolves to the entry on
 // the page the chat was shown, which is what makes a pick survive a restart.
-test('the whole mod catalogue goes out as one numbered list, and a number resolves from it', async () => {
+test('the mods caption fits WhatsApp and keeps the catalogue order', async () => {
   const mods = await import('../src/mods.js');
-  const items = mods.numberedItems();
-  assert.ok(items.length >= 60);
-  assert.equal(items[0].number, 1);
-  assert.equal(items.at(-1).number, items.length);
-  const state = mods.stateFor(items);
-  const picked = mods.itemFromState(state, 57);
-  assert.equal(picked.slug, items[56].slug);
-  assert.equal(mods.itemFromState(state, items.length + 1), null);
-  assert.equal(mods.itemFromState(state, 0), null);
+  const M = await import('../src/messages.js');
+  const fit = mods.captionSet({
+    limit: M.MODS_CAPTION_LIMIT,
+    headerFor: (count) => M.modsCaptionHeader(count),
+    footer: M.modsCaptionFooter(),
+    lineFor: (item) => M.modsLine(item),
+  });
+  const caption = M.modsCaption({ items: fit.items });
+  assert.ok(caption.length <= M.MODS_CAPTION_LIMIT, `caption ${caption.length}`);
+  assert.ok(fit.items.length >= 50, `only ${fit.items.length} entries fit`);
+  assert.equal(fit.items[0].number, 1);
+  assert.equal(fit.items.at(-1).number, fit.items.length);
+  // The first entries are the anime ones, in the order Kin set.
+  assert.match(fit.items[0].ar, /ون بيس/);
+  // A pick resolves against exactly what was shown.
+  const state = mods.stateFor(fit.items);
+  assert.equal(mods.itemFromState(state, 1).slug, fit.items[0].slug);
+  assert.equal(mods.itemFromState(state, fit.items.length + 1), null);
   for (const item of mods.MOD_CATALOG) {
     assert.match(item.url, /^https:\/\/edge\.forgecdn\.net\/files\//);
     assert.ok(item.ar && item.title && item.file);

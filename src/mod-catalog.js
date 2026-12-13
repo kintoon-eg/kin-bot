@@ -13,7 +13,7 @@
 export const MOD_CATALOG = [
   {
     slug: "craft-fruits-pirate",
-    ar: "فواكه الشيطان (ون بيس)",
+    ar: "ون بيس: فواكه",
     title: "Craft Fruits Pirate",
     file: "CraftFruitsPirate.mcaddon",
     bytes: 10162453,
@@ -21,7 +21,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "dragon-ball-cinematic",
-    ar: "دراجون بول سينمائي",
+    ar: "دراجون بول",
     title: "Dragon Ball Cinematic",
     file: "Dragon_Ball_Cinematic_v7.1.1.mcaddon",
     bytes: 5239362,
@@ -37,7 +37,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "shinobi-legacy",
-    ar: "عالم الناروتو",
+    ar: "ناروتو",
     title: "NARUTO's WORLD",
     file: "ShinobiLegacy_v1.1.5.mcaddon",
     bytes: 3172711,
@@ -61,7 +61,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "rengoku-powers",
-    ar: "قوى رينجوكو",
+    ar: "رينجوكو",
     title: "Rengoku Powers",
     file: "Rengoku_Flame_Hashira_v1_YTZPOWER.mcaddon",
     bytes: 543078,
@@ -69,7 +69,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "awakened-cinematic-anime-fights",
-    ar: "قتالات أنمي سينمائية",
+    ar: "قتالات أنمي",
     title: "Awakened - Cinematic Anime Fights",
     file: "Awakened.mcaddon",
     bytes: 2207620,
@@ -165,7 +165,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "classic-mutants-extended",
-    ar: "مسوخ كلاسيك",
+    ar: "مسوخ",
     title: "Classic Mutants Extended",
     file: "Classic_Mutants_Extended_7.7.29.mcaddon",
     bytes: 14810334,
@@ -181,7 +181,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "colosseum",
-    ar: "كولوسيوم بوسات",
+    ar: "كولوسيوم",
     title: "Colosseum: Bosses, Dungeons & Custom Mobs",
     file: "Colosseum-5.1.mcaddon",
     bytes: 9842149,
@@ -285,7 +285,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "marvel-and-dc-superheros",
-    ar: "سوبرهيروز مارفل وDC",
+    ar: "مارفل وDC",
     title: "[Realm compatible]Marvel & Dc Superhero's",
     file: "Marvel-Dc-superheros-11.4.0.mcaddon",
     bytes: 599430,
@@ -293,7 +293,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "mb-wands",
-    ar: "عصاية معركة الموبات",
+    ar: "عصاية موبات",
     title: "Mob Battle Wand | Cinematic Battle Update [Achievement Friendly]",
     file: "MBattleWand7.7.5.mcaddon",
     bytes: 256297,
@@ -301,7 +301,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "mob-capture-cards-seal-summon-any-mob",
-    ar: "كروت صيد الموبات",
+    ar: "كروت الموبات",
     title: "Mob Capture Cards | Seal & Summon Any Mob | Achievements Friendly",
     file: "MobCaptureCards_v1_1_0.mcaddon",
     bytes: 27819,
@@ -309,7 +309,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "mob-catcher-lite",
-    ar: "ماسك الموبات",
+    ar: "ماسك موبات",
     title: "Mob Catcher Lite | Carry Villagers & Animals",
     file: "mob-catcher-lite-v1.0.4.mcaddon",
     bytes: 116069,
@@ -317,7 +317,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "mobcrops",
-    ar: "محاصيل الموبات",
+    ar: "محاصيل موبات",
     title: "Mob Crops",
     file: "MobCrops2.1.1.mcaddon",
     bytes: 101966,
@@ -325,7 +325,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "mobs-morph",
-    ar: "اتحول لموب",
+    ar: "تحول موب",
     title: "Mobs Morph",
     file: "Mob_Morph_v7.0.mcaddon",
     bytes: 73405,
@@ -341,7 +341,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "mythzies",
-    ar: "موبات ميثزيس",
+    ar: "ميثزيس",
     title: "Mythzies Mobs [Achievement Friendly]",
     file: "MythMobs1.1.8.mcaddon",
     bytes: 525443,
@@ -349,7 +349,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "paws-claws-rodent-companions",
-    ar: "رفاق القوارض",
+    ar: "رفاق قوارض",
     title: "Paws & Claws : Rodent Companions",
     file: "Paws_Claws_Rodent_Companions_1.3.13_RP.mcpack",
     bytes: 5707040,
@@ -357,7 +357,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "purrfect-companions",
-    ar: "قطط أليفة",
+    ar: "قطط",
     title: "Purrfect Companions — Tameable Cats",
     file: "purrfect-companions-v3.85.5.mcaddon",
     bytes: 2304936,
@@ -373,7 +373,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "tiny-dino-companions",
-    ar: "ديناصورات صغيرة",
+    ar: "ديناصورات",
     title: "Tiny Dino Companions",
     file: "Tiny-Dino-Companions-1.8.1.mcaddon",
     bytes: 504914,
@@ -397,7 +397,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "zombie-horde",
-    ar: "حشد الزومبي",
+    ar: "حشد زومبي",
     title: "Zombie Horde",
     file: "Zombie-Horde-1.6.mcpack",
     bytes: 292700,
@@ -405,7 +405,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "adorable-mob-plushies",
-    ar: "دباديب الموبات",
+    ar: "دباديب موبات",
     title: "Adorable Mob Plushies",
     file: "AdorableMobPlushies_v1.2.0.mcaddon",
     bytes: 489428,
@@ -413,7 +413,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "gacha-pet",
-    ar: "حيوان جاتشا",
+    ar: "جاتشا بت",
     title: "Gacha Pet",
     file: "Gacha_pet_1_3_0.mcaddon",
     bytes: 579246,
@@ -421,7 +421,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "desert-behemoths-sandworms-bedrock-edition",
-    ar: "دود الصحراء العملاق",
+    ar: "دود الصحراء",
     title: "Desert Behemoths: Sandworms! (Bedrock Edition)",
     file: "Sandworm_Bedrock_v1.2.1.mcaddon",
     bytes: 6656242,
@@ -429,7 +429,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "scp-169-bedrock",
-    ar: "اللوياثان SCP",
+    ar: "لوياثان SCP",
     title: "SCP-169, The Leviathan (Bedrock Edition)",
     file: "SCP-169-Leviathan-Bedrock.mcaddon",
     bytes: 509987,
@@ -445,7 +445,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "every-mob-you-kill-duplicates",
-    ar: "كل موب تقتله يتكرر",
+    ar: "موب يتكرر",
     title: "Every Mob You Kill Duplicates",
     file: "Duplicate-Every-Mob-You-Kill-3x-Update.mcpack",
     bytes: 5900,
@@ -469,7 +469,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "elemental-swords-0-0-1",
-    ar: "سيوف العناصر 2",
+    ar: "سيوف عناصر",
     title: "[Realm compatible]Elemental swords by nasa x remix",
     file: "Elemental-Swords-10.4.0.mcaddon",
     bytes: 353778,
@@ -477,7 +477,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "ultimate-elemental-swords",
-    ar: "سيوف العناصر النهائية",
+    ar: "سيوف نهائية",
     title: "Ultimate Elemental Swords",
     file: "Elemental_Swords_Complete_1.15.10_RP.mcpack",
     bytes: 193903,
@@ -493,7 +493,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "more-vanilla-weapons-complete",
-    ar: "أسلحة فانيلا كاملة",
+    ar: "أسلحة فانيلا",
     title: "More Vanilla Weapons Complete",
     file: "More_Vanilla_Weapons_2.15.9_RP.mcpack",
     bytes: 1201423,
@@ -533,7 +533,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "weapon-motion-cinematic-sword-animations",
-    ar: "أنيميشن السيوف",
+    ar: "أنيميشن سيوف",
     title: "Weapon Motion — Cinematic Sword Animations",
     file: "Weapon_Motion_v1.8.0.mcaddon",
     bytes: 369620,
@@ -549,7 +549,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "boomerang-weapon",
-    ar: "سلاح بوميرانج",
+    ar: "بوميرانج",
     title: "Boomerang weapon",
     file: "BoomerangWeapons_v1_2.mcaddon",
     bytes: 34000,
@@ -581,7 +581,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "dh-portal-gun",
-    ar: "مسدس البوابات",
+    ar: "مسدس بوابات",
     title: "DH Portal Gun",
     file: "DH-Portal-Gun-Update.mcaddon",
     bytes: 500237,
@@ -629,7 +629,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "orbital-strike-cannon-railgun-air-strikes",
-    ar: "مدفع مداري ورايلجان",
+    ar: "مدفع مداري",
     title: "Orbital Strike Cannon, Railgun & Air Strikes — Achievements Friendly",
     file: "Orbital-Strike-Cannon-Railgun-Air-Strikes-Achievements-Friendly-1.0.7.mcaddon",
     bytes: 1102600,
@@ -653,7 +653,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "aokimobenhance",
-    ar: "تحسين الموبات",
+    ar: "تحسين موبات",
     title: "AokiMobEnhance",
     file: "AokiMobEnhance_JP_v1.2.0.mcaddon",
     bytes: 162883,
@@ -661,7 +661,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "mobs-mass-murder-mobs-mass-capitator-and",
-    ar: "مذبحة الموبات",
+    ar: "مذبحة موبات",
     title: "Mobs Mass Murder - Mobs Mass Capitator, Vibrant Visuals and Achievements Friendly",
     file: "MobsMassMurderAddon1.0.6.mcaddon",
     bytes: 6011710,
@@ -669,7 +669,7 @@ export const MOD_CATALOG = [
   },
   {
     slug: "mobs-drop-op-items-ys",
-    ar: "الموبات بتوقع حاجات قوية",
+    ar: "موبات توقع كنوز",
     title: "Mobs Drop OP Items [ YS ]",
     file: "v1.4-Mobs-Drop-OP-Items-YS.mcaddon",
     bytes: 41977,

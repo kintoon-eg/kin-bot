@@ -58,6 +58,25 @@ export async function fetchModFile(url, { fetchImpl = fetch, timeoutMs = 60000, 
   }
 }
 
+// As many entries as fit the caption, in catalogue order (anime, then
+// characters and mobs, then weapons and armour). The list is cut, never squeezed:
+// a line is only "number. name", so the only way to make room is fewer entries.
+export function captionSet({ limit = 1024, catalog = MOD_CATALOG, headerFor, footer, lineFor } = {}) {
+  const shown = [];
+  const dropped = [];
+  const fits = (items) => {
+    const header = headerFor(items.length);
+    const body = items.map((item) => lineFor(item)).join('\n');
+    return [header, '', body, '', footer].join('\n').length;
+  };
+  for (const item of catalog) {
+    const candidate = [...shown, { ...item, number: shown.length + 1 }];
+    if (fits(candidate) <= limit) shown.push(candidate[0] === undefined ? item : candidate.at(-1));
+    else dropped.push(item);
+  }
+  return { items: shown, dropped };
+}
+
 // What the chat was last shown, kept in the bot's own key-value store so a pick
 // still resolves after a restart or a redeploy.
 export function stateKey(chatId) {

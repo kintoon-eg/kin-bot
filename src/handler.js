@@ -31,7 +31,7 @@ import { videoToVoiceSticker } from './voice-sticker.js';
 import { TRACE_DAILY_LIMIT, clockOf, confidenceOf, searchScene, titleOf } from './trace.js';
 import { AUDIO_MAX_SECONDS, VIDEO_MAX_SECONDS, changeSpeed } from './speed.js';
 import { GREEN_HEX, cutoutKeyFromEnv, cutoutProviderFromEnv, cutoutSizeFromEnv, removeBackground } from './cutout.js';
-import { MOD_CATALOG, fetchModFile, itemFromState, numberedItems, pageLink, stateFor, stateKey } from './mods.js';
+import { MOD_CATALOG, captionSet, fetchModFile, itemFromState, pageLink, stateFor, stateKey } from './mods.js';
 import { SAY_MAX_CHARS, sayArabic } from './ai/say.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
@@ -134,6 +134,8 @@ export function createHandler({
   // the same way the commands menu sends its video before its block.
   const modsMedia =
     config.modsMediaPath && existsSync(config.modsMediaPath) ? config.modsMediaPath : null;
+  // The clip is 13.148 seconds; telling WhatsApp the duration stops it guessing.
+  const MODS_VIDEO_SECONDS = 13;
   const limits = {
     videoBytes: config.videoBytes,
     documentBytes: config.documentBytes,
@@ -1654,8 +1656,18 @@ export function createHandler({
       // One message, the whole catalogue, numbered from one: Kin does not want
       // pages, he wants a list he scrolls. It goes out as plain text, not a
       // caption, so the caption limit does not apply to it.
-      const items = numberedItems(modsApi.catalog);
-      const list = M.modsList({ items, count: items.length });
+      // One message: the clip with the numbered list as its caption. The caption
+      // limit decides how many entries go out, so the list is cut in catalogue
+      // order and every number still means a real entry.
+      const fit = captionSet({
+        limit: M.MODS_CAPTION_LIMIT,
+        catalog: modsApi.catalog,
+        headerFor: (count) => M.modsCaptionHeader(count),
+        footer: M.modsCaptionFooter(),
+        lineFor: (item) => M.modsLine(item),
+      });
+      const items = fit.items;
+      const list = M.modsCaption({ items });
       await kv.setValue(stateKey(chatId), JSON.stringify(stateFor(items)));
       // The clip first, the list straight after it: the list is 1,514 characters
       // so it cannot ride as the video's caption, and Kin wants the two to feel
@@ -1663,13 +1675,32 @@ export function createHandler({
       // only puts a dark box over the top of the list.
       if (modsMedia) {
         try {
-          await responder.sendVideo({ chatId, videoPath: modsMedia, caption: '', quoted: null });
+          // Log exactly what goes out: the byte size, the hash and the duration
+          // of the file being streamed, so "the video is 20 MB" can be checked
+          // against the file instead of guessed at.
+          const { statSync, readFileSync } = await import('node:fs');
+          const { createHash } = await import('node:crypto');
+          const bytes = statSync(modsMedia).size;
+          const sha = createHash('sha256').update(readFileSync(modsMedia)).digest('hex').slice(0, 16);
+          await responder.sendVideo({
+            chatId,
+            videoPath: modsMedia,
+            caption: list,
+            seconds: MODS_VIDEO_SECONDS,
+            mimetype: 'video/mp4',
+            quoted: null,
+          });
+          logger.log(
+            `mods: video sent file=${modsMedia} bytes=${bytes} sha256=${sha} seconds=${MODS_VIDEO_SECONDS} ` +
+              `caption=${list.length} count=${items.length} dropped=${fit.dropped.length}`,
+          );
+          return;
         } catch (err) {
-          logger.warn(`mods video failed, sending the list alone: ${err.message}`);
+          logger.warn(`mods video failed, sending the caption alone: ${err.message}`);
         }
       }
       await reply(chatId, list, null);
-      logger.log(`mods: video=${modsMedia ? 'yes' : 'no'} list count=${items.length} chars=${list.length}`);
+      logger.log(`mods: no-video list count=${items.length} chars=${list.length}`);
       return;
     }
 

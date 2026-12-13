@@ -101,11 +101,21 @@ export const sceneUnsure = ({ title, episode, at, similarity }) => {
 
 // --- .مود (مودات ماين كرافت) ---
 
-export const modsList = ({ items, count }) => {
-  const lines = [`🧱 *مودات ماين كرافت* — ${count} مود`, ''];
-  for (const item of items) lines.push(`${item.number}. ${item.ar}`);
-  lines.push('', 'رد برقم المود اللي عايزه وأنا أبعتهولك ملف.');
-  return lines.join('\n');
+// The mods list as the caption of the clip: one message, so it has to fit
+// WhatsApp's 1,024-unit caption limit. Lines are only "number. name" to keep
+// each one as short as it can be.
+export const MODS_CAPTION_LIMIT = 1024;
+export const modsCaptionHeader = (count) => `🧱 *مودات ماين كرافت* — ${count} مود`;
+export const modsCaptionFooter = () => 'رد برقم المود اللي عايزه';
+
+export const modsLine = ({ number, ar }) => `${number}. ${ar}`;
+
+// The whole caption for a set of items, or null when even the smallest set does
+// not fit (which would mean the header alone is too long).
+export const modsCaption = ({ items }) => {
+  const header = modsCaptionHeader(items.length);
+  const footer = modsCaptionFooter();
+  return [header, '', ...items.map((item) => modsLine(item)), '', footer].join('\n');
 };
 
 export const modsNoList = () =>

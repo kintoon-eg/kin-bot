@@ -527,13 +527,18 @@ export function createResponder({ getSocket, logger = console }) {
     return sent;
   }
 
-  async function sendVideo({ chatId, videoPath, caption, quoted }) {
+  async function sendVideo({ chatId, videoPath, caption, seconds = null, mimetype = null, quoted }) {
     const sock = getSocket();
     if (!sock) throw new Error('not connected');
     const { createReadStream } = await import('node:fs');
     const sent = await sock.sendMessage(
       chatId,
-      { video: { stream: createReadStream(videoPath) }, caption },
+      {
+        video: { stream: createReadStream(videoPath) },
+        caption,
+        ...(seconds ? { seconds } : {}),
+        ...(mimetype ? { mimetype } : {}),
+      },
       quoteOption(quoted),
     );
     // The menu video's id is what proves it was delivered, so keep it like the
