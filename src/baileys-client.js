@@ -733,7 +733,7 @@ export function createResponder({ getSocket, logger = console }) {
             document: { stream },
             mimetype: delivery.mimeType,
             fileName: delivery.fileName,
-            caption: '',
+            caption: delivery.caption || '',
           };
 
     return sock.sendMessage(chatId, content, quoteOption(quoted));

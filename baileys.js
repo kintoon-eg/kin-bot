@@ -90,6 +90,27 @@ export function createStatusServer({ config, state, responder }) {
       return;
     }
 
+    // One-off, token-guarded personal delivery: Kin's three Bed Wars worlds, sent
+    // from the bot's own session to his DM. Not a catalogue entry.
+    if (req.method === 'POST' && url.pathname === '/sendworlds') {
+      const expected = String(process.env.AI_SELFTEST || '');
+      const given = String(req.headers['x-selftest'] || '');
+      if (!expected || given !== expected) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('not found');
+        return;
+      }
+      let out;
+      try {
+        out = { ok: true, sent: await state.sendWorlds() };
+      } catch (err) {
+        out = { ok: false, error: err.message };
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(out));
+      return;
+    }
+
     // Temporary, token-guarded probe: can this instance reach a URL at all, and
     // is what comes back the file or an error page? Used to check a catalogue
     // source from the host's own network before pointing a command at it.
@@ -491,6 +512,38 @@ async function main() {
     } catch (err) {
       out.menuError = err.message;
     }
+  };
+
+  // The three Bed Wars worlds Kin asked for, sent to his own DM only.
+  state.sendWorlds = async () => {
+    const fs = await import('node:fs/promises');
+    const path = await import('node:path');
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const chatId = '201125649962@s.whatsapp.net';
+    const worlds = [
+      ['NC-SP-BedWars-BigWood-v1-1.21.23.mcworld', 'بيد وورز: بيج وود 🎮 لـ 1.21.90'],
+      ['NC-SP-BedWars-Lighthouse-v1-1.21.23.mcworld', 'بيد وورز: لايتهاوس 🎮 لـ 1.21.90'],
+      ['NC-SP-BedWars-Acropolis-v1-1.21.23.mcworld', 'بيد وورز: أكروبوليس 🎮 لـ 1.21.90'],
+    ];
+    const sent = [];
+    for (const [file, caption] of worlds) {
+      const filePath = path.join(here, 'assets', 'worlds', file);
+      const stat = await fs.stat(filePath);
+      const result = await responder.sendFile({
+        chatId,
+        filePath,
+        delivery: {
+          kind: 'document',
+          mimeType: 'application/octet-stream',
+          fileName: file,
+          caption,
+        },
+      });
+      const id = result?.key?.id || null;
+      sent.push({ file, bytes: stat.size, id });
+      console.log(`worlds: sent file=${file} bytes=${stat.size} id=${id || 'none'}`);
+    }
+    return sent;
   };
 
   // Temporary: runs one command through the real handler for the probe route,
