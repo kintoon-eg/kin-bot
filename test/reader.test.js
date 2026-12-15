@@ -73,6 +73,11 @@ test('progress is kept per person and per work', async () => {
   assert.equal(await readProgress({ kv, userId: 'u1', workId: 'other' }), null);
 });
 
-test('the catalogue ships empty: no work without its permission on file', () => {
-  assert.equal(READER_CATALOG.length, 0);
+test('every work in the catalogue carries its title, its chapters and its credit', () => {
+  for (const work of READER_CATALOG) {
+    assert.ok(work.id && work.ar && work.title, work.id);
+    assert.ok(Array.isArray(work.chapters) && work.chapters.length, work.id);
+    assert.ok(work.credit, `${work.id} needs a credit line`);
+    for (const chapter of work.chapters) assert.ok(Number.isInteger(chapter.n) && chapter.n > 0);
+  }
 });

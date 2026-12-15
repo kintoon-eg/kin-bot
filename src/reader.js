@@ -10,7 +10,19 @@
 // A chapter is one PDF, because a 60-page chapter as images is 60 WhatsApp
 // messages and a minute of uploading; the PDF is one message and reads fine.
 
-export const READER_CATALOG = [];
+export const READER_CATALOG = [
+  {
+    id: 'greatest-estate',
+    ar: 'المهندس الأعظم',
+    title: 'The Greatest Estate Designer',
+    credit: 'الترجمة: MangaMaster33 / MangaOnyx',
+    // Chapters are declared here; the pages live in the store, never in the repo.
+    chapters: [
+      { n: 1, pages: 0 },
+      { n: 2, pages: 0 },
+    ],
+  },
+];
 
 // The store interface, deliberately tiny:
 //   putChapter({ workId, chapter, buffer, fileName }) -> { bytes, chunks }
@@ -22,7 +34,7 @@ export const READER_CATALOG = [];
 const b64 = (buffer) => Buffer.from(buffer).toString('base64');
 const unb64 = (text) => Buffer.from(text, 'base64');
 
-export function createKvChapterStore({ kv, chunkBytes = 700_000, prefix = 'kinbot:reader' } = {}) {
+export function createKvChapterStore({ kv, chunkBytes = 400_000, prefix = 'kinbot:reader' } = {}) {
   const base = (workId, chapter) => `${prefix}:${workId}:${chapter}`;
   return {
     async putChapter({ workId, chapter, buffer, fileName = '' }) {

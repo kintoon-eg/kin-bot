@@ -686,6 +686,7 @@ export function createHandler({
             caption: M.readerChapterCaption({
               ar: work.ar,
               chapter: chapter.n,
+              credit: work.credit,
               hasNext: Boolean(nextChapter(work, chapter.n)),
             }),
           },

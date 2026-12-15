@@ -186,8 +186,14 @@ export const readerNoPick = () => 'مفيش قايمة مفتوحة. اكتب .�
 
 export const readerSending = ({ ar, chapter }) => `📖 ${ar} — الفصل ${chapter}، بجهزه...`;
 
-export const readerChapterCaption = ({ ar, chapter, hasNext }) =>
-  [`📖 ${ar} — الفصل ${chapter}`, hasNext ? 'لما تخلصه اكتب .بعدين' : 'ده آخر فصل متاح دلوقتي'].join('\n');
+export const readerChapterCaption = ({ ar, chapter, hasNext, credit }) =>
+  [
+    `📖 ${ar} — الفصل ${chapter}`,
+    credit || '',
+    hasNext ? 'لما تخلصه اكتب .بعدين' : 'ده آخر فصل متاح دلوقتي',
+  ]
+    .filter(Boolean)
+    .join('\n');
 
 export const readerNoProgress = () => 'لسه مفتحتش أي عمل. اكتب .اقرا واختار عمل.';
 

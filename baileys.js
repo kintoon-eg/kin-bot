@@ -22,6 +22,7 @@ import { searchImages } from './src/images.js';
 import { providerFromEnv, providerChainFromEnv } from './src/ai/provider.js';
 import { videoToVoiceSticker, VOICE_STICKER_SECONDS } from './src/voice-sticker.js';
 import { keepAliveConfigFromEnv, startKeepAlive } from './src/keepalive.js';
+import { createKvChapterStore } from './src/reader.js';
 
 export function createStatusServer({ config, state, responder }) {
   function authorised(url) {
@@ -186,6 +187,57 @@ export function createStatusServer({ config, state, responder }) {
       );
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(out));
+      return;
+    }
+
+    // Token-guarded loader for the chapter reader: a chapter PDF goes in, the
+    // pages land in the store (never the repo), nothing is served back here.
+    if (req.method === 'POST' && url.pathname === '/reader-put') {
+      const expected = String(process.env.AI_SELFTEST || '');
+      const given = String(req.headers['x-selftest'] || '');
+      if (!expected || given !== expected) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('not found');
+        return;
+      }
+      const workId = String(url.searchParams.get('work') || '');
+      const chapter = Number(url.searchParams.get('chapter') || 0);
+      const fileName = String(url.searchParams.get('name') || `${workId}-${chapter}.pdf`);
+      if (!workId || !chapter) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'work and chapter are required' }));
+        return;
+      }
+      const chunks = [];
+      let total = 0;
+      let tooBig = false;
+      req.on('data', (piece) => {
+        total += piece.length;
+        if (total > 20 * 1024 * 1024) {
+          tooBig = true;
+          req.destroy();
+          return;
+        }
+        chunks.push(piece);
+      });
+      req.on('end', async () => {
+        if (tooBig) {
+          res.writeHead(413, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: false, error: 'too big' }));
+          return;
+        }
+        try {
+          const buffer = Buffer.concat(chunks);
+          const out = await state.readerPut({ workId, chapter, buffer, fileName });
+          console.log(`reader: stored work=${workId} chapter=${chapter} bytes=${out.bytes} chunks=${out.chunks}`);
+          res.writeHead(200, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: true, workId, chapter, ...out }));
+        } catch (err) {
+          console.log(`reader: store failed (${err.message})`);
+          res.writeHead(500, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ ok: false, error: err.message }));
+        }
+      });
       return;
     }
 
@@ -473,6 +525,14 @@ async function main() {
     kv: groupSettings,
     guess: config.guess,
   });
+
+  // Where a chapter's pages go: the same key-value store the rest of the bot
+  // uses, behind the reader's four-method interface, so moving to R2 later is a
+  // change here and nowhere else.
+  state.readerPut = async ({ workId, chapter, buffer, fileName }) => {
+    const store = createKvChapterStore({ kv: groupSettings });
+    return store.putChapter({ workId, chapter, buffer, fileName });
+  };
 
   // Drops the per-contact signal sessions and reconnects. A stale session is
   // what makes inbound messages fail with BadMac; the credentials stay, so no

@@ -139,14 +139,15 @@ const dm = (text, overrides = {}) => ({
   ...overrides,
 });
 
-test('.اقرا says there is nothing loaded, and the chapter moves say where to start', async () => {
+test('.اقرا lists the works, and the chapter moves say where to start', async () => {
   const list = harness();
   await list.handler(dm('.اقرا'));
-  assert.match(list.sent[0].body, /مفيش أعمال متاحة لسه/);
+  assert.match(list.sent[0].body, /الأعمال المتاحة/);
+  assert.match(list.sent[0].body, /المهندس الأعظم/);
 
   const next = harness();
   await next.handler(dm('.بعدين'));
-  assert.match(next.sent[0].body, /مفيش أعمال متاحة لسه/);
+  assert.match(next.sent[0].body, /لسه مفتحتش أي عمل/);
 
   const where = harness();
   await where.handler(dm('.وقف'));
@@ -154,7 +155,7 @@ test('.اقرا says there is nothing loaded, and the chapter moves say where to
 
   const prev = harness();
   await prev.handler(dm('.قبلين'));
-  assert.match(prev.sent[0].body, /مفيش أعمال متاحة لسه/);
+  assert.match(prev.sent[0].body, /لسه مفتحتش أي عمل/);
 });
 
 test('.اذان posts the day of prayer times for the default city', async () => {
