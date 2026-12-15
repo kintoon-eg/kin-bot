@@ -524,7 +524,8 @@ export function createHandler({
     );
     if (profile.avatarUrl) {
       try {
-        await responder.sendImageUrl({ chatId, url: profile.avatarUrl, caption: body, quoted });
+        const sent = await responder.sendImageUrl({ chatId, url: profile.avatarUrl, caption: body, quoted });
+        logger.log(`social: picture sent id=${sent?.key?.id || 'none'}`);
         return;
       } catch (err) {
         logger.warn(`social: avatar failed (${err.message})`);
