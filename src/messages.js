@@ -170,6 +170,37 @@ export const socialNotFound = (query) =>
 // The video itself: the report has already gone out, so these are the only
 // lines that follow it.
 // ".ايديت"
+// ".اقرا" — the chapter reader. Empty until a work arrives with permission.
+export const readerEmpty = () =>
+  '📚 مفيش أعمال متاحة لسه. أول ما ييجي عمل بموافقة صاحبه هتلاقيه هنا.';
+
+export const readerList = (works) =>
+  [
+    '📚 *الأعمال المتاحة*',
+    ...works.map((work, index) => `${index + 1}. ${work.ar} — ${work.chapters.length} فصل`),
+    '',
+    'رد برقم العمل عشان تبدأ من الفصل الأول.',
+  ].join('\n');
+
+export const readerNoPick = () => 'مفيش قايمة مفتوحة. اكتب .اقرا الأول.';
+
+export const readerSending = ({ ar, chapter }) => `📖 ${ar} — الفصل ${chapter}، بجهزه...`;
+
+export const readerChapterCaption = ({ ar, chapter, hasNext }) =>
+  [`📖 ${ar} — الفصل ${chapter}`, hasNext ? 'لما تخلصه اكتب .بعدين' : 'ده آخر فصل متاح دلوقتي'].join('\n');
+
+export const readerNoProgress = () => 'لسه مفتحتش أي عمل. اكتب .اقرا واختار عمل.';
+
+export const readerWhere = ({ ar, chapter }) => `📖 انت في ${ar} — الفصل ${chapter}.`;
+
+export const readerNoMore = () => 'مفيش فصل بعد كده دلوقتي.';
+
+export const readerNoEarlier = () => 'ده أول فصل، مفيش قبله.';
+
+export const readerUnavailable = () => 'الفصل ده مش موجود في المخزن دلوقتي.';
+
+export const readerFailed = () => 'مش قادر أبعت الفصل دلوقتي. جرّب تاني.';
+
 export const editUsage = () =>
   ['ابعت لينك الإيديت مع الأمر: .ايديت https://www.tiktok.com/@user/video/123', 'أو ابعت اسم الشخصية لوحدها: .ايديت لوفي'].join('\n');
 

@@ -168,6 +168,10 @@ const MOD_WORDS = ['مود', 'مودات', 'mods', 'mod'];
 const MAP_WORDS = ['مابات', 'ماب', 'خرايط', 'maps', 'map'];
 const SEARCH_WORDS = ['بحث', 'ابحث', 'سيرش', 'search', 'find'];
 const EDIT_WORDS = ['ايديت', 'إيديت', 'edit', 'اديت'];
+const READ_WORDS = ['اقرا', 'اقرأ', 'قراءه', 'قراءة', 'read'];
+const NEXT_WORDS = ['بعدين', 'التالي', 'التالى', 'next'];
+const PREV_WORDS = ['قبلين', 'السابق', 'previous', 'prev'];
+const WHERE_WORDS = ['وقف', 'فين وصلت', 'وصلت لفين', 'where'];
 
 export function parseCommand(text) {
   const raw = String(text || '');
@@ -204,6 +208,12 @@ export function parseCommand(text) {
 
   // ".مابات" — the Minecraft maps catalogue, a separate thing from the mods.
   if (MAP_WORDS.includes(words[0])) return { type: 'maps' };
+
+  // ".اقرا" — the chapter reader: list, next, previous, where am I.
+  if (READ_WORDS.includes(words[0])) return { type: 'read_list' };
+  if (NEXT_WORDS.includes(words[0])) return { type: 'read_next' };
+  if (PREV_WORDS.includes(words[0])) return { type: 'read_prev' };
+  if (WHERE_WORDS.includes(words[0])) return { type: 'read_where' };
 
   // ".ايديت" — a funk edit: a link he picked, or a character name when a search
   // key is configured.

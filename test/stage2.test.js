@@ -139,6 +139,24 @@ const dm = (text, overrides = {}) => ({
   ...overrides,
 });
 
+test('.اقرا says there is nothing loaded, and the chapter moves say where to start', async () => {
+  const list = harness();
+  await list.handler(dm('.اقرا'));
+  assert.match(list.sent[0].body, /مفيش أعمال متاحة لسه/);
+
+  const next = harness();
+  await next.handler(dm('.بعدين'));
+  assert.match(next.sent[0].body, /مفيش أعمال متاحة لسه/);
+
+  const where = harness();
+  await where.handler(dm('.وقف'));
+  assert.match(where.sent[0].body, /لسه مفتحتش أي عمل/);
+
+  const prev = harness();
+  await prev.handler(dm('.قبلين'));
+  assert.match(prev.sent[0].body, /مفيش أعمال متاحة لسه/);
+});
+
 test('.اذان posts the day of prayer times for the default city', async () => {
   const { handler, sent } = harness();
   await handler(dm('.اذان'));

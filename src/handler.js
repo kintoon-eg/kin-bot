@@ -35,6 +35,16 @@ import { MOD_CATALOG, fetchModFile, fitList, itemFromState, pageLink, splitList,
 import { MAP_CATALOG } from './map-catalog.js';
 import { PLATFORM_GAPS, lookupProfile } from './social.js';
 import { editCaption, editQueries, findEdits, searchConfigFromEnv } from './edits.js';
+import {
+  READER_CATALOG,
+  chapterOf,
+  createKvChapterStore,
+  nextChapter,
+  previousChapter,
+  readProgress,
+  workById,
+  writeProgress,
+} from './reader.js';
 import { SAY_MAX_CHARS, sayArabic } from './ai/say.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
@@ -142,6 +152,7 @@ export function createHandler({
   socialApi = { lookupProfile },
   editSearch = searchConfigFromEnv(),
   editSearchApi = { findEdits },
+  readerStore = null,
 }) {
   // Group state that is read on every message (mute) is cached briefly so a busy
   // group does not turn into a Redis call per line.
@@ -590,6 +601,107 @@ export function createHandler({
       }
     }
     await reply(chatId, M.editFailed(), quoted);
+  }
+
+  // ".اقرا" and its siblings: the chapter reader. The catalogue is empty until a
+  // work arrives with its creator's permission, and every path here says so
+  // plainly instead of pretending there is something to read.
+  const pages = readerStore || createKvChapterStore({ kv });
+  const readerPickKey = (chatId) => `kinbot:readerpick:${chatId}`;
+
+  async function readerFor({ chatId, senderId, kind, quoted }) {
+    if (kind === 'read_list') {
+      if (!READER_CATALOG.length) {
+        await reply(chatId, M.readerEmpty(), quoted);
+        logger.log('reader: list asked, catalogue empty');
+        return;
+      }
+      await kv.setValue(readerPickKey(chatId), JSON.stringify({ at: Date.now() }));
+      await reply(chatId, M.readerList(READER_CATALOG), quoted);
+      logger.log(`reader: list sent works=${READER_CATALOG.length}`);
+      return;
+    }
+
+    const progress = await readProgress({ kv, userId: senderId, workId: READER_CATALOG[0]?.id || '' }).catch(() => null);
+    if (kind === 'read_where') {
+      if (!progress) {
+        await reply(chatId, M.readerNoProgress(), quoted);
+        return;
+      }
+      const work = workById(progress.workId);
+      await reply(chatId, M.readerWhere({ ar: work?.ar || progress.workId, chapter: progress.chapter }), quoted);
+      return;
+    }
+
+    if (!READER_CATALOG.length) {
+      await reply(chatId, M.readerEmpty(), quoted);
+      logger.log(`reader: ${kind} asked, catalogue empty`);
+      return;
+    }
+    if (!progress) {
+      await reply(chatId, M.readerNoProgress(), quoted);
+      return;
+    }
+    const work = workById(progress.workId);
+    const target =
+      kind === 'read_next'
+        ? nextChapter(work, progress.chapter)
+        : previousChapter(work, progress.chapter);
+    if (!target) {
+      await reply(chatId, kind === 'read_next' ? M.readerNoMore() : M.readerNoEarlier(), quoted);
+      return;
+    }
+    await sendChapter({ chatId, senderId, work, chapter: target, quoted });
+  }
+
+  async function sendChapter({ chatId, senderId, work, chapter, quoted }) {
+    await reply(chatId, M.readerSending({ ar: work.ar, chapter: chapter.n }), quoted);
+    const started = Date.now();
+    let stored = null;
+    try {
+      stored = await pages.getChapter({ workId: work.id, chapter: chapter.n });
+    } catch (err) {
+      logger.warn(`reader: read failed (${err.message})`);
+    }
+    if (!stored?.buffer?.length) {
+      await reply(chatId, M.readerUnavailable(), quoted);
+      logger.log(`reader: chapter missing work=${work.id} chapter=${chapter.n}`);
+      return;
+    }
+    try {
+      const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
+      const { tmpdir } = await import('node:os');
+      const path = await import('node:path');
+      const dir = await mkdtemp(path.join(tmpdir(), 'kinbot-chapter-'));
+      const filePath = path.join(dir, stored.fileName || `${work.id}-${chapter.n}.pdf`);
+      await writeFile(filePath, stored.buffer);
+      try {
+        await responder.sendFile({
+          chatId,
+          filePath,
+          delivery: {
+            kind: 'document',
+            mimeType: 'application/pdf',
+            fileName: stored.fileName || `${work.id}-${chapter.n}.pdf`,
+            caption: M.readerChapterCaption({
+              ar: work.ar,
+              chapter: chapter.n,
+              hasNext: Boolean(nextChapter(work, chapter.n)),
+            }),
+          },
+          quoted,
+        });
+      } finally {
+        rm(dir, { recursive: true, force: true }).catch(() => {});
+      }
+      await writeProgress({ kv, userId: senderId, workId: work.id, chapter: chapter.n }).catch(() => {});
+      logger.log(
+        `reader: sent work=${work.id} chapter=${chapter.n} bytes=${stored.buffer.length} ms=${Date.now() - started}`,
+      );
+    } catch (err) {
+      logger.warn(`reader: send failed (${err.message})`);
+      await reply(chatId, M.readerFailed(), quoted);
+    }
   }
 
   // The repeat memory: per chat, per character, the ids already sent, kept in
@@ -1697,6 +1809,11 @@ export function createHandler({
 
     if (command.type === 'edit') {
       await editFor({ chatId, target: command.target, quoted });
+      return;
+    }
+
+    if (command.type.startsWith('read_')) {
+      await readerFor({ chatId, senderId, kind: command.type, quoted });
       return;
     }
 
