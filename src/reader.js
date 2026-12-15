@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 // The chapter reader: a catalogue of works, their chapters, and where each
 // person stopped.
 //
@@ -50,6 +52,7 @@ const unb64 = (text) => Buffer.from(text, 'base64');
 export function createKvChapterStore({ kv, chunkBytes = 400_000, prefix = 'kinbot:reader' } = {}) {
   const base = (workId, chapter) => `${prefix}:${workId}:${chapter}`;
   return {
+    kind: 'kv',
     async putChapter({ workId, chapter, buffer, fileName = '' }) {
       if (!buffer?.length) throw new Error('empty chapter');
       const data = b64(buffer);
@@ -119,4 +122,170 @@ export async function readProgress({ kv, userId, workId }) {
 
 export async function writeProgress({ kv, userId, workId, chapter }) {
   await kv.setValue(progressKey(userId, workId), JSON.stringify({ workId, chapter, at: Date.now() }));
+}
+
+// ---------------------------------------------------------------------------
+// The bucket store: Backblaze B2 through its own API, so the bot needs no new
+// dependency. Only the four methods above are implemented, which is what lets
+// the reader stop caring where the pages live.
+//
+// A chapter is one object, kinbot/reader/<workId>/<chapter>.pdf. Its Arabic
+// file name cannot ride in B2 file info (that is ASCII only), so it is a small
+// sidecar object beside it, <chapter>.pdf.name.
+
+const B2_AUTH_URL = 'https://api.backblazeb2.com';
+const sha1Hex = (buffer) => createHash('sha1').update(buffer).digest('hex');
+const urlKey = (key) => key.split('/').map(encodeURIComponent).join('/');
+
+export function createB2ChapterStore({
+  env = process.env,
+  fetchImpl = globalThis.fetch,
+  prefix = 'kinbot/reader',
+  keyId = String(env.B2_KEY_ID || '').trim(),
+  appKey = String(env.B2_APP_KEY || '').trim(),
+  bucketName = String(env.B2_BUCKET || '').trim(),
+  bucketId = String(env.B2_BUCKET_ID || '').trim(),
+} = {}) {
+  if (!keyId || !appKey || !bucketName) {
+    throw new Error('READER_STORE=b2 needs B2_KEY_ID, B2_APP_KEY and B2_BUCKET');
+  }
+  let auth = null;
+  const objectKey = (workId, chapter) => `${prefix}/${workId}/${chapter}.pdf`;
+
+  async function authorise(force = false) {
+    if (auth && !force) return auth;
+    const res = await fetchImpl(`${B2_AUTH_URL}/b2_authorize_account`, {
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${keyId}:${appKey}`).toString('base64')}`,
+      },
+    });
+    if (!res.ok) throw new Error(`b2 authorize failed (${res.status})`);
+    const body = await res.json();
+    const allowed = body.allowed || {};
+    const id = bucketId || allowed.bucketId || '';
+    if (!id) throw new Error('b2 bucket id unknown: set B2_BUCKET_ID');
+    auth = {
+      token: body.authorizationToken,
+      apiUrl: body.apiUrl,
+      downloadUrl: body.downloadUrl,
+      bucketId: id,
+      bucketName: allowed.bucketName || bucketName,
+    };
+    return auth;
+  }
+
+  // Every call carries the account token, and a 401 means it expired: authorise
+  // once more and repeat the same request, exactly once.
+  async function signed(urlFor, initFor) {
+    let a = await authorise();
+    let res = await fetchImpl(urlFor(a), initFor(a));
+    if (res.status === 401) {
+      a = await authorise(true);
+      res = await fetchImpl(urlFor(a), initFor(a));
+    }
+    return { res, auth: a };
+  }
+
+  async function upload(key, body, contentType) {
+    const { res } = await signed(
+      (a) => `${a.apiUrl}/b2_get_upload_url?bucketId=${encodeURIComponent(a.bucketId)}`,
+      (a) => ({ headers: { Authorization: a.token } }),
+    );
+    if (!res.ok) throw new Error(`b2 upload url failed (${res.status})`);
+    const { uploadUrl, authorizationToken } = await res.json();
+    const put = await fetchImpl(uploadUrl, {
+      method: 'POST',
+      headers: {
+        Authorization: authorizationToken,
+        'X-Bz-File-Name': urlKey(key),
+        'Content-Type': contentType,
+        'Content-Length': String(body.length),
+        'X-Bz-Content-Sha1': sha1Hex(body),
+      },
+      body,
+    });
+    if (!put.ok) throw new Error(`b2 upload failed (${put.status})`);
+    return put.json().catch(() => ({}));
+  }
+
+  async function download(key, init = {}) {
+    return signed(
+      (a) => `${a.downloadUrl}/file/${encodeURIComponent(a.bucketName)}/${urlKey(key)}`,
+      (a) => ({ ...init, headers: { Authorization: a.token, ...(init.headers || {}) } }),
+    );
+  }
+
+  async function readName(workId, chapter) {
+    try {
+      const { res } = await download(`${objectKey(workId, chapter)}.name`);
+      if (!res.ok) return '';
+      return (await res.text()).trim();
+    } catch {
+      return '';
+    }
+  }
+
+  return {
+    kind: 'b2',
+    async putChapter({ workId, chapter, buffer, fileName = '' }) {
+      if (!buffer?.length) throw new Error('empty chapter');
+      await upload(objectKey(workId, chapter), buffer, 'application/pdf');
+      if (fileName) {
+        await upload(
+          `${objectKey(workId, chapter)}.name`,
+          Buffer.from(fileName, 'utf8'),
+          'text/plain; charset=utf-8',
+        );
+      }
+      return { bytes: buffer.length, chunks: 1 };
+    },
+
+    async getChapter({ workId, chapter }) {
+      const { res } = await download(objectKey(workId, chapter));
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`b2 download failed (${res.status})`);
+      const buffer = Buffer.from(await res.arrayBuffer());
+      if (!buffer.length) return null;
+      const fileName = await readName(workId, chapter);
+      return { buffer, fileName: fileName || `${workId}-${chapter}.pdf` };
+    },
+
+    async hasChapter({ workId, chapter }) {
+      const { res } = await download(objectKey(workId, chapter), { headers: { Range: 'bytes=0-0' } });
+      return res.status === 200 || res.status === 206;
+    },
+
+    async stats() {
+      const { res } = await signed(
+        (a) => `${a.apiUrl}/b2_list_file_names`,
+        (a) => ({
+          method: 'POST',
+          headers: { Authorization: a.token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bucketId: a.bucketId, prefix: `${prefix}/`, maxFileCount: 1000 }),
+        }),
+      );
+      if (!res.ok) throw new Error(`b2 list failed (${res.status})`);
+      const body = await res.json();
+      const chapters = (body.files || []).filter((file) => file.fileName.endsWith('.pdf'));
+      return { chapters: chapters.length, bytes: chapters.reduce((sum, f) => sum + (f.contentLength || 0), 0) };
+    },
+  };
+}
+
+// READER_STORE picks the store: `kv` (the Upstash pilot, the default) or `b2`.
+// Nothing else changes, which is the point of the interface above.
+export function createChapterStoreFromEnv({ kv, env = process.env, fetchImpl = globalThis.fetch } = {}) {
+  const wanted = String(env.READER_STORE || 'kv').trim().toLowerCase();
+  if (wanted === 'b2') {
+    try {
+      return createB2ChapterStore({ env, fetchImpl });
+    } catch (err) {
+      // A missing setting must not take the bot offline: the pilot store still
+      // works, so fall back and say so loudly enough to fix it from the log.
+      console.error(`reader: b2 misconfigured (${err.message}); falling back to kv`);
+      return createKvChapterStore({ kv });
+    }
+  }
+  if (wanted !== 'kv') console.error(`reader: unknown READER_STORE=${wanted}; using kv`);
+  return createKvChapterStore({ kv });
 }

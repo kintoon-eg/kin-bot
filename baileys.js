@@ -22,7 +22,7 @@ import { searchImages } from './src/images.js';
 import { providerFromEnv, providerChainFromEnv } from './src/ai/provider.js';
 import { videoToVoiceSticker, VOICE_STICKER_SECONDS } from './src/voice-sticker.js';
 import { keepAliveConfigFromEnv, startKeepAlive } from './src/keepalive.js';
-import { createKvChapterStore } from './src/reader.js';
+import { createChapterStoreFromEnv } from './src/reader.js';
 
 export function createStatusServer({ config, state, responder }) {
   function authorised(url) {
@@ -241,6 +241,27 @@ export function createStatusServer({ config, state, responder }) {
       return;
     }
 
+    // Token-guarded, read-only: which store is live and how much is in it.
+    if (req.method === 'GET' && url.pathname === '/reader-stats') {
+      const expected = String(process.env.AI_SELFTEST || '');
+      const given = String(req.headers['x-selftest'] || '');
+      if (!expected || given !== expected) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('not found');
+        return;
+      }
+      try {
+        const out = await state.readerStats();
+        console.log(`reader: stats store=${out.store} chapters=${out.chapters} bytes=${out.bytes || 0}`);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, ...out }));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+      return;
+    }
+
     if (url.pathname === '/status') {
       if (!authorised(url)) {
         res.writeHead(403).end('forbidden');
@@ -456,6 +477,11 @@ async function main() {
 
   const scoreStore = createScoreStore(config.store);
   const groupSettings = createGroupSettings(config.store);
+  // Where a chapter's pages live: the bot's own key-value store by default, or
+  // a bucket when READER_STORE=b2. One store for the process, shared by the
+  // reader and the token-guarded loader route below.
+  const chapterStore = createChapterStoreFromEnv({ kv: groupSettings });
+  console.log(`reader: store=${chapterStore.kind} wanted=${String(process.env.READER_STORE || 'kv').trim().toLowerCase()}`);
 
   // The pool is an index of Kitsu portraits now: the picture a round needs is
   // fetched then, and the last few hundred stay in memory.
@@ -523,16 +549,17 @@ async function main() {
     scoreStore,
     groupSettings,
     kv: groupSettings,
+    readerStore: chapterStore,
     guess: config.guess,
   });
 
-  // Where a chapter's pages go: the same key-value store the rest of the bot
-  // uses, behind the reader's four-method interface, so moving to R2 later is a
-  // change here and nowhere else.
-  state.readerPut = async ({ workId, chapter, buffer, fileName }) => {
-    const store = createKvChapterStore({ kv: groupSettings });
-    return store.putChapter({ workId, chapter, buffer, fileName });
-  };
+  // Where a chapter's pages go: whatever store READER_STORE selected, behind the
+  // reader's four-method interface, so the switch is an env var and not a deploy.
+  state.readerPut = async ({ workId, chapter, buffer, fileName }) =>
+    chapterStore.putChapter({ workId, chapter, buffer, fileName });
+  // What the store actually holds, so a switch from kv to b2 can be checked from
+  // outside instead of assumed.
+  state.readerStats = async () => ({ store: chapterStore.kind, ...(await chapterStore.stats()) });
 
   // Drops the per-contact signal sessions and reconnects. A stale session is
   // what makes inbound messages fail with BadMac; the credentials stay, so no
