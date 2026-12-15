@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   READER_CATALOG,
   chapterOf,
+  chapterRange,
   createB2ChapterStore,
   createChapterStoreFromEnv,
   createKvChapterStore,
@@ -147,6 +148,34 @@ const b2Env = {
   B2_BUCKET: 'kinbot',
 };
 
+test('the catalogue runs to 130 chapters, and extending it is one number', () => {
+  const work = READER_CATALOG.find((candidate) => candidate.id === 'greatest-estate');
+  assert.equal(work.chapters.length, 130);
+  assert.equal(chapterOf(work, 130).n, 130);
+  assert.equal(chapterOf(work, 131), null);
+  assert.equal(nextChapter(work, 129).n, 130);
+  assert.deepEqual(chapterRange(1, 3), [{ n: 1 }, { n: 2 }, { n: 3 }]);
+});
+
+test('the key-value store describes a chapter without downloading it', async () => {
+  const kv = fakeKv();
+  const store = createKvChapterStore({ kv });
+  assert.equal(await store.describeChapter({ workId: 'greatest-estate', chapter: 1 }), null);
+  await store.putChapter({ workId: 'greatest-estate', chapter: 1, buffer: Buffer.from('x'.repeat(500)), fileName: 'a.pdf' });
+  const described = await store.describeChapter({ workId: 'greatest-estate', chapter: 1 });
+  assert.equal(described.bytes, 500);
+  assert.equal(described.chunks, 1);
+});
+
+test('the bucket store reads a chapter size from Content-Range', async () => {
+  const fake = fakeB2();
+  const store = createB2ChapterStore({ env: b2Env, fetchImpl: fake.fetchImpl });
+  await store.putChapter({ workId: 'greatest-estate', chapter: 4, buffer: Buffer.from('pdf-bytes') });
+  const described = await store.describeChapter({ workId: 'greatest-estate', chapter: 4 });
+  assert.equal(described.chunks, 1);
+  assert.equal(await store.describeChapter({ workId: 'greatest-estate', chapter: 5 }), null);
+});
+
 test('the bucket store puts a chapter as one object plus its Arabic name beside it', async () => {
   const fake = fakeB2();
   const store = createB2ChapterStore({ env: b2Env, fetchImpl: fake.fetchImpl });
@@ -211,6 +240,7 @@ test('an expired token is renewed once and the same request repeated', async () 
 test('the store is chosen by READER_STORE, and b2 needs its three settings', async () => {
   const kv = fakeKv();
   const fromKv = createChapterStoreFromEnv({ kv, env: {} });
+  assert.equal((await fromKv.stats()).countedFrom, 'catalogue');
   await fromKv.putChapter({ workId: 'greatest-estate', chapter: 1, buffer: Buffer.from('pdf') });
   assert.equal(Buffer.from((await fromKv.getChapter({ workId: 'greatest-estate', chapter: 1 })).buffer).toString(), 'pdf');
 
@@ -218,6 +248,9 @@ test('the store is chosen by READER_STORE, and b2 needs its three settings', asy
   const fromB2 = createChapterStoreFromEnv({ kv, env: { ...b2Env, READER_STORE: 'b2' }, fetchImpl: fake.fetchImpl });
   await fromB2.putChapter({ workId: 'greatest-estate', chapter: 1, buffer: Buffer.from('pdf') });
   assert.ok(fake.objects.has('kinbot/reader/greatest-estate/1.pdf'));
+  const stats = await fromB2.stats();
+  assert.equal(stats.countedFrom, 'bucket');
+  assert.equal(stats.chapters, 1);
 
   // A half-configured bucket must not take the bot offline.
   const halfB2 = createChapterStoreFromEnv({ kv, env: { READER_STORE: 'b2', B2_KEY_ID: 'x' } });

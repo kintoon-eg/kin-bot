@@ -22,7 +22,7 @@ import { searchImages } from './src/images.js';
 import { providerFromEnv, providerChainFromEnv } from './src/ai/provider.js';
 import { videoToVoiceSticker, VOICE_STICKER_SECONDS } from './src/voice-sticker.js';
 import { keepAliveConfigFromEnv, startKeepAlive } from './src/keepalive.js';
-import { createChapterStoreFromEnv } from './src/reader.js';
+import { READER_CATALOG, createChapterStoreFromEnv } from './src/reader.js';
 
 export function createStatusServer({ config, state, responder }) {
   function authorised(url) {
@@ -238,6 +238,30 @@ export function createStatusServer({ config, state, responder }) {
           res.end(JSON.stringify({ ok: false, error: err.message }));
         }
       });
+      return;
+    }
+
+    // Token-guarded, read-only: which chapters the store actually holds, so an
+    // upload run can be verified chapter by chapter instead of assumed.
+    if (req.method === 'GET' && url.pathname === '/reader-check') {
+      const expected = String(process.env.AI_SELFTEST || '');
+      const given = String(req.headers['x-selftest'] || '');
+      if (!expected || given !== expected) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('not found');
+        return;
+      }
+      try {
+        const out = await state.readerCheck(String(url.searchParams.get('work') || 'greatest-estate'));
+        console.log(
+          `reader: check store=${out.store} work=${out.work} present=${out.present}/${out.declared} missing=${out.missing}`,
+        );
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(out));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
       return;
     }
 
@@ -560,6 +584,46 @@ async function main() {
   // What the store actually holds, so a switch from kv to b2 can be checked from
   // outside instead of assumed.
   state.readerStats = async () => ({ store: chapterStore.kind, ...(await chapterStore.stats()) });
+
+  // Which chapters the store really holds, chapter by chapter, so an upload run
+  // can be checked against the catalogue instead of trusted. Twenty at a time:
+  // the key-value store answers one manifest per request.
+  state.readerCheck = async (workId) => {
+    const work = READER_CATALOG.find((candidate) => candidate.id === workId) || null;
+    if (!work) return { ok: false, error: `unknown work ${workId}` };
+    const present = [];
+    const missing = [];
+    let bytes = 0;
+    for (let i = 0; i < work.chapters.length; i += 20) {
+      const slice = work.chapters.slice(i, i + 20);
+      const done = await Promise.all(
+        slice.map(async (chapter) => ({
+          chapter: chapter.n,
+          described: await chapterStore
+            .describeChapter({ workId: work.id, chapter: chapter.n })
+            .catch(() => null),
+        })),
+      );
+      for (const row of done) {
+        if (row.described) {
+          present.push(row.chapter);
+          bytes += row.described.bytes || 0;
+        } else {
+          missing.push(row.chapter);
+        }
+      }
+    }
+    return {
+      ok: true,
+      store: chapterStore.kind,
+      work: work.id,
+      declared: work.chapters.length,
+      present: present.length,
+      missing: missing.length,
+      missingChapters: missing,
+      bytes,
+    };
+  };
 
   // Drops the per-contact signal sessions and reconnects. A stale session is
   // what makes inbound messages fail with BadMac; the credentials stay, so no

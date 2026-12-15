@@ -12,6 +12,10 @@ import { createHash } from 'node:crypto';
 // A chapter is one PDF, because a 60-page chapter as images is 60 WhatsApp
 // messages and a minute of uploading; the PDF is one message and reads fine.
 
+// {n: from} .. {n: to}
+export const chapterRange = (from, to) =>
+  Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => ({ n: from + i }));
+
 export const READER_CATALOG = [
   {
     id: 'greatest-estate',
@@ -19,23 +23,8 @@ export const READER_CATALOG = [
     title: 'The Greatest Estate Designer',
     credit: 'الترجمة: MangaMaster33 / MangaOnyx',
     // Chapters are declared here; the pages live in the store, never in the repo.
-    chapters: [
-      { n: 1 },
-      { n: 2 },
-      { n: 3 },
-      { n: 4 },
-      { n: 5 },
-      { n: 6 },
-      { n: 7 },
-      { n: 8 },
-      { n: 9 },
-      { n: 10 },
-      { n: 11 },
-      { n: 12 },
-      { n: 13 },
-      { n: 14 },
-      { n: 15 },
-    ],
+    // One range, so chapter 104 is a single number and not a hundred lines.
+    chapters: chapterRange(1, 130),
   },
 ];
 
@@ -43,7 +32,8 @@ export const READER_CATALOG = [
 //   putChapter({ workId, chapter, buffer, fileName }) -> { bytes, chunks }
 //   getChapter({ workId, chapter })                   -> { buffer, fileName }
 //   hasChapter({ workId, chapter })                   -> boolean
-//   stats()                                           -> { chapters, bytes }
+//   describeChapter({ workId, chapter })              -> { bytes, chunks } | null
+//   stats()                                           -> { chapters, bytes, countedFrom }
 // Anything with those methods works: the key-value pilot now, an S3 bucket later.
 
 const b64 = (buffer) => Buffer.from(buffer).toString('base64');
@@ -83,9 +73,21 @@ export function createKvChapterStore({ kv, chunkBytes = 400_000, prefix = 'kinbo
       return Boolean(await kv.getValue(`${base(workId, chapter)}:manifest`));
     },
 
+    async describeChapter({ workId, chapter }) {
+      const raw = await kv.getValue(`${base(workId, chapter)}:manifest`);
+      if (!raw) return null;
+      const manifest = JSON.parse(raw);
+      return { bytes: manifest.bytes || 0, chunks: manifest.chunks || 0 };
+    },
+
     async stats() {
-      // The pilot only needs a rough count; the catalogue knows what it lists.
-      return { chapters: READER_CATALOG.reduce((sum, work) => sum + (work.chapters?.length || 0), 0) };
+      // The key-value pilot cannot list its keys cheaply, so this counts what the
+      // catalogue lists, not what the store holds. countedFrom says so, because a
+      // count that is really a declaration must not pass for a measurement.
+      return {
+        chapters: READER_CATALOG.reduce((sum, work) => sum + (work.chapters?.length || 0), 0),
+        countedFrom: 'catalogue',
+      };
     },
   };
 }
@@ -255,6 +257,15 @@ export function createB2ChapterStore({
       return res.status === 200 || res.status === 206;
     },
 
+    async describeChapter({ workId, chapter }) {
+      const { res } = await download(objectKey(workId, chapter), { headers: { Range: 'bytes=0-0' } });
+      if (res.status !== 200 && res.status !== 206) return null;
+      // One byte asked for, the total comes back in Content-Range: bytes 0-0/8664287.
+      const range = String(res.headers?.get?.('content-range') || '');
+      const total = Number(range.split('/')[1] || 0);
+      return { bytes: total > 0 ? total : null, chunks: 1 };
+    },
+
     async stats() {
       const { res } = await signed(
         (a) => `${a.apiUrl}/b2_list_file_names`,
@@ -267,7 +278,11 @@ export function createB2ChapterStore({
       if (!res.ok) throw new Error(`b2 list failed (${res.status})`);
       const body = await res.json();
       const chapters = (body.files || []).filter((file) => file.fileName.endsWith('.pdf'));
-      return { chapters: chapters.length, bytes: chapters.reduce((sum, f) => sum + (f.contentLength || 0), 0) };
+      return {
+        chapters: chapters.length,
+        bytes: chapters.reduce((sum, f) => sum + (f.contentLength || 0), 0),
+        countedFrom: 'bucket',
+      };
     },
   };
 }
