@@ -177,9 +177,13 @@ export const readerEmpty = () =>
 export const readerList = (works) =>
   [
     '📚 *الأعمال المتاحة*',
-    ...works.map(
-      (work, index) =>
-        `${index + 1}. ${work.ar} — ${work.chapters.length} فصل${work.complete ? ' (مكتمل)' : ''}`,
+    // A finished work can say how many chapters it has. One still arriving cannot:
+    // the catalogue range is a ceiling, not a count, and the list must not claim
+    // chapters that are not in the store yet.
+    ...works.map((work, index) =>
+      work.complete
+        ? `${index + 1}. ${work.ar} — ${work.chapters.length} فصل (مكتمل)`
+        : `${index + 1}. ${work.ar} — لسه بيتنزل`,
     ),
     '',
     'رد برقم العمل عشان تبدأ من الفصل الأول.',
