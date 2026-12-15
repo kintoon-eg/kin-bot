@@ -91,6 +91,7 @@ function harness(overrides = {}) {
       },
     },
     socialApi: overrides.socialApi,
+    readerStore: overrides.readerStore,
     editSearch: overrides.editSearch,
     editSearchApi: overrides.editSearchApi,
     githubApi: {
@@ -137,6 +138,38 @@ const dm = (text, overrides = {}) => ({
   fromMe: false,
   senderName: '',
   ...overrides,
+});
+
+test('a number after .اقرا starts that work, and .بعدين moves to the next chapter', async () => {
+  const chapters = new Map([
+    ['greatest-estate:1', Buffer.from('%PDF-1.4 chapter one')],
+    ['greatest-estate:2', Buffer.from('%PDF-1.4 chapter two')],
+  ]);
+  const store = {
+    async getChapter({ workId, chapter }) {
+      const buffer = chapters.get(`${workId}:${chapter}`);
+      return buffer ? { buffer, fileName: `${workId}-${chapter}.pdf` } : null;
+    },
+    async hasChapter() {
+      return true;
+    },
+  };
+  const { handler, sent } = harness({ readerStore: store });
+  await handler(dm('.اقرا'));
+  assert.match(sent[0].body, /المهندس الأعظم/);
+  await handler(dm('1'));
+  const files = sent.filter((s) => s.kind === 'file');
+  assert.equal(files.length, 1, 'chapter 1 arrived as one file');
+  assert.equal(files[0].delivery.mimeType, 'application/pdf');
+  assert.match(files[0].delivery.caption, /الترجمة: MangaMaster33 \/ MangaOnyx/);
+
+  await handler(dm('.بعدين'));
+  const second = sent.filter((s) => s.kind === 'file');
+  assert.equal(second.length, 2, 'chapter 2 followed');
+  assert.match(second[1].delivery.caption, /الفصل 2/);
+
+  await handler(dm('.وقف'));
+  assert.match(sent.at(-1).body, /الفصل 2/);
 });
 
 test('.اقرا lists the works, and the chapter moves say where to start', async () => {

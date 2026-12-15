@@ -654,6 +654,27 @@ export function createHandler({
     await sendChapter({ chatId, senderId, work, chapter: target, quoted });
   }
 
+  // A number after ".اقرا": the work at that position starts at its first
+  // chapter. Returns false when no reader list is open, so the mod and map
+  // picks keep working exactly as they did.
+  async function deliverReaderPick({ chatId, senderId, number, quoted }) {
+    const raw = await kv.getValue(readerPickKey(chatId)).catch(() => null);
+    if (!raw) return false;
+    const work = READER_CATALOG[number - 1];
+    if (!work) {
+      await reply(chatId, M.readerNoPick(), quoted);
+      return true;
+    }
+    const first = (work.chapters || [])[0];
+    if (!first) {
+      await reply(chatId, M.readerNoMore(), quoted);
+      return true;
+    }
+    await kv.setValue(readerPickKey(chatId), '').catch(() => {});
+    await sendChapter({ chatId, senderId, work, chapter: first, quoted });
+    return true;
+  }
+
   async function sendChapter({ chatId, senderId, work, chapter, quoted }) {
     await reply(chatId, M.readerSending({ ar: work.ar, chapter: chapter.n }), quoted);
     const started = Date.now();
@@ -2315,6 +2336,8 @@ export function createHandler({
         // No game running, so a bare number is a pick from the mod page he was
         // last shown. Anything else stays silent, as Kin asked.
         if (command.type === 'answer' && command.bare) {
+          const reading = await deliverReaderPick({ chatId, senderId, number: command.choice, quoted });
+          if (reading) return;
           const picked = await deliverModPick({ chatId, number: command.choice, quoted });
           if (picked) return;
         }
