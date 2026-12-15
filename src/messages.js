@@ -214,10 +214,10 @@ export const readerChapterNeedsNumber = () => 'اكتب رقم الفصل بعد
 
 export const readerPickWorkFirst = () => 'اكتب .اقرا واختار العمل الأول، وبعدها رقم الفصل.';
 
-export const readerNotAvailable = ({ ar, chapter, last, current }) =>
+export const readerNotAvailable = ({ chapter, last, current }) =>
   [
-    `📖 الفصل ${chapter} مش متاح دلوقتي.`,
-    last ? `المتاح من ${ar} لحد الفصل ${last}.` : '',
+    `📖 الفصل ${chapter} مش موجود لوحده، غالبًا جوه الفصل اللي قبله.`,
+    last ? `المتاح لحد الفصل ${last}.` : '',
     current ? `انت واقف عند الفصل ${current}.` : '',
   ]
     .filter(Boolean)
