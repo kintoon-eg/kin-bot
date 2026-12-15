@@ -555,7 +555,9 @@ export function createHandler({
     const link = (asked.match(/https?:\/\/\S+/) || [])[0] || '';
     if (link) {
       await reply(chatId, M.editWorking(), quoted);
-      await sendEditFile({ chatId, link, name: '', quoted });
+      const id = (link.match(/\/video\/(\d+)/) || [])[1] || '';
+      const sent = await sendEditFile({ chatId, link, name: '', quoted });
+      if (sent) await rememberEdit(chatId, asked, id);
       return;
     }
     if (!editSearch?.apiKey) {
@@ -564,16 +566,73 @@ export function createHandler({
     }
     await reply(chatId, M.editSearching(asked), quoted);
     const found = await editSearchApi.findEdits({ name: asked, search: editSearch }).catch(() => ({ error: 'network' }));
-    if (!found.links?.length) {
-      logger.log(`edit: name=${asked} error=${found.error || 'no-results'} queries=${editQueries(asked).length}`);
-      await reply(chatId, M.editNotFound(asked), quoted);
+    if (!found.candidates?.length) {
+      logger.log(`edit: name=${asked} error=${found.error || 'no-results'} found=${found.found ?? 0}`);
+      await reply(chatId, found.error === 'no-funk' ? M.editNoFunk(asked) : M.editNotFound(asked), quoted);
       return;
     }
-    for (const candidate of found.links.slice(0, 3)) {
-      const sent = await sendEditFile({ chatId, link: candidate, name: asked, quoted });
-      if (sent) return;
+    const memory = await readEditMemory(chatId, asked);
+    const fresh = found.candidates.filter((item) => !memory.ids.includes(idOf(item.url)) && idOf(item.url) !== memory.last);
+    // Everything this character has already sent has been sent: start the list
+    // again, but never the video that went out last.
+    const pool = fresh.length
+      ? fresh
+      : found.candidates.filter((item) => idOf(item.url) !== memory.last);
+    if (!pool.length) {
+      await reply(chatId, M.editFailed(), quoted);
+      return;
+    }
+    for (const candidate of pool.slice(0, 3)) {
+      const sent = await sendEditFile({ chatId, link: candidate.url, name: asked, quoted });
+      if (sent) {
+        await rememberEdit(chatId, asked, idOf(candidate.url));
+        return;
+      }
     }
     await reply(chatId, M.editFailed(), quoted);
+  }
+
+  // The repeat memory: per chat, per character, the ids already sent, kept in
+  // the bot's own key-value store so a restart or a deploy does not forget them.
+  // It keeps the last thirty, and forgets anything older than thirty days, so a
+  // character with only a handful of edits does not run dry forever.
+  const EDIT_MEMORY_DAYS = 30;
+  const EDIT_MEMORY_MAX = 30;
+  const idOf = (url) => (String(url || '').match(/\/video\/(\d+)/) || [])[1] || String(url || '');
+  const editMemoryKey = (chatId, name) =>
+    `kinbot:edits:${chatId}:${String(name || '').trim().toLowerCase().replace(/\s+/g, '_')}`;
+
+  async function readEditMemory(chatId, name) {
+    let raw = null;
+    try {
+      raw = await kv.getValue(editMemoryKey(chatId, name));
+    } catch {
+      raw = null;
+    }
+    let parsed = null;
+    try {
+      parsed = raw ? JSON.parse(raw) : null;
+    } catch {
+      parsed = null;
+    }
+    const cutoff = Date.now() - EDIT_MEMORY_DAYS * 24 * 60 * 60 * 1000;
+    const entries = Array.isArray(parsed?.entries)
+      ? parsed.entries.filter((entry) => entry && typeof entry.id === 'string' && Number(entry.at) >= cutoff)
+      : [];
+    return { entries, ids: entries.map((entry) => entry.id), last: parsed?.last || null };
+  }
+
+  async function rememberEdit(chatId, name, id) {
+    if (!id) return;
+    try {
+      const memory = await readEditMemory(chatId, name);
+      const entries = [...memory.entries.filter((entry) => entry.id !== id), { id, at: Date.now() }].slice(
+        -EDIT_MEMORY_MAX,
+      );
+      await kv.setValue(editMemoryKey(chatId, name), JSON.stringify({ entries, last: id }));
+    } catch (err) {
+      logger.warn(`edit: memory write failed (${err.message})`);
+    }
   }
 
   async function sendEditFile({ chatId, link, name, quoted }) {

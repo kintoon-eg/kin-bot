@@ -75,29 +75,44 @@ export function tiktokLinksFrom(html) {
   return [...new Set(found.map((url) => url.replace(/^http:/, 'https:')))];
 }
 
-// Every provider hands back its own shape; the only thing that matters here is
-// the URLs inside it.
-function linksFromPayload(payload) {
-  const urls = [];
-  const push = (value) => {
-    if (typeof value === 'string' && /tiktok\.com\/@[\w.\-]+\/video\/\d+/.test(value)) urls.push(value);
+// Every provider hands back its own shape; what matters here is the URL and the
+// text around it, because the text is the only funk signal a server can read.
+function candidatesFromPayload(payload) {
+  const out = [];
+  const textOf = (node) =>
+    [node?.title, node?.snippet, node?.description, node?.content, node?.name]
+      .filter((value) => typeof value === 'string')
+      .join(' ')
+      .trim();
+  const push = (url, text) => {
+    if (typeof url === 'string' && /tiktok\.com\/@[\w.\-]+\/video\/\d+/.test(url)) {
+      out.push({ url: url.replace(/^http:/, 'https:'), text: String(text || '') });
+    }
   };
   const walk = (node, depth = 0) => {
     if (depth > 6 || node == null) return;
-    if (typeof node === 'string') return push(node);
     if (Array.isArray(node)) {
       for (const item of node) walk(item, depth + 1);
       return;
     }
     if (typeof node === 'object') {
+      const text = textOf(node);
       for (const [key, value] of Object.entries(node)) {
-        if (key === 'url' || key === 'link' || key === 'href') push(value);
+        if (key === 'url' || key === 'link' || key === 'href') push(value, text);
         else walk(value, depth + 1);
       }
     }
   };
   walk(payload);
-  return [...new Set(urls.map((url) => url.replace(/^http:/, 'https:')))];
+  const seen = new Set();
+  return out.filter((item) => (seen.has(item.url) ? false : seen.add(item.url)));
+}
+
+// The funk test, and its limit: the audio is never heard. The search result's
+// own text (which mirrors the TikTok caption and hashtags) has to say funk or
+// phonk. That is a caption check, not a listening check, and the report says so.
+export function soundsLikeFunk(text) {
+  return /\b(funk|phonk)\b/i.test(String(text || ''));
 }
 
 export const PROVIDERS = ['serper', 'brave', 'tavily'];
@@ -154,9 +169,9 @@ function requestFor({ provider, apiKey, baseUrl, query }) {
   };
 }
 
-export async function findEdits({ name, search, fetchImpl = fetch, limit = 3 } = {}) {
+export async function findEdits({ name, search, fetchImpl = fetch, limit = 6, requireFunk = true } = {}) {
   if (!search?.apiKey) return { error: 'no-search-key' };
-  const seen = [];
+  const found = [];
   let lastError = null;
   for (const query of editQueries(name)) {
     const { url, init } = requestFor({ ...search, query });
@@ -172,13 +187,14 @@ export async function findEdits({ name, search, fetchImpl = fetch, limit = 3 } =
       lastError = err.name === 'TimeoutError' ? 'timeout' : 'network';
       continue;
     }
-    for (const link of linksFromPayload(payload)) {
-      if (!seen.includes(link)) seen.push(link);
+    for (const item of candidatesFromPayload(payload)) {
+      if (!found.some((seen) => seen.url === item.url)) found.push(item);
     }
-    if (seen.length >= limit) break;
+    if (found.filter((item) => !requireFunk || soundsLikeFunk(item.text)).length >= limit) break;
   }
-  if (!seen.length) return { error: lastError || 'no-results' };
-  return { links: seen.slice(0, limit), provider: search.provider };
+  const funk = found.filter((item) => !requireFunk || soundsLikeFunk(item.text));
+  if (!funk.length) return { error: found.length ? 'no-funk' : lastError || 'no-results', found: found.length };
+  return { candidates: funk.slice(0, limit), provider: search.provider };
 }
 
 // The credit line travels with the file: the character, the creator's handle and

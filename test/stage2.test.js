@@ -550,6 +550,47 @@ test('.ايديت with a link downloads that link and sends the file with credit
   assert.match(video.caption, /@yianzzzzz/);
 });
 
+test('.ايديت never sends the same video twice in a row, and remembers across a restart', async () => {
+  const candidates = [
+    { url: 'https://www.tiktok.com/@a/video/1', text: 'funk' },
+    { url: 'https://www.tiktok.com/@b/video/2', text: 'funk' },
+  ];
+  const build = (values) =>
+    harness({
+      values,
+      editSearch: { apiKey: 'k', baseUrl: 'https://x' },
+      editSearchApi: { async findEdits() { return { candidates }; } },
+      downloader: {
+        async download(url) {
+          return { filePath: '/tmp/e.mp4', sizeBytes: 1024, fileName: 'e.mp4', cleanup: async () => {} };
+        },
+      },
+    });
+
+  const first = build();
+  await first.handler(dm('.ايديت لوفي'));
+  assert.ok(first.sent.some((s) => s.kind === 'video'));
+
+  // a fresh handler on the same store is what a restart looks like
+  const second = build(first.values);
+  await second.handler(dm('.ايديت لوفي'));
+  const videos = second.sent.filter((s) => s.kind === 'video');
+  assert.equal(videos.length, 1);
+  const stored = [...first.values.entries()].find(([key]) => key.includes('kinbot:edits:'));
+  assert.ok(stored, 'the memory was written to the store');
+  const memory = JSON.parse(stored[1]);
+  assert.equal(memory.last, '1', 'the first video is remembered');
+});
+
+test('.ايديت says so when nothing it found is a funk edit', async () => {
+  const { handler, sent } = harness({
+    editSearch: { apiKey: 'k', baseUrl: 'https://x' },
+    editSearchApi: { async findEdits() { return { error: 'no-funk', found: 4 }; } },
+  });
+  await handler(dm('.ايديت لوفي'));
+  assert.match(sent.at(-1).body, /مش لاقي إيديت لوفي مكتوب عليه funk/);
+});
+
 test('.ايديت with a name says it needs a search key instead of pretending', async () => {
   const { handler, sent } = harness({ editSearch: null });
   await handler(dm('.ايديت لوفي'));
@@ -564,7 +605,13 @@ test('.ايديت with a name tries three candidates and stops at the first that
     editSearch: { apiKey: 'k', baseUrl: 'https://api.example/search' },
     editSearchApi: {
       async findEdits() {
-        return { links: ['https://www.tiktok.com/@a/video/1', 'https://www.tiktok.com/@b/video/2', 'https://www.tiktok.com/@c/video/3'] };
+        return {
+          candidates: [
+            { url: 'https://www.tiktok.com/@a/video/1', text: 'funk' },
+            { url: 'https://www.tiktok.com/@b/video/2', text: 'funk' },
+            { url: 'https://www.tiktok.com/@c/video/3', text: 'funk' },
+          ],
+        };
       },
     },
     downloader: {

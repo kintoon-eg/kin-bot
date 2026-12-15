@@ -181,6 +181,9 @@ export const editNoSearch = () =>
 export const editNotFound = (name) =>
   `مش لاقي إيديت ${clip(name, 40)} ينزّل دلوقتي. ابعتلي لينك الإيديت اللي عاجبك وأنا أبعتهولك ملف.`;
 
+export const editNoFunk = (name) =>
+  `مش لاقي إيديت ${clip(name, 40)} مكتوب عليه funk أو phonk. جرّب اسم تاني أو ابعتلي لينك الإيديت.`;
+
 export const editFailed = () => 'الإيديت مش راضي ينزل من السيرفر. ابعتليني لينك تاني وأنا أجرب.';
 
 export const editWorking = () => 'بنزّل الإيديت، استنى شوية...';

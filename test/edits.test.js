@@ -5,6 +5,7 @@ import {
   editQueries,
   findEdits,
   searchConfigFromEnv,
+  soundsLikeFunk,
   tiktokLinksFrom,
 } from '../src/edits.js';
 
@@ -51,15 +52,18 @@ test('a serper answer is read from its organic results, and the request is a Goo
         ok: true,
         json: async () => ({
           organic: [
-            { title: 'luffy edit', link: 'https://www.tiktok.com/@a/video/111' },
+            { title: 'luffy funk edit', link: 'https://www.tiktok.com/@a/video/111' },
             { title: 'other', link: 'https://example.com/x' },
-            { title: 'luffy edit 2', link: 'https://www.tiktok.com/@b/video/222' },
+            { title: 'luffy phonk edit', link: 'https://www.tiktok.com/@b/video/222' },
           ],
         }),
       };
     },
   });
-  assert.deepEqual(result.links, ['https://www.tiktok.com/@a/video/111', 'https://www.tiktok.com/@b/video/222']);
+  assert.deepEqual(
+    result.candidates.map((c) => c.url),
+    ['https://www.tiktok.com/@a/video/111', 'https://www.tiktok.com/@b/video/222'],
+  );
   assert.equal(result.provider, 'serper');
   assert.equal(calls[0].init.method, 'POST');
   assert.equal(calls[0].init.headers['X-API-KEY'], 'secret');
@@ -72,9 +76,12 @@ test('a tavily answer is read from its results too', async () => {
   const result = await findEdits({
     name: 'gojo',
     search: { apiKey: 'secret', provider: 'tavily', baseUrl: 'https://api.tavily.com/search' },
-    fetchImpl: async () => ({ ok: true, json: async () => ({ results: [{ url: 'https://www.tiktok.com/@c/video/333' }] }) }),
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({ results: [{ url: 'https://www.tiktok.com/@c/video/333', title: 'gojo funk edit' }] }),
+    }),
   });
-  assert.deepEqual(result.links, ['https://www.tiktok.com/@c/video/333']);
+  assert.deepEqual(result.candidates.map((c) => c.url), ['https://www.tiktok.com/@c/video/333']);
 });
 
 test('a configured search returns TikTok candidates in order, and nothing else', async () => {
@@ -99,6 +106,39 @@ test('a configured search returns TikTok candidates in order, and nothing else',
     },
   });
   assert.deepEqual(result.links, ['https://www.tiktok.com/@one/video/111', 'https://www.tiktok.com/@two/video/222']);
+});
+
+test('a candidate without funk in its text is not accepted', async () => {
+  assert.equal(soundsLikeFunk('luffy funk edit'), true);
+  assert.equal(soundsLikeFunk('gojo PHONK edit #anime'), true);
+  assert.equal(soundsLikeFunk('luffy edit sad'), false);
+  const result = await findEdits({
+    name: 'لوفي',
+    search: { apiKey: 'k', provider: 'serper', baseUrl: 'https://x' },
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({
+        organic: [
+          { title: 'luffy sad edit', link: 'https://www.tiktok.com/@a/video/111' },
+          { title: 'luffy funk edit', link: 'https://www.tiktok.com/@b/video/222' },
+        ],
+      }),
+    }),
+  });
+  assert.deepEqual(result.candidates.map((c) => c.url), ['https://www.tiktok.com/@b/video/222']);
+});
+
+test('nothing with funk in it comes back as its own error, not as silence', async () => {
+  const result = await findEdits({
+    name: 'لوفي',
+    search: { apiKey: 'k', provider: 'serper', baseUrl: 'https://x' },
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({ organic: [{ title: 'luffy sad edit', link: 'https://www.tiktok.com/@a/video/111' }] }),
+    }),
+  });
+  assert.equal(result.error, 'no-funk');
+  assert.equal(result.found, 1);
 });
 
 test('the caption carries the character, the creator and the source link', () => {
