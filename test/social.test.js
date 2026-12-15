@@ -320,6 +320,9 @@ test('what the top video is about comes from its own page, skipping the promo', 
 
   const promoOnly = parseYouTubeWatch(page('اشترك في القناة عشان نكبر!\nhttps://example.com/shop'));
   assert.equal(promoOnly.about, '', 'a promo line is not a description');
+
+  const separators = parseYouTubeWatch(page('========================================\n/ aboflah'));
+  assert.equal(separators.about, '', 'a separator row is not a description');
 });
 
 test('the description is read from the page even when the player is refused', () => {

@@ -215,6 +215,8 @@ export function parseYouTubeWatch(html) {
           !/^#/.test(line) &&
           !promo.test(line) &&
           (line.match(/https?:\/\//g) || []).length <= 1 &&
+          // A row of "====" or "----" is a separator, not a sentence.
+          (line.match(/\p{L}/gu) || []).length >= 10 &&
           !/^[\p{Emoji}\p{P}\s]+$/u.test(line),
       ) || '';
   return {
