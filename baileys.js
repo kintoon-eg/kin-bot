@@ -21,6 +21,7 @@ import { createBaileysBot, createResponder } from './src/baileys-client.js';
 import { searchImages } from './src/images.js';
 import { providerFromEnv, providerChainFromEnv } from './src/ai/provider.js';
 import { videoToVoiceSticker, VOICE_STICKER_SECONDS } from './src/voice-sticker.js';
+import { keepAliveConfigFromEnv, startKeepAlive } from './src/keepalive.js';
 
 export function createStatusServer({ config, state, responder }) {
   function authorised(url) {
@@ -637,6 +638,17 @@ async function main() {
       console.warn('PAIR_TOKEN is not set: /qr and /pair are disabled on purpose');
     }
   });
+
+  // A free instance that nobody talks to spins down, and a spun-down bot has no
+  // WhatsApp socket to answer with. Off unless KEEPALIVE_ENABLED is set.
+  const keepAliveSetup = keepAliveConfigFromEnv();
+  if (keepAliveSetup) {
+    const window = keepAliveSetup.hours ? ` ${keepAliveSetup.hours.from}-${keepAliveSetup.hours.to} ${keepAliveSetup.tz}` : ' 24h';
+    console.log(`keepalive: on, every ${keepAliveSetup.minutes}m to ${keepAliveSetup.url}${window}`);
+    startKeepAlive(keepAliveSetup);
+  } else {
+    console.log('keepalive: off');
+  }
 
   await bot.start();
 
