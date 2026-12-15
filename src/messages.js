@@ -177,7 +177,10 @@ export const readerEmpty = () =>
 export const readerList = (works) =>
   [
     '📚 *الأعمال المتاحة*',
-    ...works.map((work, index) => `${index + 1}. ${work.ar} — ${work.chapters.length} فصل`),
+    ...works.map(
+      (work, index) =>
+        `${index + 1}. ${work.ar} — ${work.chapters.length} فصل${work.complete ? ' (مكتمل)' : ''}`,
+    ),
     '',
     'رد برقم العمل عشان تبدأ من الفصل الأول.',
   ].join('\n');
@@ -207,6 +210,10 @@ export const readerUnavailable = () => 'الفصل ده مش موجود في ا�
 
 // A chapter that is not in the catalogue, or not uploaded yet, answers plainly
 // and says where he is, because silence is what confused the last run.
+export const readerChapterNeedsNumber = () => 'اكتب رقم الفصل بعد .فصل، مثلا .فصل 13';
+
+export const readerPickWorkFirst = () => 'اكتب .اقرا واختار العمل الأول، وبعدها رقم الفصل.';
+
 export const readerNotAvailable = ({ ar, chapter, last, current }) =>
   [
     `📖 الفصل ${chapter} مش متاح دلوقتي.`,

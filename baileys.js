@@ -203,7 +203,8 @@ export function createStatusServer({ config, state, responder }) {
       const workId = String(url.searchParams.get('work') || '');
       const chapter = Number(url.searchParams.get('chapter') || 0);
       const fileName = String(url.searchParams.get('name') || `${workId}-${chapter}.pdf`);
-      if (!workId || !chapter) {
+      const isPoster = url.searchParams.get('poster') === '1';
+      if (!workId || (!chapter && !isPoster)) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: false, error: 'work and chapter are required' }));
         return;
@@ -228,6 +229,16 @@ export function createStatusServer({ config, state, responder }) {
         }
         try {
           const buffer = Buffer.concat(chunks);
+          // The cover is a chapter's neighbour, not a chapter: same route, same
+          // store, one flag, and the reader is the only thing that reads it.
+          if (isPoster) {
+            const contentType = String(req.headers['content-type'] || 'image/jpeg');
+            const stored = await state.readerPutPoster({ workId, buffer, contentType });
+            console.log(`reader: poster stored work=${workId} bytes=${stored.bytes} type=${contentType}`);
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ ok: true, workId, poster: true, ...stored }));
+            return;
+          }
           const out = await state.readerPut({ workId, chapter, buffer, fileName });
           console.log(`reader: stored work=${workId} chapter=${chapter} bytes=${out.bytes} chunks=${out.chunks}`);
           res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -583,6 +594,8 @@ async function main() {
     chapterStore.putChapter({ workId, chapter, buffer, fileName });
   // What the store actually holds, so a switch from kv to b2 can be checked from
   // outside instead of assumed.
+  state.readerPutPoster = async ({ workId, buffer, contentType }) =>
+    chapterStore.putPoster({ workId, buffer, contentType });
   state.readerStats = async () => ({ store: chapterStore.kind, ...(await chapterStore.stats()) });
 
   // Which chapters the store really holds, chapter by chapter, so an upload run

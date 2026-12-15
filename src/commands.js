@@ -172,6 +172,7 @@ const READ_WORDS = ['اقرا', 'اقرأ', 'قراءه', 'قراءة', 'read'];
 const NEXT_WORDS = ['بعدين', 'التالي', 'التالى', 'next'];
 const PREV_WORDS = ['قبلين', 'السابق', 'previous', 'prev'];
 const WHERE_WORDS = ['وقف', 'فين وصلت', 'وصلت لفين', 'where'];
+const CHAPTER_WORDS = ['فصل', 'chapter'];
 
 export function parseCommand(text) {
   const raw = String(text || '');
@@ -214,6 +215,14 @@ export function parseCommand(text) {
   if (NEXT_WORDS.includes(words[0])) return { type: 'read_next' };
   if (PREV_WORDS.includes(words[0])) return { type: 'read_prev' };
   if (WHERE_WORDS.includes(words[0])) return { type: 'read_where' };
+  // ".فصل 13" — the explicit jump, whatever the number would otherwise mean.
+  if (CHAPTER_WORDS.includes(words[0])) {
+    const said = String(words[1] || '').replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+    const number = Number(said);
+    return Number.isInteger(number) && number > 0
+      ? { type: 'read_chapter', chapter: number }
+      : { type: 'read_chapter_missing' };
+  }
 
   // ".ايديت" — a funk edit: a link he picked, or a character name when a search
   // key is configured.

@@ -22,9 +22,28 @@ export const READER_CATALOG = [
     ar: 'المهندس الأعظم',
     title: 'The Greatest Estate Designer',
     credit: 'الترجمة: MangaMaster33 / MangaOnyx',
+    // What a person sees when they pick this work: the cover, then these lines.
+    poster: 'poster.jpg',
+    description:
+      'مهندس فقير بيورث أرض كلها ديون، وبيفضل يبني فيها لحد ما اسمه يبقى في كل حتة.\n' +
+      'لو بتحب الكوميديا والبناء من الصفر، ابدأ من الفصل الأول.',
     // Chapters are declared here; the pages live in the store, never in the repo.
     // One range, so chapter 104 is a single number and not a hundred lines.
     chapters: chapterRange(1, 210),
+  },
+  {
+    id: 'quest-supremacy',
+    ar: 'كوست سوبريماسي',
+    title: 'Quest Supremacy',
+    // Kin's team has not told us its credit line for this one yet, so the caption
+    // leaves the line out rather than inventing one.
+    credit: '',
+    poster: 'poster.jpg',
+    description:
+      'طالب عادي بيصحى يلاقي قدامه كويستات لازم يخلصها، وكل كويست بيغير حياته للأحسن أو للأسوأ.\n' +
+      'من نفس كاتب المهندس الأعظم، أكشن وكوميديا من أول فصل.',
+    complete: true,
+    chapters: chapterRange(1, 180),
   },
 ];
 
@@ -33,6 +52,8 @@ export const READER_CATALOG = [
 //   getChapter({ workId, chapter })                   -> { buffer, fileName }
 //   hasChapter({ workId, chapter })                   -> boolean
 //   describeChapter({ workId, chapter })              -> { bytes, chunks } | null
+//   putPoster({ workId, buffer, contentType })        -> { bytes }
+//   getPoster({ workId })                             -> { buffer, contentType } | null
 //   stats()                                           -> { chapters, bytes, countedFrom }
 // Anything with those methods works: the key-value pilot now, an S3 bucket later.
 
@@ -78,6 +99,32 @@ export function createKvChapterStore({ kv, chunkBytes = 400_000, prefix = 'kinbo
       if (!raw) return null;
       const manifest = JSON.parse(raw);
       return { bytes: manifest.bytes || 0, chunks: manifest.chunks || 0 };
+    },
+
+    async putPoster({ workId, buffer, contentType = 'image/jpeg' }) {
+      if (!buffer?.length) throw new Error('empty poster');
+      const data = b64(buffer);
+      const chunks = [];
+      for (let i = 0; i < data.length; i += chunkBytes) chunks.push(data.slice(i, i + chunkBytes));
+      for (let i = 0; i < chunks.length; i += 1) await kv.setValue(`${prefix}:${workId}:poster:${i}`, chunks[i]);
+      await kv.setValue(
+        `${prefix}:${workId}:poster:manifest`,
+        JSON.stringify({ chunks: chunks.length, bytes: buffer.length, contentType }),
+      );
+      return { bytes: buffer.length };
+    },
+
+    async getPoster({ workId }) {
+      const raw = await kv.getValue(`${prefix}:${workId}:poster:manifest`).catch(() => null);
+      if (!raw) return null;
+      const manifest = JSON.parse(raw);
+      const parts = [];
+      for (let i = 0; i < manifest.chunks; i += 1) {
+        const part = await kv.getValue(`${prefix}:${workId}:poster:${i}`);
+        if (!part) return null;
+        parts.push(part);
+      }
+      return { buffer: unb64(parts.join('')), contentType: manifest.contentType || 'image/jpeg' };
     },
 
     async stats() {
@@ -246,6 +293,21 @@ export function createS3ChapterStore({
       if (!res.ok) return null;
       const length = Number(res.headers?.get?.('content-length') || 0);
       return { bytes: length > 0 ? length : null, chunks: 1 };
+    },
+
+    async putPoster({ workId, buffer, contentType = 'image/jpeg' }) {
+      if (!buffer?.length) throw new Error('empty poster');
+      const written = await put(`${prefix}/${workId}/poster.jpg`, buffer, contentType);
+      if (!written.ok) throw new Error(`s3 poster upload failed (${written.status})`);
+      return { bytes: buffer.length };
+    },
+
+    async getPoster({ workId }) {
+      const res = await send({ method: 'GET', key: `${prefix}/${workId}/poster.jpg` });
+      if (!res.ok) return null;
+      const buffer = Buffer.from(await res.arrayBuffer());
+      if (!buffer.length) return null;
+      return { buffer, contentType: 'image/jpeg' };
     },
 
     async stats() {

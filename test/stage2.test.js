@@ -15,6 +15,9 @@ function harness(overrides = {}) {
       sent.push({ kind: 'text', chatId, body });
     },
     async sendImage() {},
+    async sendImageBuffer({ chatId, buffer, mimetype, caption }) {
+      sent.push({ kind: 'image_buffer', chatId, size: buffer.length, mimetype, caption });
+    },
     async sendImageUrl({ chatId, url, caption }) {
       sent.push({ kind: 'image', chatId, url, caption });
     },
@@ -153,11 +156,19 @@ test('a number after .اقرا starts that work, and .بعدين moves to the ne
     async hasChapter() {
       return true;
     },
+    async getPoster() {
+      return { buffer: Buffer.from('jpeg-bytes'), contentType: 'image/jpeg' };
+    },
   };
   const { handler, sent } = harness({ readerStore: store });
   await handler(dm('.اقرا'));
   assert.match(sent[0].body, /المهندس الأعظم/);
   await handler(dm('1'));
+  // The cover and the description come first, then the chapter as before.
+  const poster = sent.find((s) => s.kind === 'image_buffer');
+  assert.ok(poster, 'the cover went out');
+  assert.equal(poster.mimetype, 'image/jpeg');
+  assert.match(sent.find((s) => s.kind === 'text' && s.body.includes('مهندس فقير'))?.body || '', /مهندس فقير/);
   const files = sent.filter((s) => s.kind === 'file');
   assert.equal(files.length, 1, 'chapter 1 arrived as one file');
   assert.equal(files[0].delivery.mimeType, 'application/pdf');

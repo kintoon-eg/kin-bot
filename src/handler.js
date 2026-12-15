@@ -609,20 +609,100 @@ export function createHandler({
   const pages = readerStore || createKvChapterStore({ kv });
   const readerPickKey = (chatId) => `kinbot:readerpick:${chatId}`;
 
-  async function readerFor({ chatId, senderId, kind, quoted }) {
+  // Which work a chat is inside. A second work is one more catalogue entry, not
+  // another branch of code: the pick remembers the work id, and a bare number
+  // after that is a chapter of that work.
+  async function readPick(chatId) {
+    const raw = await kv.getValue(readerPickKey(chatId)).catch(() => null);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+  const writePick = (chatId, value) =>
+    kv.setValue(readerPickKey(chatId), JSON.stringify({ ...value, at: Date.now() })).catch(() => {});
+
+  // The cover, then the description, then the chapter flow as it already was.
+  async function sendWorkIntro({ chatId, work, quoted }) {
+    const poster =
+      typeof pages.getPoster === 'function'
+        ? await pages.getPoster({ workId: work.id }).catch(() => null)
+        : null;
+    if (poster?.buffer?.length) {
+      try {
+        await responder.sendImageBuffer({
+          chatId,
+          buffer: poster.buffer,
+          mimetype: poster.contentType || 'image/jpeg',
+          quoted,
+        });
+        logger.log(`reader: poster sent work=${work.id} bytes=${poster.buffer.length}`);
+      } catch (err) {
+        logger.warn(`reader: poster failed (${err.message})`);
+      }
+    } else {
+      logger.log(`reader: poster missing work=${work.id}`);
+    }
+    if (work.description) await reply(chatId, work.description, quoted);
+  }
+
+  const lastChapterOf = (work) => (work?.chapters || []).slice(-1)[0]?.n || 0;
+
+  async function readerFor({ chatId, senderId, kind, chapter, quoted }) {
     if (kind === 'read_list') {
       if (!READER_CATALOG.length) {
         await reply(chatId, M.readerEmpty(), quoted);
         logger.log('reader: list asked, catalogue empty');
         return;
       }
-      await kv.setValue(readerPickKey(chatId), JSON.stringify({ at: Date.now() }));
+      await writePick(chatId, { workId: null });
       await reply(chatId, M.readerList(READER_CATALOG), quoted);
       logger.log(`reader: list sent works=${READER_CATALOG.length}`);
       return;
     }
 
-    const progress = await readProgress({ kv, userId: senderId, workId: READER_CATALOG[0]?.id || '' }).catch(() => null);
+    // ".فصل 13": the explicit jump, whatever a bare number would mean here.
+    if (kind === 'read_chapter' || kind === 'read_chapter_missing') {
+      if (kind === 'read_chapter_missing') {
+        await reply(chatId, M.readerChapterNeedsNumber(), quoted);
+        return;
+      }
+      const picked = await readPick(chatId);
+      const chosen = picked?.workId ? workById(picked.workId) : null;
+      const work = chosen || (READER_CATALOG.length === 1 ? READER_CATALOG[0] : null);
+      if (!work) {
+        await reply(chatId, M.readerPickWorkFirst(), quoted);
+        return;
+      }
+      const target = chapterOf(work, chapter);
+      if (!target) {
+        const where = await readProgress({ kv, userId: senderId, workId: work.id }).catch(() => null);
+        await reply(
+          chatId,
+          M.readerNotAvailable({
+            ar: work.ar,
+            chapter,
+            last: lastChapterOf(work),
+            current: where?.chapter || null,
+          }),
+          quoted,
+        );
+        return;
+      }
+      await sendChapter({ chatId, senderId, work, chapter: target, quoted });
+      return;
+    }
+
+    const pickedNow = await readPick(chatId);
+    const activeWork = pickedNow?.workId ? workById(pickedNow.workId) : null;
+    const progress = await readProgress({
+      kv,
+      userId: senderId,
+      workId: (activeWork || workById(READER_CATALOG[0]?.id))?.id || '',
+    }).catch(() => null);
     if (kind === 'read_where') {
       if (!progress) {
         await reply(chatId, M.readerNoProgress(), quoted);
@@ -658,43 +738,61 @@ export function createHandler({
   // chapter. Returns false when no reader list is open, so the mod and map
   // picks keep working exactly as they did.
   async function deliverReaderPick({ chatId, senderId, number, quoted }) {
-    const raw = await kv.getValue(readerPickKey(chatId)).catch(() => null);
-    if (!raw) return false;
-    // One work in the catalogue, so the number a reader types is the chapter,
-    // not a position in a list of one: 13 sends chapter 13. With more works
-    // listed the number keeps picking the work and .فصل <n> jumps.
-    if (READER_CATALOG.length === 1) {
-      const only = READER_CATALOG[0];
-      const chapter = chapterOf(only, number);
-      if (!chapter) {
-        const where = await readProgress({ kv, userId: senderId, workId: only.id }).catch(() => null);
-        await reply(
-          chatId,
-          M.readerNotAvailable({
-            ar: only.ar,
-            chapter: number,
-            last: (only.chapters || []).slice(-1)[0]?.n || 0,
-            current: where?.chapter || null,
-          }),
-          quoted,
-        );
+    const pick = await readPick(chatId);
+    if (!pick) return false;
+    const sayNotAvailable = async (work) => {
+      const where = await readProgress({ kv, userId: senderId, workId: work.id }).catch(() => null);
+      await reply(
+        chatId,
+        M.readerNotAvailable({
+          ar: work.ar,
+          chapter: number,
+          last: lastChapterOf(work),
+          current: where?.chapter || null,
+        }),
+        quoted,
+      );
+    };
+
+    if (!pick.workId) {
+      // One work listed: the number a reader types is the chapter, because that
+      // is what a reader types. The cover and the description go out when that
+      // chapter is the work's first one.
+      if (READER_CATALOG.length === 1) {
+        const only = READER_CATALOG[0];
+        const chapter = chapterOf(only, number);
+        if (!chapter) {
+          await sayNotAvailable(only);
+          return true;
+        }
+        if (number === (only.chapters || [])[0]?.n) await sendWorkIntro({ chatId, work: only, quoted });
+        await sendChapter({ chatId, senderId, work: only, chapter, quoted });
         return true;
       }
-      await sendChapter({ chatId, senderId, work: only, chapter, quoted });
+      // More than one work: the number picks the work, and the chapter follows.
+      const work = READER_CATALOG[number - 1];
+      if (!work) {
+        await reply(chatId, M.readerNoPick(), quoted);
+        return true;
+      }
+      await writePick(chatId, { workId: work.id });
+      await sendWorkIntro({ chatId, work, quoted });
+      const first = (work.chapters || [])[0];
+      if (first) await sendChapter({ chatId, senderId, work, chapter: first, quoted });
       return true;
     }
-    const work = READER_CATALOG[number - 1];
+
+    const work = workById(pick.workId);
     if (!work) {
       await reply(chatId, M.readerNoPick(), quoted);
       return true;
     }
-    const first = (work.chapters || [])[0];
-    if (!first) {
-      await reply(chatId, M.readerNoMore(), quoted);
+    const chapter = chapterOf(work, number);
+    if (!chapter) {
+      await sayNotAvailable(work);
       return true;
     }
-    await kv.setValue(readerPickKey(chatId), '').catch(() => {});
-    await sendChapter({ chatId, senderId, work, chapter: first, quoted });
+    await sendChapter({ chatId, senderId, work, chapter, quoted });
     return true;
   }
 
@@ -1858,7 +1956,7 @@ export function createHandler({
     }
 
     if (command.type.startsWith('read_')) {
-      await readerFor({ chatId, senderId, kind: command.type, quoted });
+      await readerFor({ chatId, senderId, kind: command.type, chapter: command.chapter, quoted });
       return;
     }
 

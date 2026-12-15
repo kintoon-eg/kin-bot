@@ -81,7 +81,9 @@ test('every work in the catalogue carries its title, its chapters and its credit
   for (const work of READER_CATALOG) {
     assert.ok(work.id && work.ar && work.title, work.id);
     assert.ok(Array.isArray(work.chapters) && work.chapters.length, work.id);
-    assert.ok(work.credit, `${work.id} needs a credit line`);
+    // A credit line may be empty while it is being asked for, but it must exist
+    // as a field: an unknown credit is left out of the caption, never invented.
+    assert.equal(typeof work.credit, 'string', `${work.id} needs a credit field`);
     for (const chapter of work.chapters) assert.ok(Number.isInteger(chapter.n) && chapter.n > 0);
   }
 });
@@ -221,4 +223,30 @@ test('the store is chosen by READER_STORE, and a half-configured bucket falls ba
   assert.equal(createChapterStoreFromEnv({ kv, env: { READER_STORE: 's3' } }).kind, 'kv');
   assert.equal(createChapterStoreFromEnv({ kv, env: { READER_STORE: 'wat' } }).kind, 'kv');
   assert.throws(() => createS3ChapterStore({ env: { B2_KEY_ID: 'x' }, fetchImpl: fake.fetchImpl }), /B2_BUCKET/);
+});
+
+test('a cover goes into the same store and comes back out', async () => {
+  const kv = fakeKv();
+  const store = createKvChapterStore({ kv });
+  assert.equal(await store.getPoster({ workId: 'greatest-estate' }), null);
+  await store.putPoster({ workId: 'greatest-estate', buffer: Buffer.from('jpeg-bytes'), contentType: 'image/jpeg' });
+  const got = await store.getPoster({ workId: 'greatest-estate' });
+  assert.equal(Buffer.from(got.buffer).toString('utf8'), 'jpeg-bytes');
+  assert.equal(got.contentType, 'image/jpeg');
+
+  const fake = fakeS3();
+  const bucket = createS3ChapterStore({ env: s3Env, fetchImpl: fake.fetchImpl, now: fixedNow });
+  await bucket.putPoster({ workId: 'greatest-estate', buffer: Buffer.from('jpeg-bytes') });
+  assert.ok(fake.objects.has('kinbot-chapters/kinbot/reader/greatest-estate/poster.jpg'));
+  assert.equal(Buffer.from((await bucket.getPoster({ workId: 'greatest-estate' })).buffer).toString('utf8'), 'jpeg-bytes');
+  assert.equal(await bucket.getPoster({ workId: 'other-work' }), null);
+});
+
+test('every work carries what a pick needs: cover, description, credit, chapters', () => {
+  for (const work of READER_CATALOG) {
+    assert.ok(work.id && work.ar && typeof work.credit === 'string', work.id);
+    assert.equal(work.poster, 'poster.jpg', work.id);
+    assert.ok(String(work.description || '').trim().length > 20, work.id);
+    assert.ok(work.chapters.length > 0, work.id);
+  }
 });
