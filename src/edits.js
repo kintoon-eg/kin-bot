@@ -75,54 +75,107 @@ export function tiktokLinksFrom(html) {
   return [...new Set(found.map((url) => url.replace(/^http:/, 'https:')))];
 }
 
-export function tiktokLinksFromBrave(payload) {
-  const results = payload?.web?.results || [];
-  const links = [];
-  for (const result of results) {
-    const url = String(result?.url || '');
-    if (/tiktok\.com\/@[\w.\-]+\/video\/\d+/.test(url)) links.push(url);
-  }
-  return [...new Set(links)];
+// Every provider hands back its own shape; the only thing that matters here is
+// the URLs inside it.
+function linksFromPayload(payload) {
+  const urls = [];
+  const push = (value) => {
+    if (typeof value === 'string' && /tiktok\.com\/@[\w.\-]+\/video\/\d+/.test(value)) urls.push(value);
+  };
+  const walk = (node, depth = 0) => {
+    if (depth > 6 || node == null) return;
+    if (typeof node === 'string') return push(node);
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item, depth + 1);
+      return;
+    }
+    if (typeof node === 'object') {
+      for (const [key, value] of Object.entries(node)) {
+        if (key === 'url' || key === 'link' || key === 'href') push(value);
+        else walk(value, depth + 1);
+      }
+    }
+  };
+  walk(payload);
+  return [...new Set(urls.map((url) => url.replace(/^http:/, 'https:')))];
 }
 
-// Brave's Search API, free tier, key from the environment. No key means no
-// search: the caller says so instead of scraping a page that will be a challenge.
+export const PROVIDERS = ['serper', 'brave', 'tavily'];
+
 export function searchConfigFromEnv(env = process.env) {
   const apiKey = String(env.EDIT_SEARCH_KEY || env.BRAVE_SEARCH_KEY || '').trim();
+  const provider = String(env.EDIT_SEARCH_PROVIDER || 'serper').trim().toLowerCase();
   if (!apiKey) return null;
+  const baseUrl = String(
+    env.EDIT_SEARCH_URL ||
+      (provider === 'serper'
+        ? 'https://google.serper.dev/search'
+        : provider === 'tavily'
+          ? 'https://api.tavily.com/search'
+          : 'https://api.search.brave.com/res/v1/web/search'),
+  ).replace(/\/+$/, '');
+  return { apiKey, provider: PROVIDERS.includes(provider) ? provider : 'serper', baseUrl };
+}
+
+// One request per query. Serper speaks Google's results and takes the key in a
+// header; Tavily takes the query as JSON and its own index; Brave is kept for
+// the day it comes back. The rest of the flow does not care which one answered.
+function requestFor({ provider, apiKey, baseUrl, query }) {
+  const withSite = `${query} site:tiktok.com`;
+  if (provider === 'serper') {
+    return {
+      url: baseUrl,
+      init: {
+        method: 'POST',
+        headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ q: withSite, num: 20, gl: 'us', hl: 'en' }),
+      },
+    };
+  }
+  if (provider === 'tavily') {
+    return {
+      url: baseUrl,
+      init: {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ query: withSite, max_results: 20, include_domains: ['tiktok.com'] }),
+      },
+    };
+  }
   return {
-    apiKey,
-    baseUrl: String(env.EDIT_SEARCH_URL || 'https://api.search.brave.com/res/v1/web/search').replace(/\/+$/, ''),
+    url: `${baseUrl}?q=${encodeURIComponent(withSite)}&count=20`,
+    init: {
+      method: 'GET',
+      headers: { 'X-Subscription-Token': apiKey, Accept: 'application/json', 'User-Agent': UA },
+    },
   };
 }
 
 export async function findEdits({ name, search, fetchImpl = fetch, limit = 3 } = {}) {
   if (!search?.apiKey) return { error: 'no-search-key' };
   const seen = [];
+  let lastError = null;
   for (const query of editQueries(name)) {
-    const url = `${search.baseUrl}?q=${encodeURIComponent(`${query} site:tiktok.com`)}&count=20`;
+    const { url, init } = requestFor({ ...search, query });
     let payload = null;
     try {
-      const response = await fetchImpl(url, {
-        headers: {
-          'X-Subscription-Token': search.apiKey,
-          Accept: 'application/json',
-          'User-Agent': UA,
-        },
-        signal: AbortSignal.timeout(12000),
-      });
-      if (!response.ok) continue;
+      const response = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(12000) });
+      if (!response.ok) {
+        lastError = `http-${response.status}`;
+        continue;
+      }
       payload = await response.json();
-    } catch {
+    } catch (err) {
+      lastError = err.name === 'TimeoutError' ? 'timeout' : 'network';
       continue;
     }
-    for (const link of tiktokLinksFromBrave(payload)) {
+    for (const link of linksFromPayload(payload)) {
       if (!seen.includes(link)) seen.push(link);
     }
     if (seen.length >= limit) break;
   }
-  if (!seen.length) return { error: 'no-results' };
-  return { links: seen.slice(0, limit) };
+  if (!seen.length) return { error: lastError || 'no-results' };
+  return { links: seen.slice(0, limit), provider: search.provider };
 }
 
 // The credit line travels with the file: the character, the creator's handle and

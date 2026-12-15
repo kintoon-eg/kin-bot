@@ -6,7 +6,6 @@ import {
   findEdits,
   searchConfigFromEnv,
   tiktokLinksFrom,
-  tiktokLinksFromBrave,
 } from '../src/edits.js';
 
 test('an Arabic character name is searched with the tag the edits use', () => {
@@ -22,14 +21,59 @@ test('only real TikTok video links are collected', () => {
     'https://www.tiktok.com/@a.b/video/7491270682769132820',
     'https://www.tiktok.com/@c/video/7613616394504129799',
   ]);
-  const brave = { web: { results: [{ url: 'https://www.tiktok.com/@x/video/1' }, { url: 'https://example.com' }] } };
-  assert.deepEqual(tiktokLinksFromBrave(brave), ['https://www.tiktok.com/@x/video/1']);
 });
 
 test('no search key means no search, said plainly', async () => {
   assert.equal(searchConfigFromEnv({}), null);
   const result = await findEdits({ name: 'لوفي', search: null });
   assert.equal(result.error, 'no-search-key');
+});
+
+test('serper is the default provider, and the key picks the right request shape', () => {
+  const serper = searchConfigFromEnv({ EDIT_SEARCH_KEY: 'k' });
+  assert.equal(serper.provider, 'serper');
+  assert.equal(serper.baseUrl, 'https://google.serper.dev/search');
+  const brave = searchConfigFromEnv({ EDIT_SEARCH_KEY: 'k', EDIT_SEARCH_PROVIDER: 'brave' });
+  assert.equal(brave.baseUrl, 'https://api.search.brave.com/res/v1/web/search');
+  const tavily = searchConfigFromEnv({ EDIT_SEARCH_KEY: 'k', EDIT_SEARCH_PROVIDER: 'tavily' });
+  assert.equal(tavily.baseUrl, 'https://api.tavily.com/search');
+  assert.equal(searchConfigFromEnv({ EDIT_SEARCH_KEY: 'k', EDIT_SEARCH_PROVIDER: 'nonsense' }).provider, 'serper');
+});
+
+test('a serper answer is read from its organic results, and the request is a Google query', async () => {
+  const calls = [];
+  const result = await findEdits({
+    name: 'لوفي',
+    search: { apiKey: 'secret', provider: 'serper', baseUrl: 'https://google.serper.dev/search' },
+    fetchImpl: async (url, init) => {
+      calls.push({ url, init });
+      return {
+        ok: true,
+        json: async () => ({
+          organic: [
+            { title: 'luffy edit', link: 'https://www.tiktok.com/@a/video/111' },
+            { title: 'other', link: 'https://example.com/x' },
+            { title: 'luffy edit 2', link: 'https://www.tiktok.com/@b/video/222' },
+          ],
+        }),
+      };
+    },
+  });
+  assert.deepEqual(result.links, ['https://www.tiktok.com/@a/video/111', 'https://www.tiktok.com/@b/video/222']);
+  assert.equal(result.provider, 'serper');
+  assert.equal(calls[0].init.method, 'POST');
+  assert.equal(calls[0].init.headers['X-API-KEY'], 'secret');
+  const body = JSON.parse(calls[0].init.body);
+  assert.match(body.q, /luffy funk edit tiktok site:tiktok\.com/);
+});
+
+test('a tavily answer is read from its results too', async () => {
+  const result = await findEdits({
+    name: 'gojo',
+    search: { apiKey: 'secret', provider: 'tavily', baseUrl: 'https://api.tavily.com/search' },
+    fetchImpl: async () => ({ ok: true, json: async () => ({ results: [{ url: 'https://www.tiktok.com/@c/video/333' }] }) }),
+  });
+  assert.deepEqual(result.links, ['https://www.tiktok.com/@c/video/333']);
 });
 
 test('a configured search returns TikTok candidates in order, and nothing else', async () => {
