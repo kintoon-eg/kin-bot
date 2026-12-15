@@ -685,7 +685,7 @@ export function createHandler({
           M.readerNotAvailable({
             ar: work.ar,
             chapter,
-            last: lastChapterOf(work),
+            last: work.complete ? lastChapterOf(work) : null,
             current: where?.chapter || null,
           }),
           quoted,
@@ -747,7 +747,7 @@ export function createHandler({
         M.readerNotAvailable({
           ar: work.ar,
           chapter: number,
-          last: lastChapterOf(work),
+          last: work.complete ? lastChapterOf(work) : null,
           current: where?.chapter || null,
         }),
         quoted,

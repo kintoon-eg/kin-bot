@@ -32,17 +32,17 @@ export const READER_CATALOG = [
     chapters: chapterRange(1, 210),
   },
   {
-    id: 'quest-supremacy',
-    ar: 'كوست سوبريماسي',
-    title: 'Quest Supremacy',
+    id: 'metropolitan-supremacy',
+    ar: 'ميتروبوليتان سوبريماسي',
+    title: 'Metropolitan Supremacy System',
     // Kin's team has not told us its credit line for this one yet, so the caption
     // leaves the line out rather than inventing one.
     credit: '',
     poster: 'poster.jpg',
     description:
-      'طالب عادي بيصحى يلاقي قدامه كويستات لازم يخلصها، وكل كويست بيغير حياته للأحسن أو للأسوأ.\n' +
-      'من نفس كاتب المهندس الأعظم، أكشن وكوميديا من أول فصل.',
-    complete: true,
+      'شاب بياخد سيستم غريب بيديله مهام، وكل مهمة بيخلصها بتخليه أقوى وبتقربه من إنه يبقى سيد المدينة.\n' +
+      'أكشن ودراما من نفس كاتب المهندس الأعظم.',
+    complete: false,
     chapters: chapterRange(1, 180),
   },
 ];
