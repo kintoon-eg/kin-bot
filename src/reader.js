@@ -29,6 +29,9 @@ export const READER_CATALOG = [
       'لو بتحب الكوميديا والبناء من الصفر، ابدأ من الفصل الأول.',
     // Chapters are declared here; the pages live in the store, never in the repo.
     // One range, so chapter 104 is a single number and not a hundred lines.
+    // The series is finished at 210; a few numbers live inside their neighbour's
+    // file, which is why the store holds 202 objects for 210 chapters.
+    complete: true,
     chapters: chapterRange(1, 210),
   },
   {
