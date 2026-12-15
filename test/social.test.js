@@ -5,6 +5,7 @@ import {
   ageToDays,
   buildGrowthAdvice,
   describeContent,
+  describeFromBio,
   lookupProfile,
   parseCount,
   parseTarget,
@@ -251,7 +252,7 @@ test('titles that share nothing give no content line at all, rather than a guess
   assert.equal(describeContent(['It is gone too far', 'So I got access to it', 'I failed again']), null);
 });
 
-test('the reply always carries a content line, and says مش واضح when there is none', async () => {
+test('the reply always carries a content line, and offers a next step when there is none', async () => {
   const M = await import('../src/messages.js');
   const body = M.socialReport({
     profile: {
@@ -268,7 +269,7 @@ test('the reply always carries a content line, and says مش واضح when there
     },
     gap: PLATFORM_GAPS.tiktok,
   });
-  assert.match(body, /🧩 محتواه: مش واضح/);
+  assert.match(body, /🧩 محتواه: مش قادر أقرا الفيديوهات/);
 });
 
 test('ages are read in both the long and the short form YouTube uses', () => {
@@ -352,6 +353,35 @@ test('the report carries the top video, what it is about, and its link', async (
   assert.match(body, /🎯 بيتكلم عن: We built a castle\./);
   assert.match(body, /🔗 https:\/\/youtu\.be\/abc/);
   assert.ok(body.length < 1024, 'still one caption');
+});
+
+test('a TikTok niche is read from the name or the bio, and says where it came from', () => {
+  assert.match(describeFromBio({ name: '✨KIN TOON✨', about: 'اشترك يا برو' }), /كرتون/);
+  assert.match(describeFromBio({ name: 'X', about: 'Bringing you news on FIFA and football' }), /كورة/);
+  assert.equal(describeFromBio({ name: 'Wermax', about: 'Dm For Promo' }), null, 'no niche is invented');
+});
+
+test('with no niche anywhere the line is actionable, not a shrug', async () => {
+  const M = await import('../src/messages.js');
+  const body = M.socialReport({
+    profile: {
+      platform: 'tiktok',
+      name: 'W',
+      handle: '@w',
+      followers: 22000,
+      following: 114,
+      likes: 1900000,
+      videos: 276,
+      about: 'Dm For Promo',
+      topVideo: null,
+      contentLine: null,
+      advice: [],
+      adviceChecked: true,
+    },
+    gap: PLATFORM_GAPS.tiktok,
+  });
+  assert.match(body, /مش قادر أقرا الفيديوهات/);
+  assert.match(body, /عندك 276 فيديو/);
 });
 
 test('each platform says what it cannot answer', () => {

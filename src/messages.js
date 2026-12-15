@@ -187,7 +187,15 @@ export const socialReport = ({ profile, gap }) => {
   row('➡️ بيتابع', profile.following);
   row('❤️ لايكات', profile.likes);
   row('🎬 فيديوهات', profile.videos);
-  lines.push(`🧩 محتواه: ${profile.contentLine || 'مش واضح'}`);
+  // The content line: from the videos when the platform ships them, from the
+  // name and bio when it does not, and when neither says anything, something the
+  // person can act on instead of a shrug.
+  if (profile.contentLine) lines.push(`🧩 محتواه: ${profile.contentLine}`);
+  else if (Number.isFinite(profile.videos) && profile.videos > 0) {
+    lines.push(
+      `🧩 محتواه: مش قادر أقرا الفيديوهات (المنصة مش بتبعت عناوينها)، والبايوه مش بيقول المجال — عندك ${formatCount(profile.videos)} فيديو، ابعتلي لينك واحد منهم.`,
+    );
+  } else lines.push('🧩 محتواه: مش واضح');
   if (profile.about) lines.push(`📝 ${clip(profile.about, 140)}`);
   if (profile.topVideo) {
     // YouTube's popular sort is the videos tab, not the channel's whole archive,

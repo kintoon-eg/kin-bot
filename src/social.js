@@ -310,6 +310,26 @@ const NICHES = {
   recipe: 'وصفات',
   food: 'أكل',
   mukbang: 'أكل',
+  toon: 'كرتون',
+  toons: 'كرتون',
+  cartoon: 'كرتون',
+  cartoons: 'كرتون',
+  animation: 'أنيميشن',
+  كرتون: 'كرتون',
+  انيميشن: 'أنيميشن',
+  photo: 'تصوير',
+  photos: 'تصوير',
+  photography: 'تصوير',
+  photographer: 'تصوير',
+  تصوير: 'تصوير',
+  science: 'علوم',
+  علوم: 'علوم',
+  space: 'فضاء',
+  فضاء: 'فضاء',
+  nature: 'طبيعة',
+  طبيعه: 'طبيعة',
+  animals: 'حيوانات',
+  حيوانات: 'حيوانات',
   anime: 'أنمي',
   manhwa: 'مانهوا',
   manga: 'مانجا',
@@ -327,7 +347,6 @@ const NICHES = {
   pc: 'كمبيوتر',
   ai: 'ذكاء اصطناعي',
   tutorial: 'شرح',
-  how: 'شرح',
   learn: 'تعليم',
   funny: 'كوميديا',
   comedy: 'كوميديا',
@@ -404,6 +423,36 @@ const STOP = new Set(
   ),
 );
 
+// TikTok ships no video titles at all, so the only words on the page are the
+// account's own name and bio. When a niche word is in there, the line says so
+// and says where it came from; it never turns a subscribe line into a genre.
+export function describeFromBio({ name = '', about = '' } = {}) {
+  const text = `${name} ${about}`;
+  const words = new Set(
+    text
+      .toLowerCase()
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/[^\p{L}\p{N}#]+/gu, ' ')
+      .split(' ')
+      .filter(Boolean),
+  );
+  const arabicKeys = Object.keys(NICHES)
+    .filter((key) => /[\u0600-\u06FF]/.test(key) && key.length >= 4)
+    .sort((a, b) => b.length - a.length);
+  const found = [];
+  for (const word of words) {
+    const niche = NICHES[word] || NICHES[arabicKeys.find((key) => word.startsWith(key))];
+    if (niche && !found.includes(niche)) found.push(niche);
+  }
+  if (!found.length) return null;
+  const [first, second] = found;
+  return second
+    ? `أغلب محتواه عن ${first} و${second} (من اسم الحساب أو البايو).`
+    : `أغلب محتواه عن ${first} (من اسم الحساب أو البايو).`;
+}
+
 export function describeContent(titles = []) {
   const words = new Map();
   for (const title of titles) {
@@ -457,6 +506,8 @@ export function describeContent(titles = []) {
   return `الفيديوهات بتتكلم عن ${words3.slice(0, -1).join(' و')} و${words3[words3.length - 1]}.`;
 }
 
+const positive = (value) => (Number.isFinite(value) && value >= 0 ? value : null);
+
 export function parseTikTokProfile(html) {
   const match = String(html).match(
     /<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application\/json">(\{.*?\})<\/script>/s,
@@ -477,10 +528,11 @@ export function parseTikTokProfile(html) {
     name: user.nickname || user.uniqueId || '',
     handle: user.uniqueId ? `@${user.uniqueId}` : '',
     avatarUrl: typeof user.avatarLarger === 'string' ? user.avatarLarger : user.avatarLarger?.urlList?.[0] || '',
-    followers: Number.isFinite(stats.followerCount) ? stats.followerCount : null,
-    following: Number.isFinite(stats.followingCount) ? stats.followingCount : null,
-    likes: Number.isFinite(stats.heartCount) ? stats.heartCount : null,
-    videos: Number.isFinite(stats.videoCount) ? stats.videoCount : null,
+    // TikTok sometimes serves -1 for a hidden counter; that is not a number.
+    followers: positive(stats.followerCount),
+    following: positive(stats.followingCount),
+    likes: positive(stats.heartCount),
+    videos: positive(stats.videoCount),
     about: user.signature || '',
     topVideo: null,
     // The profile page carries no video titles at all, so there is nothing to
@@ -538,7 +590,9 @@ export function buildGrowthAdvice(profile, recent = []) {
 
   // TikTok publishes no titles and no dates, so the counts are the whole signal
   // set: likes against audience, and likes against output.
-  checked = Number.isFinite(followers) && Number.isFinite(profile.likes) && followers > 0;
+  // A brand-new account has no meaningful ratios; say the data is thin rather
+  // than telling a 600-follower channel that everything looks fine.
+  checked = Number.isFinite(followers) && Number.isFinite(profile.likes) && followers >= 1000;
   if (checked) {
     const likesPerFollower = profile.likes / followers;
     if (likesPerFollower >= 20) {
@@ -615,6 +669,7 @@ async function tiktokProfile(id, fetchImpl) {
   if (page.error) return { error: page.error };
   const profile = parseTikTokProfile(page.html);
   if (!profile) return { error: 'unparsed' };
+  profile.contentLine = describeFromBio({ name: profile.name, about: profile.about });
   const advice = buildGrowthAdvice(profile, []);
   profile.advice = advice.lines;
   profile.adviceChecked = advice.checked;
