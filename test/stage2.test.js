@@ -15,7 +15,9 @@ function harness(overrides = {}) {
       sent.push({ kind: 'text', chatId, body });
     },
     async sendImage() {},
-    async sendImageUrl() {},
+    async sendImageUrl({ chatId, url, caption }) {
+      sent.push({ kind: 'image', chatId, url, caption });
+    },
     async sendVideo() {},
     async sendFile({ chatId, filePath, delivery }) {
       sent.push({ kind: 'file', chatId, filePath, delivery });
@@ -86,6 +88,7 @@ function harness(overrides = {}) {
         };
       },
     },
+    socialApi: overrides.socialApi,
     githubApi: {
       parseRepo: (text) => {
         const match = String(text).match(/^([\w.-]+)\/([\w.-]+)$/);
@@ -382,6 +385,95 @@ test('the maps list goes out whole, clean names, one version note at the top', a
   assert.ok(!/لـ 1\.21\.90\)$/.test(first.split('\n')[3]), 'names carry no version tag');
   const state = mods.stateFor(all, 'maps');
   assert.equal(mods.itemFromState(state, 2, MAP_CATALOG).slug, all[1].slug);
+});
+
+test('.بحث answers with the page picture and only the numbers the platform publishes', async () => {
+  const seen = [];
+  const { handler, sent } = harness({
+    socialApi: {
+      async lookupProfile({ input }) {
+        seen.push(input);
+        return {
+          profile: {
+            platform: 'tiktok',
+            name: 'Wermax',
+            handle: '@wermax',
+            avatarUrl: 'https://p16.example/avatar.jpeg',
+            followers: 22000,
+            following: 114,
+            likes: 1900000,
+            videos: 276,
+            about: 'Dm For Promo',
+            topVideo: null,
+          },
+        };
+      },
+    },
+  });
+  await handler(dm('.بحث https://www.tiktok.com/@wermax'));
+  assert.deepEqual(seen, ['https://www.tiktok.com/@wermax'], 'the link is passed through as typed');
+  assert.equal(sent[0].kind, 'text');
+  assert.match(sent[0].body, /ببحث عن/);
+  const picture = sent.find((s) => s.kind === 'image');
+  assert.ok(picture, 'the profile picture is sent with the report');
+  assert.equal(picture.url, 'https://p16.example/avatar.jpeg');
+  assert.match(picture.caption, /Wermax \(@wermax\)/);
+  assert.match(picture.caption, /👥 متابعين: 22K/);
+  assert.match(picture.caption, /➡️ بيتابع: 114/);
+  assert.match(picture.caption, /❤️ لايكات: 1\.9M/);
+  assert.match(picture.caption, /🎬 فيديوهات: 276/);
+  assert.match(picture.caption, /تيك توك مش بيدي/, 'the missing top video is said out loud');
+});
+
+test('.بحث with a name sends the name, and a YouTube hit carries its most viewed video', async () => {
+  const seen = [];
+  const { handler, sent } = harness({
+    socialApi: {
+      async lookupProfile({ input }) {
+        seen.push(input);
+        return {
+          profile: {
+            platform: 'youtube',
+            name: 'MrBeast',
+            handle: '@MrBeast',
+            avatarUrl: 'https://yt3.example/s160.jpg',
+            followers: 531000000,
+            following: null,
+            likes: null,
+            videos: 1000,
+            about: 'SUBSCRIBE FOR A COOKIE!',
+            topVideo: { title: 'Drive Around Earth', views: 143000000, url: 'https://youtu.be/x' },
+          },
+        };
+      },
+    },
+  });
+  await handler(dm('.بحث MrBeast'));
+  assert.deepEqual(seen, ['MrBeast']);
+  const picture = sent.find((s) => s.kind === 'image');
+  assert.match(picture.caption, /👥 متابعين: 531M/);
+  assert.ok(!/^➡️ بيتابع:/m.test(picture.caption), 'YouTube has no following count');
+  assert.ok(!/^❤️ لايكات:/m.test(picture.caption), 'YouTube has no total likes');
+  assert.match(picture.caption, /🔥 أكتر فيديو: Drive Around Earth — 143M مشاهدة/);
+  assert.match(picture.caption, /يوتيوب مش بينشر عدد اللايكات/);
+});
+
+test('.بحث with nothing after it explains how to use it, and a miss says so plainly', async () => {
+  const empty = harness();
+  await empty.handler(dm('.بحث'));
+  assert.match(empty.sent[0].body, /ابعت اللينك أو الاسم/);
+
+  const miss = harness({
+    socialApi: {
+      async lookupProfile() {
+        return { error: 'http-404' };
+      },
+    },
+  });
+  await miss.handler(dm('.بحث @nobody-here-xyz'));
+  assert.equal(miss.sent.length, 2);
+  assert.match(miss.sent[1].body, /مش لاقي حساب/);
+  assert.equal(miss.sent.filter((s) => s.kind === 'image').length, 0);
 });
 
 test('picking the open-source bed wars sends the world we host, not a download', async () => {

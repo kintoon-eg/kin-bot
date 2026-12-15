@@ -166,6 +166,7 @@ const SPEED_FAST_WORDS = ['تسريع', 'سرعه', 'اسرع', 'fast', 'سرع'
 const CUTOUT_WORDS = ['ريموف', 'ريموموف', 'شيل', 'remove', 'rembg'];
 const MOD_WORDS = ['مود', 'مودات', 'mods', 'mod'];
 const MAP_WORDS = ['مابات', 'ماب', 'خرايط', 'maps', 'map'];
+const SEARCH_WORDS = ['بحث', 'ابحث', 'سيرش', 'search', 'find'];
 
 export function parseCommand(text) {
   const raw = String(text || '');
@@ -202,6 +203,19 @@ export function parseCommand(text) {
 
   // ".مابات" — the Minecraft maps catalogue, a separate thing from the mods.
   if (MAP_WORDS.includes(words[0])) return { type: 'maps' };
+
+  // ".بحث" — a public page: a link, an @handle or a plain name. The query keeps
+  // the text as typed (a link is case-sensitive to look at, even when the site
+  // is not), so it is taken from the raw message, not the normalized one.
+  if (SEARCH_WORDS.includes(words[0])) {
+    const query = String(raw)
+      .replace(/^[\s.،,!:؛]+/, '')
+      .split(/\s+/)
+      .slice(1)
+      .join(' ')
+      .trim();
+    return { type: 'social', query };
+  }
 
   // ".ريموف" — the photo on a flat green, unless he asks for the transparent one.
   if (CUTOUT_WORDS.includes(words[0])) {

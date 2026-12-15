@@ -144,6 +144,49 @@ export const mapsList = ({ items, part = null }) => {
 
 export const mapsWorking = ({ ar }) => `بجهز ماب ${ar}...`;
 
+// ".بحث": a public profile, read from the platform's own page. Only the fields
+// that platform publishes are shown, and the gap line says what is missing.
+export function formatCount(value) {
+  if (!Number.isFinite(value)) return '—';
+  const short = (n) => String(Number(n.toFixed(1)));
+  if (value >= 1e9) return `${short(value / 1e9)}B`;
+  if (value >= 1e6) return `${short(value / 1e6)}M`;
+  if (value >= 1e3) return `${short(value / 1e3)}K`;
+  return String(value);
+}
+
+const clip = (text, max) => {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean;
+};
+
+export const socialUsage = () => 'ابعت اللينك أو الاسم مع الأمر:\n.بحث @username أو .بحث https://...';
+
+export const socialSearching = (query) => `🔎 ببحث عن ${clip(query, 60)}...`;
+
+export const socialNotFound = (query) =>
+  [`مش لاقي حساب بالاسم أو اللينك ده: ${clip(query, 60)}`, 'ابعت اللينك كامل، أو @اسم المستخدم.'].join('\n');
+
+export const socialReport = ({ profile, gap }) => {
+  const platform = profile.platform === 'youtube' ? 'يوتيوب' : 'تيك توك';
+  const heading = profile.name && profile.handle ? `${profile.name} (${profile.handle})` : profile.name || profile.handle || '';
+  const lines = [`🔎 *${clip(heading, 60)}*`, `📱 ${platform}`];
+  const row = (label, value) => {
+    if (value === null || value === undefined) return;
+    lines.push(`${label}: ${formatCount(value)}`);
+  };
+  row('👥 متابعين', profile.followers);
+  row('➡️ بيتابع', profile.following);
+  row('❤️ لايكات', profile.likes);
+  row('🎬 فيديوهات', profile.videos);
+  if (profile.about) lines.push(`📝 ${clip(profile.about, 140)}`);
+  if (profile.topVideo) {
+    lines.push(`🔥 أكتر فيديو: ${clip(profile.topVideo.title, 60)} — ${formatCount(profile.topVideo.views)} مشاهدة`);
+  }
+  if (gap) lines.push(`ℹ️ ${gap}`);
+  return lines.join('\n');
+};
+
 // Some maps are the creator's own file on their own site, and their terms do not
 // allow us to serve it. Then the bot sends the official page instead of a file,
 // and says so plainly.

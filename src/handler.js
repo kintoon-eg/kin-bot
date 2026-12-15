@@ -33,6 +33,7 @@ import { AUDIO_MAX_SECONDS, VIDEO_MAX_SECONDS, changeSpeed } from './speed.js';
 import { GREEN_HEX, cutoutKeyFromEnv, cutoutProviderFromEnv, cutoutSizeFromEnv, removeBackground } from './cutout.js';
 import { MOD_CATALOG, fetchModFile, fitList, itemFromState, pageLink, splitList, stateFor, stateKey } from './mods.js';
 import { MAP_CATALOG } from './map-catalog.js';
+import { PLATFORM_GAPS, lookupProfile } from './social.js';
 import { SAY_MAX_CHARS, sayArabic } from './ai/say.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
@@ -137,6 +138,7 @@ export function createHandler({
   cutoutApi = { removeBackground, keyFromEnv: cutoutKeyFromEnv, providerFromEnv: cutoutProviderFromEnv, sizeFromEnv: cutoutSizeFromEnv },
   modsApi = { catalog: MOD_CATALOG, fetchFile: fetchModFile },
   mapsApi = { catalog: MAP_CATALOG },
+  socialApi = { lookupProfile },
 }) {
   // Group state that is read on every message (mute) is cached briefly so a busy
   // group does not turn into a Redis call per line.
@@ -490,6 +492,45 @@ export function createHandler({
     const value = await kv.getValue(key);
     groupState.set(key, { value, at: Date.now() });
     return value;
+  }
+
+  // ".بحث": read the page's own public numbers and answer with them. The avatar
+  // rides along as the picture, and the text is the caption, so it lands as one
+  // message. Everything the platform does not publish is said out loud instead
+  // of being filled with a guess.
+  async function socialLookup({ chatId, query, quoted }) {
+    const asked = String(query || '').trim();
+    if (!asked) {
+      await reply(chatId, M.socialUsage(), quoted);
+      return;
+    }
+    await reply(chatId, M.socialSearching(asked), quoted);
+    const started = Date.now();
+    let result;
+    try {
+      result = await socialApi.lookupProfile({ input: asked });
+    } catch (err) {
+      result = { error: err.name === 'TimeoutError' ? 'timeout' : 'network' };
+    }
+    const profile = result?.profile;
+    if (!profile) {
+      logger.log(`social: query=${asked} error=${result?.error || 'unknown'} ms=${Date.now() - started}`);
+      await reply(chatId, M.socialNotFound(asked), quoted);
+      return;
+    }
+    const body = M.socialReport({ profile, gap: PLATFORM_GAPS[profile.platform] });
+    logger.log(
+      `social: platform=${profile.platform} handle=${profile.handle || '-'} followers=${profile.followers ?? '-'} videos=${profile.videos ?? '-'} top=${profile.topVideo ? 'yes' : 'no'} ms=${Date.now() - started}`,
+    );
+    if (profile.avatarUrl) {
+      try {
+        await responder.sendImageUrl({ chatId, url: profile.avatarUrl, caption: body, quoted });
+        return;
+      } catch (err) {
+        logger.warn(`social: avatar failed (${err.message})`);
+      }
+    }
+    await reply(chatId, body, quoted);
   }
 
   async function prayerFor({ chatId, city, quoted }) {
@@ -1473,6 +1514,11 @@ export function createHandler({
     }
     if (command.type === 'prayer') {
       await prayerFor({ chatId, city: command.city, quoted });
+      return;
+    }
+
+    if (command.type === 'social') {
+      await socialLookup({ chatId, query: command.query, quoted });
       return;
     }
 
