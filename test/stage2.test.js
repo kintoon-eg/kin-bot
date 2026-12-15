@@ -91,6 +91,8 @@ function harness(overrides = {}) {
       },
     },
     socialApi: overrides.socialApi,
+    editSearch: overrides.editSearch,
+    editSearchApi: overrides.editSearchApi,
     githubApi: {
       parseRepo: (text) => {
         const match = String(text).match(/^([\w.-]+)\/([\w.-]+)$/);
@@ -529,6 +531,55 @@ test('.بحث says plainly when YouTube will not serve the video', async () => {
   await handler(dm('.بحث @x'));
   await new Promise((resolve) => setTimeout(resolve, 30));
   assert.ok(sent.some((s) => /مش راضي ينزل من السيرفر/.test(s.body || '')));
+});
+
+test('.ايديت with a link downloads that link and sends the file with credit', async () => {
+  const downloads = [];
+  const { handler, sent } = harness({
+    downloader: {
+      async download(url) {
+        downloads.push(url);
+        return { filePath: '/tmp/e.mp4', sizeBytes: 3 * 1024 * 1024, fileName: 'e.mp4', cleanup: async () => {} };
+      },
+    },
+  });
+  await handler(dm('.ايديت https://www.tiktok.com/@yianzzzzz/video/7491270682769132820'));
+  const video = sent.find((s) => s.kind === 'video');
+  assert.ok(video, 'the file was sent');
+  assert.deepEqual(downloads, ['https://www.tiktok.com/@yianzzzzz/video/7491270682769132820']);
+  assert.match(video.caption, /@yianzzzzz/);
+});
+
+test('.ايديت with a name says it needs a search key instead of pretending', async () => {
+  const { handler, sent } = harness({ editSearch: null });
+  await handler(dm('.ايديت لوفي'));
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].body, /محتاج مفتاح بحث/);
+  assert.match(sent[0].body, /ابعتلي لينك الإيديت/);
+});
+
+test('.ايديت with a name tries three candidates and stops at the first that works', async () => {
+  const tried = [];
+  const { handler, sent } = harness({
+    editSearch: { apiKey: 'k', baseUrl: 'https://api.example/search' },
+    editSearchApi: {
+      async findEdits() {
+        return { links: ['https://www.tiktok.com/@a/video/1', 'https://www.tiktok.com/@b/video/2', 'https://www.tiktok.com/@c/video/3'] };
+      },
+    },
+    downloader: {
+      async download(url) {
+        tried.push(url);
+        if (url.endsWith('/1')) throw Object.assign(new Error('gone'), { code: 'download-failed' });
+        return { filePath: '/tmp/e.mp4', sizeBytes: 1024, fileName: 'e.mp4', cleanup: async () => {} };
+      },
+    },
+  });
+  await handler(dm('.ايديت لوفي'));
+  assert.deepEqual(tried, ['https://www.tiktok.com/@a/video/1', 'https://www.tiktok.com/@b/video/2']);
+  const video = sent.find((s) => s.kind === 'video');
+  assert.ok(video);
+  assert.match(video.caption, /إيديت لوفي/);
 });
 
 test('.بحث with nothing after it explains how to use it, and a miss says so plainly', async () => {

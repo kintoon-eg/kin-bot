@@ -169,6 +169,22 @@ export const socialNotFound = (query) =>
 
 // The video itself: the report has already gone out, so these are the only
 // lines that follow it.
+// ".ايديت"
+export const editUsage = () =>
+  ['ابعت لينك الإيديت مع الأمر: .ايديت https://www.tiktok.com/@user/video/123', 'أو ابعت اسم الشخصية لوحدها: .ايديت لوفي'].join('\n');
+
+export const editSearching = (name) => `🎬 بدور على إيديت ${clip(name, 40)}...`;
+
+export const editNoSearch = () =>
+  'عشان ألاقي الإيديت بنفسي محتاج مفتاح بحث (Brave Search API) — مش موجود دلوقتي. ابعتلي لينك الإيديت وأنا أنزّله وأبعتهولك فيديو.';
+
+export const editNotFound = (name) =>
+  `مش لاقي إيديت ${clip(name, 40)} ينزّل دلوقتي. ابعتلي لينك الإيديت اللي عاجبك وأنا أبعتهولك ملف.`;
+
+export const editFailed = () => 'الإيديت مش راضي ينزل من السيرفر. ابعتليني لينك تاني وأنا أجرب.';
+
+export const editWorking = () => 'بنزّل الإيديت، استنى شوية...';
+
 export const socialVideoBlocked = () =>
   'الفيديو نفسه مش راضي ينزل من السيرفر — يوتيوب بيطلب تسجيل دخول. اللينك فوق بيشغّله عندك.';
 

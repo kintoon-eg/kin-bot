@@ -34,6 +34,7 @@ import { GREEN_HEX, cutoutKeyFromEnv, cutoutProviderFromEnv, cutoutSizeFromEnv, 
 import { MOD_CATALOG, fetchModFile, fitList, itemFromState, pageLink, splitList, stateFor, stateKey } from './mods.js';
 import { MAP_CATALOG } from './map-catalog.js';
 import { PLATFORM_GAPS, lookupProfile } from './social.js';
+import { editCaption, editQueries, findEdits, searchConfigFromEnv } from './edits.js';
 import { SAY_MAX_CHARS, sayArabic } from './ai/say.js';
 import { fetchPinImage, findPinUrl } from './pinterest.js';
 import { searchImages } from './images.js';
@@ -139,6 +140,8 @@ export function createHandler({
   modsApi = { catalog: MOD_CATALOG, fetchFile: fetchModFile },
   mapsApi = { catalog: MAP_CATALOG },
   socialApi = { lookupProfile },
+  editSearch = searchConfigFromEnv(),
+  editSearchApi = { findEdits },
 }) {
   // Group state that is read on every message (mute) is cached briefly so a busy
   // group does not turn into a Redis call per line.
@@ -537,6 +540,67 @@ export function createHandler({
     // the description are already in the chat while this runs.
     if (profile.topVideo?.url) {
       void sendTopVideo({ chatId, video: profile.topVideo, quoted });
+    }
+  }
+
+  // ".ايديت": a link he picked, or a name when a search key exists. Three
+  // candidates at most, each one really downloaded before it is sent, so a dead
+  // or oversized video never reaches the chat as a broken file.
+  async function editFor({ chatId, target, quoted }) {
+    const asked = String(target || '').trim();
+    if (!asked) {
+      await reply(chatId, M.editUsage(), quoted);
+      return;
+    }
+    const link = (asked.match(/https?:\/\/\S+/) || [])[0] || '';
+    if (link) {
+      await reply(chatId, M.editWorking(), quoted);
+      await sendEditFile({ chatId, link, name: '', quoted });
+      return;
+    }
+    if (!editSearch?.apiKey) {
+      await reply(chatId, M.editNoSearch(), quoted);
+      return;
+    }
+    await reply(chatId, M.editSearching(asked), quoted);
+    const found = await editSearchApi.findEdits({ name: asked, search: editSearch }).catch(() => ({ error: 'network' }));
+    if (!found.links?.length) {
+      logger.log(`edit: name=${asked} error=${found.error || 'no-results'} queries=${editQueries(asked).length}`);
+      await reply(chatId, M.editNotFound(asked), quoted);
+      return;
+    }
+    for (const candidate of found.links.slice(0, 3)) {
+      const sent = await sendEditFile({ chatId, link: candidate, name: asked, quoted });
+      if (sent) return;
+    }
+    await reply(chatId, M.editFailed(), quoted);
+  }
+
+  async function sendEditFile({ chatId, link, name, quoted }) {
+    const started = Date.now();
+    let cleanup = null;
+    try {
+      const result = await downloader.download(link);
+      cleanup = result.cleanup;
+      const delivery = result.delivery || decideDelivery(result.filePath, result.sizeBytes, limits);
+      if (delivery.kind !== 'video') {
+        logger.log(`edit: link=${link} refused size=${result.sizeBytes}`);
+        return false;
+      }
+      const sent = await responder.sendVideo({
+        chatId,
+        videoPath: result.filePath,
+        caption: editCaption({ name, link }),
+        mimetype: delivery.mimeType,
+        quoted,
+      });
+      logger.log(`edit: sent bytes=${result.sizeBytes} id=${sent?.key?.id || 'none'} ms=${Date.now() - started} link=${link}`);
+      return true;
+    } catch (err) {
+      logger.warn(`edit: download failed (${err.code || err.message}) ms=${Date.now() - started} link=${link}`);
+      return false;
+    } finally {
+      if (cleanup) cleanup().catch?.(() => {});
     }
   }
 
@@ -1569,6 +1633,11 @@ export function createHandler({
 
     if (command.type === 'social') {
       await socialLookup({ chatId, query: command.query, quoted });
+      return;
+    }
+
+    if (command.type === 'edit') {
+      await editFor({ chatId, target: command.target, quoted });
       return;
     }
 

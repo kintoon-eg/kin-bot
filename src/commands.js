@@ -167,6 +167,7 @@ const CUTOUT_WORDS = ['ريموف', 'ريموموف', 'شيل', 'remove', 'rembg
 const MOD_WORDS = ['مود', 'مودات', 'mods', 'mod'];
 const MAP_WORDS = ['مابات', 'ماب', 'خرايط', 'maps', 'map'];
 const SEARCH_WORDS = ['بحث', 'ابحث', 'سيرش', 'search', 'find'];
+const EDIT_WORDS = ['ايديت', 'إيديت', 'edit', 'اديت'];
 
 export function parseCommand(text) {
   const raw = String(text || '');
@@ -203,6 +204,18 @@ export function parseCommand(text) {
 
   // ".مابات" — the Minecraft maps catalogue, a separate thing from the mods.
   if (MAP_WORDS.includes(words[0])) return { type: 'maps' };
+
+  // ".ايديت" — a funk edit: a link he picked, or a character name when a search
+  // key is configured.
+  if (EDIT_WORDS.includes(words[0])) {
+    const target = String(raw)
+      .replace(/^[\s.،,!:؛]+/, '')
+      .split(/\s+/)
+      .slice(1)
+      .join(' ')
+      .trim();
+    return { type: 'edit', target };
+  }
 
   // ".بحث" — a public page: a link, an @handle or a plain name. The query keeps
   // the text as typed (a link is case-sensitive to look at, even when the site
