@@ -121,14 +121,17 @@ export function searchConfigFromEnv(env = process.env) {
 // header; Tavily takes the query as JSON and its own index; Brave is kept for
 // the day it comes back. The rest of the flow does not care which one answered.
 function requestFor({ provider, apiKey, baseUrl, query }) {
-  const withSite = `${query} site:tiktok.com`;
+  // No site: operator. Measured against Serper: "site:tiktok.com luffy funk edit"
+  // returns zero results, while "luffy funk edit tiktok" returns real video
+  // links. The TikTok-only filter happens on the URLs anyway.
+  const withSite = query;
   if (provider === 'serper') {
     return {
       url: baseUrl,
       init: {
         method: 'POST',
         headers: { 'X-API-KEY': apiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ q: withSite, num: 20, gl: 'us', hl: 'en' }),
+        body: JSON.stringify({ q: withSite, num: 30, gl: 'us', hl: 'en' }),
       },
     };
   }

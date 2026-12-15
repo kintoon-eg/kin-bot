@@ -64,7 +64,8 @@ test('a serper answer is read from its organic results, and the request is a Goo
   assert.equal(calls[0].init.method, 'POST');
   assert.equal(calls[0].init.headers['X-API-KEY'], 'secret');
   const body = JSON.parse(calls[0].init.body);
-  assert.match(body.q, /luffy funk edit tiktok site:tiktok\.com/);
+  assert.equal(body.q, 'luffy funk edit tiktok', 'no site: operator, it kills the results');
+  assert.equal(body.num, 30);
 });
 
 test('a tavily answer is read from its results too', async () => {
@@ -98,7 +99,6 @@ test('a configured search returns TikTok candidates in order, and nothing else',
     },
   });
   assert.deepEqual(result.links, ['https://www.tiktok.com/@one/video/111', 'https://www.tiktok.com/@two/video/222']);
-  assert.match(asked[0], /site%3Atiktok\.com/);
 });
 
 test('the caption carries the character, the creator and the source link', () => {
