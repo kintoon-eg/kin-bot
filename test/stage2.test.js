@@ -454,7 +454,7 @@ test('.بحث with a name sends the name, and a YouTube hit carries its most vie
   assert.match(picture.caption, /👥 متابعين: 531M/);
   assert.ok(!/^➡️ بيتابع:/m.test(picture.caption), 'YouTube has no following count');
   assert.ok(!/^❤️ لايكات:/m.test(picture.caption), 'YouTube has no total likes');
-  assert.match(picture.caption, /🔥 أكتر فيديو: Drive Around Earth — 143M مشاهدة/);
+  assert.match(picture.caption, /🔥 أعلى فيديو في القايمة: Drive Around Earth — 143M مشاهدة/);
   assert.match(picture.caption, /يوتيوب مش بينشر عدد اللايكات/);
 });
 

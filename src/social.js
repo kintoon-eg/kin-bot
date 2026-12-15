@@ -145,22 +145,255 @@ export function parseYouTubeAbout(html) {
     videos,
     about,
     topVideo: null,
+    contentLine: null,
   };
+}
+
+// "2w ago", "1mo ago", "3 days ago" -> days. A rough age is enough for a
+// cadence, and the reply never quotes it as a date.
+export function ageToDays(text) {
+  const raw = String(text || '');
+  // YouTube writes both "2 weeks ago" and "2w ago", and "1mo" must not be read
+  // as one minute.
+  const long = raw.match(/(\d+)\s*(second|minute|hour|day|week|month|year)s?/i);
+  if (long) {
+    const scale = { second: 1 / 86400, minute: 1 / 1440, hour: 1 / 24, day: 1, week: 7, month: 30, year: 365 }[
+      long[2].toLowerCase()
+    ];
+    return Number.isFinite(scale) ? Number(long[1]) * scale : null;
+  }
+  const short = raw.match(/(\d+)\s*(mo|y|w|d|h|m|s)\b/i);
+  if (!short) return null;
+  const scale = { mo: 30, y: 365, w: 7, d: 1, h: 1 / 24, m: 1 / 1440, s: 1 / 86400 }[short[2].toLowerCase()];
+  return Number.isFinite(scale) ? Number(short[1]) * scale : null;
+}
+
+// Every card on a channel's video grid, in the order the page shows them, with
+// its view count and how old the upload is.
+export function parseYouTubeVideoList(html) {
+  const data = initialData(html);
+  if (!data) return null;
+  const lockups = walk(data, 'lockupViewModel');
+  if (!lockups.length) return null;
+  return lockups
+    .map((item) => {
+      const title = item.metadata?.lockupMetadataViewModel?.title?.content || '';
+      const parts = item.metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel?.metadataRows?.[0]?.metadataParts || [];
+      const viewsPart = parts.find((part) => part.leadingIcon?.name === 'PLAY_ARROW_OUTLINED') || parts[0];
+      const viewsLabel = viewsPart?.text?.accessibilityLabel || viewsPart?.text?.content || '';
+      const agePart = parts.find((part) => /ago$/i.test(part.text?.content || ''));
+      const id = item.contentId || '';
+      return {
+        title,
+        views: parseCount(viewsLabel),
+        ageDays: ageToDays(agePart?.text?.content || agePart?.text?.accessibilityLabel || ''),
+        url: id ? `https://youtu.be/${id}` : '',
+      };
+    })
+    .filter((item) => item.title);
 }
 
 export function parseYouTubePopular(html) {
   const data = initialData(html);
   if (!data) return null;
   const lockups = walk(data, 'lockupViewModel');
+  if (!lockups.length) return null;
+  const titles = lockups
+    .map((item) => item.metadata?.lockupMetadataViewModel?.title?.content || '')
+    .filter(Boolean);
   const first = lockups[0];
-  if (!first) return null;
   const title = first.metadata?.lockupMetadataViewModel?.title?.content || '';
   const parts = first.metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel?.metadataRows?.[0]?.metadataParts || [];
   const viewsPart = parts.find((part) => part.leadingIcon?.name === 'PLAY_ARROW_OUTLINED') || parts[0];
   const viewsLabel = viewsPart?.text?.accessibilityLabel || viewsPart?.text?.content || '';
   const id = first.contentId || '';
   if (!title) return null;
-  return { title, views: parseCount(viewsLabel), viewsLabel, url: id ? `https://youtu.be/${id}` : '' };
+  return { title, views: parseCount(viewsLabel), viewsLabel, url: id ? `https://youtu.be/${id}` : '', titles };
+}
+
+// What the account actually posts, worked out from the titles of its videos.
+// No model is involved: a niche only counts when the same word shows up in the
+// titles more than once, and a word with no Arabic name of its own is shown as
+// it is rather than translated into a guess. Nothing is derived from the bio.
+const NICHES = {
+  minecraft: 'ماين كرافت',
+  mcpe: 'ماين كرافت',
+  bedwars: 'بيد وورز',
+  roblox: 'روبلوكس',
+  fortnite: 'فورتنايت',
+  gta: 'GTA',
+  pubg: 'بابجي',
+  freefire: 'فري فاير',
+  valorant: 'فالورانت',
+  gaming: 'ألعاب',
+  gameplay: 'ألعاب',
+  game: 'ألعاب',
+  football: 'كورة',
+  soccer: 'كورة',
+  match: 'ماتشات',
+  goals: 'أهداف',
+  boxing: 'ملاكمة',
+  ufc: 'فنون قتالية',
+  wwe: 'مصارعة',
+  gym: 'جيم',
+  workout: 'تمرين',
+  prank: 'مقالب',
+  pranks: 'مقالب',
+  challenge: 'تحديات',
+  challenges: 'تحديات',
+  vlog: 'فلوق',
+  vlogs: 'فلوق',
+  unboxing: 'فتح علب',
+  review: 'مراجعات',
+  cooking: 'طبخ',
+  recipe: 'وصفات',
+  food: 'أكل',
+  mukbang: 'أكل',
+  anime: 'أنمي',
+  manhwa: 'مانهوا',
+  manga: 'مانجا',
+  edit: 'إديت',
+  edits: 'إديت',
+  music: 'موسيقى',
+  song: 'أغاني',
+  cover: 'كوفرات',
+  cars: 'عربيات',
+  car: 'عربيات',
+  bike: 'موتوسيكلات',
+  tech: 'تكنولوجيا',
+  phone: 'موبايلات',
+  iphone: 'آيفون',
+  pc: 'كمبيوتر',
+  ai: 'ذكاء اصطناعي',
+  tutorial: 'شرح',
+  how: 'شرح',
+  learn: 'تعليم',
+  funny: 'كوميديا',
+  comedy: 'كوميديا',
+  memes: 'ميمز',
+  meme: 'ميمز',
+  horror: 'رعب',
+  scary: 'رعب',
+  travel: 'سفر',
+  makeup: 'مكياج',
+  fashion: 'موضة',
+  podcast: 'بودكاست',
+  interview: 'مقابلات',
+  news: 'أخبار',
+  روبوت: 'روبوتات',
+  robot: 'روبوتات',
+  win: 'تحديات وجوائز',
+  winner: 'تحديات وجوائز',
+  prize: 'تحديات وجوائز',
+  giveaway: 'تحديات وجوائز',
+  dollar: 'فلوس',
+  dollars: 'فلوس',
+  money: 'فلوس',
+  rich: 'فلوس',
+  luxury: 'رفاهية',
+  quran: 'قرآن',
+  islamic: 'محتوى ديني',
+  study: 'دراسة',
+  motivation: 'تحفيز',
+  crypto: 'كريبتو',
+  trading: 'تداول',
+  dance: 'رقص',
+  drawing: 'رسم',
+  art: 'رسم',
+  // Arabic titles, normalized the same way the tokenizer normalizes them.
+  'ماين كرافت': 'ماين كرافت',
+  ماينكرافت: 'ماين كرافت',
+  روبلوكس: 'روبلوكس',
+  ببجي: 'بابجي',
+  فورتنايت: 'فورتنايت',
+  تحدي: 'تحديات',
+  تحديات: 'تحديات',
+  مقلب: 'مقالب',
+  مقالب: 'مقالب',
+  ضحك: 'كوميديا',
+  كوميدي: 'كوميديا',
+  انمي: 'أنمي',
+  مانهوا: 'مانهوا',
+  مانجا: 'مانجا',
+  كورا: 'كورة',
+  مباراه: 'ماتشات',
+  اهداف: 'أهداف',
+  فلوق: 'فلوق',
+  فلوغ: 'فلوق',
+  مراجعه: 'مراجعات',
+  شرح: 'شرح',
+  تعليم: 'تعليم',
+  طبخ: 'طبخ',
+  وصفه: 'وصفات',
+  اكل: 'أكل',
+  سفر: 'سفر',
+  موبايل: 'موبايلات',
+  ايفون: 'آيفون',
+  لابتوب: 'كمبيوتر',
+  كمبيوتر: 'كمبيوتر',
+  رعب: 'رعب',
+  فلوس: 'فلوس',
+  ربح: 'فلوس',
+  دراسه: 'دراسة',
+};
+
+const STOP = new Set(
+  'المقطع الفيديو فيديو لايف جديد حصري الجزء الحلقه الحلقة شوف اتفرج مشاهدة مشاهده افضل احسن اول اخر تاني كل الي اللي عن من في على مع هذا هذه ده دي the and for with you your my our his her its their this that these those from into out about over under again then than them they we our ours mine yours new full best top how what why when where who whom which all any some very more most much many few own same so too just only also not now here there today tomorrow yesterday video videos shorts short official channel subscribe like share comment part episode ep live vs ft feat remix edit version update trailer teaser clip clips fullhd hd 4k 8k'.split(
+    /\s+/,
+  ),
+);
+
+export function describeContent(titles = []) {
+  const words = new Map();
+  for (const title of titles) {
+    const tokens = String(title || '')
+      .toLowerCase()
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ')
+      .split(' ')
+      .filter((token) => token.length >= 3 && !STOP.has(token) && !/^\d+$/.test(token));
+    for (const token of new Set(tokens)) words.set(token, (words.get(token) || 0) + 1);
+  }
+  if (!words.size) return null;
+
+  // Arabic titles conjugate: "تحدي" also arrives as "تحديات" or "تحدوني". An
+  // Arabic key therefore matches the start of a word, longest key first, while
+  // Latin words have to match whole.
+  const arabicKeys = Object.keys(NICHES)
+    .filter((key) => /[\u0600-\u06FF]/.test(key) && key.length >= 4)
+    .sort((a, b) => b.length - a.length);
+  const nicheOf = (word) => {
+    if (NICHES[word]) return NICHES[word];
+    const hit = arabicKeys.find((key) => word.startsWith(key));
+    return hit ? NICHES[hit] : null;
+  };
+  const nicheHits = new Map();
+  for (const [word, count] of words) {
+    const arabic = nicheOf(word);
+    if (!arabic) continue;
+    nicheHits.set(arabic, (nicheHits.get(arabic) || 0) + count);
+  }
+  // A niche has to show up in a real share of the titles, not once or twice in
+  // passing, or the line would describe a stray word instead of the channel.
+  const floor = Math.max(3, Math.ceil(titles.length * 0.1));
+  const ranked = [...nicheHits.entries()].filter(([, count]) => count >= floor).sort((a, b) => b[1] - a[1]);
+  if (ranked.length) {
+    const [first, second] = ranked.map(([name]) => name);
+    return second ? `أغلب فيديوهاته عن ${first} و${second}.` : `أغلب فيديوهاته عن ${first}.`;
+  }
+  // No niche word repeats: fall back to the words the titles really share,
+  // spelled as the channel spells them, instead of inventing a category.
+  const sharedFloor = Math.max(4, Math.ceil(titles.length * 0.25));
+  const shared = [...words.entries()]
+    .filter(([word, count]) => count >= sharedFloor && word.length >= 4 && !nicheOf(word))
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3);
+  if (!shared.length) return null;
+  const words3 = shared.map(([word]) => word);
+  if (words3.length === 1) return `الفيديوهات كلها عن ${words3[0]}.`;
+  return `الفيديوهات بتتكلم عن ${words3.slice(0, -1).join(' و')} و${words3[words3.length - 1]}.`;
 }
 
 export function parseTikTokProfile(html) {
@@ -189,7 +422,75 @@ export function parseTikTokProfile(html) {
     videos: Number.isFinite(stats.videoCount) ? stats.videoCount : null,
     about: user.signature || '',
     topVideo: null,
+    // The profile page carries no video titles at all, so there is nothing to
+    // derive a content line from. The reply says "مش واضح" instead of guessing.
+    contentLine: null,
+    advice: [],
   };
+}
+
+// What the page actually shows, turned into one or two lines of advice that
+// differ per account: how often they post, whether one video carries the whole
+// channel, how many followers each video earned them, and how the likes compare
+// to the audience. It is a rule set over the numbers we read, not a strategy
+// and not a personality read. When the numbers cannot support a line, no line
+// is written.
+export function buildGrowthAdvice(profile, recent = []) {
+  const lines = [];
+  const followers = profile.followers;
+  const videos = profile.videos;
+  const views = recent.map((item) => item.views).filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
+  const enough = views.length >= 5;
+  const medianViews = enough ? views[Math.floor(views.length / 2)] : null;
+  let checked = enough;
+
+  if (profile.platform === 'youtube') {
+    // Reach: what share of the audience actually watches a normal video. This is
+    // the one number the channel page never puts in front of the owner.
+    if (medianViews && Number.isFinite(followers) && followers > 0) {
+      const ratio = medianViews / followers;
+      if (ratio < 0.1) {
+        lines.push(`فيديوهاتك العادية بتوصل لـ~${Math.max(1, Math.round(ratio * 100))}% من متابعينك — المشكلة في الظهور مش في المحتوى.`);
+      }
+    }
+    // Followers earned per video: a big archive with a small audience.
+    if (Number.isFinite(followers) && Number.isFinite(videos) && videos > 0) {
+      const perVideo = followers / videos;
+      if (perVideo < 500) {
+        lines.push(`كل فيديو جابلك ~${Math.round(perVideo)} مشترك بس — قلّل العدد وركّز على فيديوهات أقوى.`);
+      }
+    }
+    // One video far above the rest.
+    if (medianViews && profile.topVideo?.views && profile.topVideo.views >= medianViews * 8) {
+      lines.push(`أعلى فيديو جايب ${Math.round(profile.topVideo.views / medianViews)} أضعاف الفيديو العادي — كرر الفكرة دي.`);
+    }
+    // Consistency: how many of the newest videos sit far under the channel's own
+    // normal level. That is a real count from the page, not a mood.
+    if (medianViews && lines.length < 2) {
+      const weak = views.filter((value) => value < medianViews / 2).length;
+      if (weak >= Math.ceil(views.length * 0.4)) {
+        lines.push(`${weak} من آخر ${views.length} فيديو تحت نص مستواك العادي — المستوى مش ثابت.`);
+      }
+    }
+    return { lines: lines.slice(0, 2), checked };
+  }
+
+  // TikTok publishes no titles and no dates, so the counts are the whole signal
+  // set: likes against audience, and likes against output.
+  checked = Number.isFinite(followers) && Number.isFinite(profile.likes) && followers > 0;
+  if (checked) {
+    const likesPerFollower = profile.likes / followers;
+    if (likesPerFollower >= 20) {
+      lines.push(`التفاعل قوي (${Math.round(likesPerFollower)} لايك لكل متابع) — الناقص وصول مش إعجاب.`);
+    } else if (likesPerFollower < 3) {
+      lines.push(`التفاعل ضعيف (${Math.round(likesPerFollower)} لايك لكل متابع) — البداية وأول ٣ ثواني محتاجين شغل.`);
+    }
+  }
+  if (Number.isFinite(profile.likes) && Number.isFinite(videos) && videos > 0) {
+    const likesPerVideo = Math.round(profile.likes / videos);
+    if (likesPerVideo < 200) lines.push(`~${likesPerVideo} لايك للفيديو — فيديوهات كتير ومردود قليل، جرّب أفكار أقل وأقوى.`);
+  }
+  return { lines: lines.slice(0, 2), checked };
 }
 
 async function getPage(url, fetchImpl) {
@@ -215,8 +516,24 @@ async function youtubeProfile(id, fetchImpl) {
   const profile = parseYouTubeAbout(about.html);
   if (!profile) return { error: 'unparsed' };
   // The popular sort is the honest source for "their most viewed video".
-  const popular = await getPage(`${base}/videos?view=0&sort=p&flow=grid`, fetchImpl).catch(() => ({ error: 'network' }));
-  if (!popular.error) profile.topVideo = parseYouTubePopular(popular.html);
+  // The grid is read twice: once as the channel's newest uploads (posting
+  // cadence and the normal view level) and once sorted by views (the real most
+  // viewed video). Both go out together, so the lookup stays one round trip.
+  const [newest, popular] = await Promise.all([
+    getPage(`${base}/videos`, fetchImpl).catch(() => ({ error: 'network' })),
+    getPage(`${base}/videos?view=0&sort=p&flow=grid`, fetchImpl).catch(() => ({ error: 'network' })),
+  ]);
+  const recent = newest.error ? [] : parseYouTubeVideoList(newest.html) || [];
+  const top = popular.error ? null : parseYouTubePopular(popular.html);
+  if (top) {
+    profile.topVideo = { title: top.title, views: top.views, url: top.url };
+  }
+  const sample = recent.length ? recent : top ? top.titles.map((title) => ({ title })) : [];
+  profile.contentLine = describeContent(sample.map((item) => item.title));
+  profile.recent = recent;
+  const advice = buildGrowthAdvice(profile, recent);
+  profile.advice = advice.lines;
+  profile.adviceChecked = advice.checked;
   return { profile };
 }
 
@@ -225,6 +542,9 @@ async function tiktokProfile(id, fetchImpl) {
   if (page.error) return { error: page.error };
   const profile = parseTikTokProfile(page.html);
   if (!profile) return { error: 'unparsed' };
+  const advice = buildGrowthAdvice(profile, []);
+  profile.advice = advice.lines;
+  profile.adviceChecked = advice.checked;
   return { profile };
 }
 

@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   PLATFORM_GAPS,
+  ageToDays,
+  buildGrowthAdvice,
+  describeContent,
   lookupProfile,
   parseCount,
   parseTarget,
@@ -222,6 +225,90 @@ test('a profile that is not there comes back as not found, not as zeros', async 
   });
   assert.equal(result.profile, undefined);
   assert.equal(result.error, 'http-404');
+});
+
+test('the content line comes from the titles, not from the bio', () => {
+  const minecraft = describeContent([
+    'Minecraft Speedrunner VS 6 Hunters FINALE',
+    'Minecraft Speedrunner Swap VS 3 Hunters',
+    'Minecraft Murder Mystery with 10 YouTubers',
+    'Every Gold Block = $1 in Minecraft',
+  ]);
+  assert.match(minecraft, /ماين كرافت/);
+
+  const prizes = describeContent([
+    'Beat Professional Athlete, Win $100,000',
+    'Lose 150 Lbs Together, Win $250,000',
+    'Eat Everything In A Grocery Store, Win $1,000,000',
+    'Giveaway time, win a car',
+  ]);
+  assert.match(prizes, /تحديات وجوائز/);
+});
+
+test('titles that share nothing give no content line at all, rather than a guess', () => {
+  assert.equal(describeContent([]), null);
+  assert.equal(describeContent(['It is gone too far', 'So I got access to it', 'I failed again']), null);
+});
+
+test('the reply always carries a content line, and says مش واضح when there is none', async () => {
+  const M = await import('../src/messages.js');
+  const body = M.socialReport({
+    profile: {
+      platform: 'tiktok',
+      name: 'Wermax',
+      handle: '@wermax',
+      followers: 22000,
+      following: 114,
+      likes: 1900000,
+      videos: 276,
+      about: 'Dm For Promo',
+      topVideo: null,
+      contentLine: null,
+    },
+    gap: PLATFORM_GAPS.tiktok,
+  });
+  assert.match(body, /🧩 محتواه: مش واضح/);
+});
+
+test('ages are read in both the long and the short form YouTube uses', () => {
+  assert.equal(ageToDays('2 weeks ago'), 14);
+  assert.equal(ageToDays('2w ago'), 14);
+  assert.equal(ageToDays('1mo ago'), 30, '1mo is a month, not a minute');
+  assert.equal(ageToDays('3d ago'), 3);
+  assert.equal(ageToDays(''), null);
+});
+
+test('the growth line follows the numbers, and differs between two channels', () => {
+  const quiet = buildGrowthAdvice(
+    { platform: 'youtube', followers: 531000000, videos: 1000, topVideo: { views: 150000000 } },
+    Array.from({ length: 10 }, () => ({ views: 150000000 })),
+  );
+  assert.equal(quiet.checked, true);
+  assert.equal(quiet.lines.length, 0, 'nothing is wrong, so nothing is invented');
+
+  const lowReach = buildGrowthAdvice(
+    { platform: 'youtube', followers: 50000000, videos: 800, topVideo: { views: 900000 } },
+    Array.from({ length: 10 }, () => ({ views: 4000000 })),
+  );
+  assert.match(lowReach.lines[0], /بتوصل لـ~8% من متابعينك/);
+
+  const oneHit = buildGrowthAdvice(
+    { platform: 'youtube', followers: 200000, videos: 40, topVideo: { views: 9000000 } },
+    [...Array.from({ length: 9 }, () => ({ views: 90000 })), { views: 9000000 }],
+  );
+  assert.ok(oneHit.lines.some((line) => /أعلى فيديو جايب/.test(line)));
+});
+
+test('TikTok advice comes from likes against audience, not from a mood', () => {
+  const strong = buildGrowthAdvice({ platform: 'tiktok', followers: 22000, likes: 1900000, videos: 276 }, []);
+  assert.match(strong.lines[0], /التفاعل قوي \(86 لايك لكل متابع\)/);
+
+  const weak = buildGrowthAdvice({ platform: 'tiktok', followers: 100000, likes: 100000, videos: 500 }, []);
+  assert.match(weak.lines[0], /التفاعل ضعيف/);
+
+  const thin = buildGrowthAdvice({ platform: 'tiktok', followers: null, likes: null, videos: null }, []);
+  assert.equal(thin.checked, false);
+  assert.equal(thin.lines.length, 0);
 });
 
 test('each platform says what it cannot answer', () => {

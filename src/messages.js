@@ -179,9 +179,22 @@ export const socialReport = ({ profile, gap }) => {
   row('➡️ بيتابع', profile.following);
   row('❤️ لايكات', profile.likes);
   row('🎬 فيديوهات', profile.videos);
+  lines.push(`🧩 محتواه: ${profile.contentLine || 'مش واضح'}`);
   if (profile.about) lines.push(`📝 ${clip(profile.about, 140)}`);
   if (profile.topVideo) {
-    lines.push(`🔥 أكتر فيديو: ${clip(profile.topVideo.title, 60)} — ${formatCount(profile.topVideo.views)} مشاهدة`);
+    // YouTube's popular sort is the videos tab, not the channel's whole archive,
+    // so the line says what it is instead of claiming the all-time top video.
+    lines.push(`🔥 أعلى فيديو في القايمة: ${clip(profile.topVideo.title, 60)} — ${formatCount(profile.topVideo.views)} مشاهدة`);
+  }
+  if (Array.isArray(profile.advice) && profile.advice.length) {
+    lines.push(`📈 ناقصك: ${profile.advice[0]}`);
+    for (const extra of profile.advice.slice(1)) lines.push(`• ${extra}`);
+  } else if (profile.adviceChecked) {
+    // Enough numbers to judge, and none of them looked like a problem: say that
+    // instead of inventing advice.
+    lines.push('📈 ناقصك: الأرقام اللي في الصفحة ماشية كويس، مفيش إشارة ضعف واضحة.');
+  } else {
+    lines.push('📈 ناقصك: البيانات اللي في الصفحة مش كفاية أقول حاجة حقيقية.');
   }
   if (gap) lines.push(`ℹ️ ${gap}`);
   return lines.join('\n');
