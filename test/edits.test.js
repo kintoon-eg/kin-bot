@@ -96,16 +96,19 @@ test('a configured search returns TikTok candidates in order, and nothing else',
         json: async () => ({
           web: {
             results: [
-              { url: 'https://www.tiktok.com/@one/video/111' },
-              { url: 'https://www.youtube.com/watch?v=x' },
-              { url: 'https://www.tiktok.com/@two/video/222' },
+              { url: 'https://www.tiktok.com/@one/video/111', title: 'luffy funk edit' },
+              { url: 'https://www.youtube.com/watch?v=x', title: 'luffy funk edit' },
+              { url: 'https://www.tiktok.com/@two/video/222', title: 'luffy phonk edit' },
             ],
           },
         }),
       };
     },
   });
-  assert.deepEqual(result.links, ['https://www.tiktok.com/@one/video/111', 'https://www.tiktok.com/@two/video/222']);
+  assert.deepEqual(result.candidates.map((c) => c.url), [
+    'https://www.tiktok.com/@one/video/111',
+    'https://www.tiktok.com/@two/video/222',
+  ]);
 });
 
 test('a candidate without funk in its text is not accepted', async () => {
