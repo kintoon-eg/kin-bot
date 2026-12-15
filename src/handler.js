@@ -660,6 +660,29 @@ export function createHandler({
   async function deliverReaderPick({ chatId, senderId, number, quoted }) {
     const raw = await kv.getValue(readerPickKey(chatId)).catch(() => null);
     if (!raw) return false;
+    // One work in the catalogue, so the number a reader types is the chapter,
+    // not a position in a list of one: 13 sends chapter 13. With more works
+    // listed the number keeps picking the work and .فصل <n> jumps.
+    if (READER_CATALOG.length === 1) {
+      const only = READER_CATALOG[0];
+      const chapter = chapterOf(only, number);
+      if (!chapter) {
+        const where = await readProgress({ kv, userId: senderId, workId: only.id }).catch(() => null);
+        await reply(
+          chatId,
+          M.readerNotAvailable({
+            ar: only.ar,
+            chapter: number,
+            last: (only.chapters || []).slice(-1)[0]?.n || 0,
+            current: where?.chapter || null,
+          }),
+          quoted,
+        );
+        return true;
+      }
+      await sendChapter({ chatId, senderId, work: only, chapter, quoted });
+      return true;
+    }
     const work = READER_CATALOG[number - 1];
     if (!work) {
       await reply(chatId, M.readerNoPick(), quoted);

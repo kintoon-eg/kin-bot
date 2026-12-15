@@ -349,7 +349,7 @@ export function parseCommand(text) {
   // answer and takes a point off him.
   if (words.length === 1) {
     const wide = Number(words[0].replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))));
-    if (Number.isInteger(wide) && wide >= 5 && wide <= 99) {
+    if (Number.isInteger(wide) && wide >= 5 && wide <= 999) {
       return { type: 'answer', choice: wide, bare: true, wide: true };
     }
   }

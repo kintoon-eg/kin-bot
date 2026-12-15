@@ -205,6 +205,17 @@ export const readerNoEarlier = () => 'ده أول فصل، مفيش قبله.';
 
 export const readerUnavailable = () => 'الفصل ده مش موجود في المخزن دلوقتي.';
 
+// A chapter that is not in the catalogue, or not uploaded yet, answers plainly
+// and says where he is, because silence is what confused the last run.
+export const readerNotAvailable = ({ ar, chapter, last, current }) =>
+  [
+    `📖 الفصل ${chapter} مش متاح دلوقتي.`,
+    last ? `المتاح من ${ar} لحد الفصل ${last}.` : '',
+    current ? `انت واقف عند الفصل ${current}.` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
 export const readerFailed = () => 'مش قادر أبعت الفصل دلوقتي. جرّب تاني.';
 
 export const editUsage = () =>
