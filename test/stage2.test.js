@@ -18,7 +18,9 @@ function harness(overrides = {}) {
     async sendImageUrl({ chatId, url, caption }) {
       sent.push({ kind: 'image', chatId, url, caption });
     },
-    async sendVideo() {},
+    async sendVideo({ chatId, videoPath, caption, delivery }) {
+      sent.push({ kind: 'video', chatId, videoPath, caption, delivery });
+    },
     async sendFile({ chatId, filePath, delivery }) {
       sent.push({ kind: 'file', chatId, filePath, delivery });
     },
@@ -67,7 +69,7 @@ function harness(overrides = {}) {
   const handler = createHandler({
     config: { videoBytes: 64 * 1024 * 1024, documentBytes: 100 * 1024 * 1024 },
     responder,
-    downloader: {},
+    downloader: overrides.downloader || {},
     limiter: createRateLimiter({ windowMs: 60000, max: 10, dailyMax: 100 }),
     logger: { log() {}, warn() {}, error() {} },
     kv,
@@ -456,6 +458,77 @@ test('.بحث with a name sends the name, and a YouTube hit carries its most vie
   assert.ok(!/^❤️ لايكات:/m.test(picture.caption), 'YouTube has no total likes');
   assert.match(picture.caption, /🔥 أعلى فيديو في القايمة: Drive Around Earth — 143M مشاهدة/);
   assert.match(picture.caption, /يوتيوب مش بينشر عدد اللايكات/);
+});
+
+test('.بحث sends the report first, then the top video itself', async () => {
+  const downloads = [];
+  const { handler, sent } = harness({
+    downloader: {
+      async download(url) {
+        downloads.push(url);
+        return { filePath: '/tmp/top.mp4', sizeBytes: 2 * 1024 * 1024, fileName: 'top.mp4', cleanup: async () => {} };
+      },
+    },
+    socialApi: {
+      async lookupProfile() {
+        return {
+          profile: {
+            platform: 'youtube',
+            name: 'X',
+            handle: '@x',
+            avatarUrl: 'https://yt3.example/a.jpg',
+            followers: 1000,
+            videos: 10,
+            contentLine: 'أغلب فيديوهاته عن ماين كرافت.',
+            topVideo: { title: 'Big build', views: 5000, url: 'https://youtu.be/abc', about: 'We built a castle.' },
+            advice: [],
+            adviceChecked: true,
+          },
+        };
+      },
+    },
+  });
+  await handler(dm('.بحث @x'));
+  // the report is already out before the download is attempted
+  assert.ok(sent.some((s) => s.kind === 'image' && /أعلى فيديو في القايمة/.test(s.caption)));
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.deepEqual(downloads, ['https://youtu.be/abc']);
+  const video = sent.find((s) => s.kind === 'video');
+  assert.ok(video, 'the video was sent');
+  assert.match(video.caption, /Big build/);
+});
+
+test('.بحث says plainly when YouTube will not serve the video', async () => {
+  const { handler, sent } = harness({
+    downloader: {
+      async download() {
+        const err = new Error('refused');
+        err.code = 'download-failed';
+        throw err;
+      },
+    },
+    socialApi: {
+      async lookupProfile() {
+        return {
+          profile: {
+            platform: 'youtube',
+            name: 'X',
+            handle: '@x',
+            avatarUrl: '',
+            followers: 1000,
+            videos: 10,
+            contentLine: null,
+            topVideo: { title: 'Big build', views: 5000, url: 'https://youtu.be/abc' },
+            advice: [],
+            adviceChecked: true,
+          },
+        };
+      },
+    },
+  });
+  await handler(dm('.بحث @x'));
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.ok(sent.some((s) => /مش راضي ينزل من السيرفر/.test(s.body || '')));
 });
 
 test('.بحث with nothing after it explains how to use it, and a miss says so plainly', async () => {

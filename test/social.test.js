@@ -11,6 +11,7 @@ import {
   parseTikTokProfile,
   parseYouTubeAbout,
   parseYouTubePopular,
+  parseYouTubeWatch,
 } from '../src/social.js';
 
 // Two real shapes of YouTube's channel header, one with the words and one with
@@ -309,6 +310,45 @@ test('TikTok advice comes from likes against audience, not from a mood', () => {
   const thin = buildGrowthAdvice({ platform: 'tiktok', followers: null, likes: null, videos: null }, []);
   assert.equal(thin.checked, false);
   assert.equal(thin.lines.length, 0);
+});
+
+test('what the top video is about comes from its own page, skipping the promo', () => {
+  const page = (content) =>
+    `<script>var ytInitialPlayerResponse = ${JSON.stringify({ videoDetails: { title: 'T', shortDescription: content } })};</script>`;
+  const real = parseYouTubeWatch(page('Today we built a pool inside a grocery store.\nSubscribe for more!'));
+  assert.equal(real.about, 'Today we built a pool inside a grocery store.');
+
+  const promoOnly = parseYouTubeWatch(page('اشترك في القناة عشان نكبر!\nhttps://example.com/shop'));
+  assert.equal(promoOnly.about, '', 'a promo line is not a description');
+});
+
+test('the description is read from the page even when the player is refused', () => {
+  const html = `<html><script>{"attributedDescription":{"content":"We drove a Lamborghini around the whole planet and gave it away at the end."}}</script></html>`;
+  const info = parseYouTubeWatch(html);
+  assert.equal(info.about, 'We drove a Lamborghini around the whole planet and gave it away at the end.');
+});
+
+test('the report carries the top video, what it is about, and its link', async () => {
+  const M = await import('../src/messages.js');
+  const body = M.socialReport({
+    profile: {
+      platform: 'youtube',
+      name: 'X',
+      handle: '@x',
+      followers: 1000,
+      videos: 10,
+      about: '',
+      contentLine: 'أغلب فيديوهاته عن ماين كرافت.',
+      topVideo: { title: 'Big build', views: 5000, url: 'https://youtu.be/abc', about: 'We built a castle.' },
+      advice: ['خط'],
+      adviceChecked: true,
+    },
+    gap: PLATFORM_GAPS.youtube,
+  });
+  assert.match(body, /🔥 أعلى فيديو في القايمة: Big build — 5K مشاهدة/);
+  assert.match(body, /🎯 بيتكلم عن: We built a castle\./);
+  assert.match(body, /🔗 https:\/\/youtu\.be\/abc/);
+  assert.ok(body.length < 1024, 'still one caption');
 });
 
 test('each platform says what it cannot answer', () => {

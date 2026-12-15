@@ -526,12 +526,61 @@ export function createHandler({
       try {
         const sent = await responder.sendImageUrl({ chatId, url: profile.avatarUrl, caption: body, quoted });
         logger.log(`social: picture sent id=${sent?.key?.id || 'none'}`);
-        return;
       } catch (err) {
         logger.warn(`social: avatar failed (${err.message})`);
+        await reply(chatId, body, quoted);
       }
+    } else {
+      await reply(chatId, body, quoted);
     }
-    await reply(chatId, body, quoted);
+    // The video goes out after the report, never in front of it: the numbers and
+    // the description are already in the chat while this runs.
+    if (profile.topVideo?.url) {
+      void sendTopVideo({ chatId, video: profile.topVideo, quoted });
+    }
+  }
+
+  // The most viewed video itself. YouTube refuses to serve the media to this
+  // host (it asks for a signed-in browser), so the first refusal is remembered
+  // and the rest of the process does not pay for it again.
+  let topVideoVerdict = null;
+  async function sendTopVideo({ chatId, video, quoted }) {
+    if (topVideoVerdict === 'blocked') {
+      logger.log('social: video skipped, youtube refused earlier in this process');
+      return;
+    }
+    const started = Date.now();
+    let cleanup = null;
+    try {
+      const result = await downloader.download(video.url);
+      cleanup = result.cleanup;
+      const delivery = result.delivery || decideDelivery(result.filePath, result.sizeBytes, limits);
+      if (delivery.kind === 'too_large') {
+        await reply(chatId, M.socialVideoTooBig(Math.floor(limits.videoBytes / (1024 * 1024))), quoted);
+        logger.log(`social: video too large bytes=${result.sizeBytes} ms=${Date.now() - started}`);
+        return;
+      }
+      if (delivery.kind !== 'video') {
+        await reply(chatId, M.socialVideoBlocked(), quoted);
+        return;
+      }
+      const sent = await responder.sendVideo({
+        chatId,
+        videoPath: result.filePath,
+        caption: `🔥 ${String(video.title || '').slice(0, 80)}`,
+        mimetype: delivery.mimeType,
+        quoted,
+      });
+      logger.log(
+        `social: video sent bytes=${result.sizeBytes} id=${sent?.key?.id || 'none'} ms=${Date.now() - started}`,
+      );
+    } catch (err) {
+      topVideoVerdict = 'blocked';
+      logger.warn(`social: video failed (${err.code || err.message}) ms=${Date.now() - started}`);
+      await reply(chatId, M.socialVideoBlocked(), quoted).catch(() => {});
+    } finally {
+      if (cleanup) cleanup().catch?.(() => {});
+    }
   }
 
   async function prayerFor({ chatId, city, quoted }) {

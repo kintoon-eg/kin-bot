@@ -167,6 +167,14 @@ export const socialSearching = (query) => `🔎 ببحث عن ${clip(query, 60)}
 export const socialNotFound = (query) =>
   [`مش لاقي حساب بالاسم أو اللينك ده: ${clip(query, 60)}`, 'ابعت اللينك كامل، أو @اسم المستخدم.'].join('\n');
 
+// The video itself: the report has already gone out, so these are the only
+// lines that follow it.
+export const socialVideoBlocked = () =>
+  'الفيديو نفسه مش راضي ينزل من السيرفر — يوتيوب بيطلب تسجيل دخول. اللينك فوق بيشغّله عندك.';
+
+export const socialVideoTooBig = (limitMb) =>
+  `الفيديو أكبر من حد واتساب (${limitMb} ميجا)، فاللينك فوق هو الطريق.`;
+
 export const socialReport = ({ profile, gap }) => {
   const platform = profile.platform === 'youtube' ? 'يوتيوب' : 'تيك توك';
   const heading = profile.name && profile.handle ? `${profile.name} (${profile.handle})` : profile.name || profile.handle || '';
@@ -185,6 +193,8 @@ export const socialReport = ({ profile, gap }) => {
     // YouTube's popular sort is the videos tab, not the channel's whole archive,
     // so the line says what it is instead of claiming the all-time top video.
     lines.push(`🔥 أعلى فيديو في القايمة: ${clip(profile.topVideo.title, 60)} — ${formatCount(profile.topVideo.views)} مشاهدة`);
+    if (profile.topVideo.about) lines.push(`🎯 بيتكلم عن: ${clip(profile.topVideo.about, 110)}`);
+    if (profile.topVideo.url) lines.push(`🔗 ${profile.topVideo.url}`);
   }
   if (Array.isArray(profile.advice) && profile.advice.length) {
     lines.push(`📈 ناقصك: ${profile.advice[0]}`);

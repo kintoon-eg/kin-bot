@@ -168,6 +168,65 @@ export function ageToDays(text) {
   return Number.isFinite(scale) ? Number(short[1]) * scale : null;
 }
 
+// The watch page for one video: what it is actually about, from the creator's
+// own description. The first sentence is enough for one line of the reply.
+export function parseYouTubeWatch(html) {
+  const page = String(html);
+  let description = '';
+  let title = '';
+  const player = page.match(/var ytInitialPlayerResponse = (\{.*?\});/s);
+  if (player) {
+    try {
+      const details = JSON.parse(player[1])?.videoDetails;
+      if (details) {
+        description = String(details.shortDescription || '');
+        title = String(details.title || '');
+      }
+    } catch {
+      // fall through to the description block below
+    }
+  }
+  // When the player is refused (no cookies, bot check) the description is still
+  // on the page inside the engagement panel, so read it from there.
+  if (!description) {
+    const block = page.match(/"attributedDescription":\{"content":"((?:[^"\\]|\\.)*)"/);
+    if (block) {
+      try {
+        description = JSON.parse(`"${block[1]}"`);
+      } catch {
+        description = block[1];
+      }
+    }
+  }
+  if (!description) return null;
+  // Most descriptions open with a call to action, a shop link or a row of
+  // hashtags. None of that says what the video is about, so those lines are
+  // skipped; if nothing else is there, the reply keeps the title and drops the
+  // line rather than dressing a promo up as a description.
+  const promo = /subscribe|follow me|follow us|اشترك|تابعني|تابعوني|download|shop now|merch|discord|instagram|tiktok|twitter|patreon|facebook|whatsapp|كوبون|خصم|حسابي|لينك/i;
+  const firstSentence =
+    description
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .find(
+        (line) =>
+          line.length >= 25 &&
+          !/^https?:\/\//i.test(line) &&
+          !/^#/.test(line) &&
+          !promo.test(line) &&
+          (line.match(/https?:\/\//g) || []).length <= 1 &&
+          !/^[\p{Emoji}\p{P}\s]+$/u.test(line),
+      ) || '';
+  return {
+    title,
+    description,
+    about: firstSentence
+      .split(/(?<=\.)\s+/)[0]
+      .replace(/\s+/g, ' ')
+      .trim(),
+  };
+}
+
 // Every card on a channel's video grid, in the order the page shows them, with
 // its view count and how old the upload is.
 export function parseYouTubeVideoList(html) {
@@ -527,6 +586,18 @@ async function youtubeProfile(id, fetchImpl) {
   const top = popular.error ? null : parseYouTubePopular(popular.html);
   if (top) {
     profile.topVideo = { title: top.title, views: top.views, url: top.url };
+  }
+  if (profile.topVideo?.url) {
+    // What the video is about, from its own watch page. One extra load, only
+    // when there is a video to describe.
+    const watchUrl = `https://www.youtube.com/watch?v=${(profile.topVideo.url.match(/youtu\.be\/([\w-]+)/) || [])[1] || ''}`;
+    if (/v=[\w-]+$/.test(watchUrl)) {
+      const watch = await getPage(watchUrl, fetchImpl).catch(() => ({ error: 'network' }));
+      if (!watch.error) {
+        const info = parseYouTubeWatch(watch.html);
+        if (info?.about) profile.topVideo.about = info.about;
+      }
+    }
   }
   const sample = recent.length ? recent : top ? top.titles.map((title) => ({ title })) : [];
   profile.contentLine = describeContent(sample.map((item) => item.title));
