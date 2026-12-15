@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMenu, MENU_CAPTION_LIMIT, MENU_TEXT, menuPlan } from '../src/menu.js';
+import { buildMenu, buildMenuExtra, MENU_CAPTION_LIMIT, MENU_EXTRA_TEXT, MENU_TEXT, menuPlan } from '../src/menu.js';
 import { createHandler } from '../src/handler.js';
 import { createRateLimiter } from '../src/rate-limit.js';
 
@@ -55,6 +55,21 @@ test('the block fits a WhatsApp caption again, after compacting the formatting',
   // both commands visible and nothing dropped.
   assert.ok(buildMenu().length <= MENU_CAPTION_LIMIT);
   assert.equal(buildMenu().length, 1022);
+});
+
+test('the new section sits below his block, in his shape, and does not touch it', () => {
+  const extra = buildMenuExtra();
+  assert.equal(extra, MENU_EXTRA_TEXT);
+  assert.ok(extra.includes('قسم الانبهار'));
+  assert.ok(extra.includes('.بحث') && extra.includes('.ايديت'));
+  const lines = extra.split('\n');
+  assert.match(lines[0], /^╭━━━〔 .+ .+ .+ 〕━━━╮$/u);
+  assert.match(lines.at(-1), /^╰━+╯$/u);
+  for (const line of lines.slice(1, -1)) assert.match(line, /^┃ .+ ➤ .+$/u);
+  // his block is still exactly what it was, and still fits on its own
+  assert.equal(buildMenu(), MENU_TEXT);
+  assert.equal(buildMenu().length, 1022);
+  assert.ok(extra.length < MENU_CAPTION_LIMIT);
 });
 
 test('the plan is a caption while the block fits, and media-then-text after', () => {

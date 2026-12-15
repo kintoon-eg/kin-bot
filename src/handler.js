@@ -9,7 +9,7 @@
 
 import { existsSync } from 'node:fs';
 import { COMMANDS, COMMAND_TRIGGERS, SECTIONS, parseCommand } from './commands.js';
-import { buildMenu, MENU_CAPTION_LIMIT, menuPlan } from './menu.js';
+import { buildMenu, buildMenuExtra, MENU_CAPTION_LIMIT, menuPlan } from './menu.js';
 import { decideDelivery } from './downloader.js';
 import { pickRound } from './characters.js';
 import { DEFAULT_CITY, currentLocalTime, fetchTimings, nextPrayer } from './prayer.js';
@@ -249,6 +249,9 @@ export function createHandler({
       recipientName: name,
       isGroup,
     });
+    // His block stays exactly as it is; the newer commands ride behind it in
+    // their own section, because the block itself is full to the caption limit.
+    const extra = buildMenuExtra();
 
     // The menu goes out as one interactive message: his video as the header and
     // the commands as a tappable list. If WhatsApp or the phone refuses that,
@@ -265,6 +268,7 @@ export function createHandler({
           }),
           quoted,
         });
+        if (extra) await reply(chatId, extra, quoted);
         return;
       } catch (err) {
         logger.warn(`interactive menu failed, falling back: ${err.message}`);
@@ -294,12 +298,16 @@ export function createHandler({
             quoted,
           });
         }
-        if (withCaption) return;
+        if (withCaption) {
+          if (extra) await reply(chatId, extra, quoted);
+          return;
+        }
       } catch (err) {
         logger.warn(`menu media failed, sending the text alone: ${err.message}`);
       }
     }
     await reply(chatId, menu, quoted);
+    if (extra) await reply(chatId, extra, quoted);
   }
 
   function clearGame(chatId) {
