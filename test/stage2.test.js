@@ -139,20 +139,6 @@ const dm = (text, overrides = {}) => ({
   ...overrides,
 });
 
-test('.اوامر sends his block unchanged, then the new section on its own', async () => {
-  const { handler, sent } = harness();
-  await handler(dm('.اوامر'));
-  const texts = sent.filter((s) => s.kind === 'text' || s.kind === 'image');
-  assert.ok(texts.length >= 2, 'two messages');
-  const first = texts[0].body || texts[0].caption || '';
-  const second = texts[1].body || texts[1].caption || '';
-  assert.match(first, /𝗞𝗜𝗡 𝗧𝗢𝗡/);
-  assert.ok(!first.includes('قسم الانبهار'), 'his block is untouched');
-  assert.match(second, /قسم الانبهار/);
-  assert.match(second, /\.بحث/);
-  assert.match(second, /\.ايديت/);
-});
-
 test('.اذان posts the day of prayer times for the default city', async () => {
   const { handler, sent } = harness();
   await handler(dm('.اذان'));

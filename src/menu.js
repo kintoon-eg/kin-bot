@@ -51,22 +51,6 @@ export const MENU_TEXT = [
   '💎✨ 𝗞𝗜𝗡 𝗧𝗢𝗡 • 𝗧𝗛𝗘 𝗞𝗜𝗡𝗚 ✨💎',
 ].join('\n');
 
-// Kin asked for a new section below his block rather than cutting any of his
-// lines: "قسم الانبهار", holding the two commands that arrived after the menu was
-// full. The block above is untouched and still goes out as it always has; this
-// one follows it as its own short message, drawn in his shape (the same box, the
-// same "┃ command ➤ what it does" lines).
-export const MENU_EXTRA_TEXT = [
-  '╭━━━〔 ✨ ⚡ قسم الانبهار ⚡ ✨ 〕━━━╮',
-  '┃ 🔎 .بحث ➤ متابعين ولايكات أي حساب',
-  '┃ 🎬 .ايديت ➤ إيديت شخصية فيديو جاهز',
-  '╰━━━━━━━━━━━━╯',
-].join('\n');
-
-export function buildMenuExtra() {
-  return MENU_EXTRA_TEXT;
-}
-
 export const MENU_CAPTION_LIMIT = 1024;
 
 export function buildMenu() {
