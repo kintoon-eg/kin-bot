@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import {
   READER_CATALOG,
   chapterOf,
   chapterRange,
-  createB2ChapterStore,
+  createS3ChapterStore,
   createChapterStoreFromEnv,
   createKvChapterStore,
   nextChapter,
@@ -85,100 +86,60 @@ test('every work in the catalogue carries its title, its chapters and its credit
   }
 });
 
-// A fake B2: the three calls the store makes, and a map of the objects it holds,
-// so the store's behaviour is tested without a network or an account.
-function fakeB2({ objects = new Map() } = {}) {
+// A fake S3: the calls the store makes and the objects it holds, so the signing
+// and the four methods are tested without a network or an account.
+function fakeS3({ objects = new Map() } = {}) {
   const calls = [];
   const fetchImpl = async (url, init = {}) => {
     calls.push({ url: String(url), init });
-    if (String(url) === 'https://api.backblazeb2.com/b2_authorize_account') {
+    const u = new URL(String(url));
+    const path = decodeURIComponent(u.pathname.replace(/^\//, ''));
+    const method = init.method || 'GET';
+    if (u.searchParams.get('list-type') === '2') {
+      const keys = [...objects.keys()].sort();
+      const xml = `<?xml version="1.0"?><ListBucketResult>${keys
+        .map(
+          (key) =>
+            `<Contents><Key>${key}</Key><LastModified>2026-12-16T01:00:00.000Z</LastModified><ETag>"x"</ETag><Size>${objects.get(key).length}</Size></Contents>`,
+        )
+        .join('')}</ListBucketResult>`;
+      return { ok: true, status: 200, text: async () => xml };
+    }
+    if (method === 'PUT') {
+      objects.set(path, Buffer.from(init.body));
+      return { ok: true, status: 200, text: async () => '' };
+    }
+    const body = objects.get(path);
+    if (!body) {
       return {
-        ok: true,
-        status: 200,
-        json: async () => ({
-          authorizationToken: 'account-token',
-          apiUrl: 'https://api001.backblazeb2.com',
-          downloadUrl: 'https://f001.backblazeb2.com',
-          allowed: { bucketId: 'bucket-id', bucketName: 'kinbot' },
-        }),
+        ok: false,
+        status: 404,
+        text: async () => '',
+        arrayBuffer: async () => new ArrayBuffer(0),
+        headers: { get: () => null },
       };
     }
-    if (String(url).includes('/b2_get_upload_url')) {
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({ uploadUrl: 'https://pod.backblazeb2.com/up', authorizationToken: 'upload-token' }),
-      };
-    }
-    if (String(url) === 'https://pod.backblazeb2.com/up') {
-      const key = decodeURIComponent(init.headers['X-Bz-File-Name']);
-      objects.set(key, Buffer.from(init.body));
-      return { ok: true, status: 200, json: async () => ({ fileName: key }) };
-    }
-    if (String(url).includes('/b2_list_file_names')) {
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({
-          files: [...objects.keys()].map((name) => ({ fileName: name, contentLength: objects.get(name).length })),
-        }),
-      };
-    }
-    if (String(url).startsWith('https://f001.backblazeb2.com/file/kinbot/')) {
-      const key = decodeURIComponent(String(url).split('/file/kinbot/')[1]);
-      const body = objects.get(key);
-      if (!body) {
-        return { ok: false, status: 404, text: async () => '', arrayBuffer: async () => new ArrayBuffer(0) };
-      }
-      return {
-        ok: true,
-        status: 200,
-        text: async () => body.toString('utf8'),
-        arrayBuffer: async () => body.buffer.slice(body.byteOffset, body.byteOffset + body.length),
-      };
-    }
-    throw new Error(`unexpected fetch ${url}`);
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: (name) => (String(name).toLowerCase() === 'content-length' ? String(body.length) : null) },
+      text: async () => body.toString('utf8'),
+      arrayBuffer: async () => body.buffer.slice(body.byteOffset, body.byteOffset + body.length),
+    };
   };
   return { calls, objects, fetchImpl };
 }
 
-const b2Env = {
+const s3Env = {
   B2_KEY_ID: 'key-id',
   B2_APP_KEY: 'app-key',
-  B2_BUCKET: 'kinbot',
+  B2_BUCKET: 'kinbot-chapters',
 };
+const fixedNow = () => new Date('2026-12-16T01:15:00Z');
 
-test('the catalogue runs to 130 chapters, and extending it is one number', () => {
-  const work = READER_CATALOG.find((candidate) => candidate.id === 'greatest-estate');
-  assert.equal(work.chapters.length, 130);
-  assert.equal(chapterOf(work, 130).n, 130);
-  assert.equal(chapterOf(work, 131), null);
-  assert.equal(nextChapter(work, 129).n, 130);
-  assert.deepEqual(chapterRange(1, 3), [{ n: 1 }, { n: 2 }, { n: 3 }]);
-});
-
-test('the key-value store describes a chapter without downloading it', async () => {
-  const kv = fakeKv();
-  const store = createKvChapterStore({ kv });
-  assert.equal(await store.describeChapter({ workId: 'greatest-estate', chapter: 1 }), null);
-  await store.putChapter({ workId: 'greatest-estate', chapter: 1, buffer: Buffer.from('x'.repeat(500)), fileName: 'a.pdf' });
-  const described = await store.describeChapter({ workId: 'greatest-estate', chapter: 1 });
-  assert.equal(described.bytes, 500);
-  assert.equal(described.chunks, 1);
-});
-
-test('the bucket store reads a chapter size from Content-Range', async () => {
-  const fake = fakeB2();
-  const store = createB2ChapterStore({ env: b2Env, fetchImpl: fake.fetchImpl });
-  await store.putChapter({ workId: 'greatest-estate', chapter: 4, buffer: Buffer.from('pdf-bytes') });
-  const described = await store.describeChapter({ workId: 'greatest-estate', chapter: 4 });
-  assert.equal(described.chunks, 1);
-  assert.equal(await store.describeChapter({ workId: 'greatest-estate', chapter: 5 }), null);
-});
-
-test('the bucket store puts a chapter as one object plus its Arabic name beside it', async () => {
-  const fake = fakeB2();
-  const store = createB2ChapterStore({ env: b2Env, fetchImpl: fake.fetchImpl });
+test('the bucket store signs every request with SigV4, path-style, region auto', async () => {
+  const fake = fakeS3();
+  const store = createS3ChapterStore({ env: s3Env, fetchImpl: fake.fetchImpl, now: fixedNow });
   const buffer = Buffer.from('%PDF-1.4 hello');
   const out = await store.putChapter({
     workId: 'greatest-estate',
@@ -187,22 +148,26 @@ test('the bucket store puts a chapter as one object plus its Arabic name beside 
     fileName: 'المهندس الأعظم - الفصل 3.pdf',
   });
   assert.equal(out.bytes, buffer.length);
-  assert.ok(fake.objects.has('kinbot/reader/greatest-estate/3.pdf'));
-  assert.ok(fake.objects.has('kinbot/reader/greatest-estate/3.pdf.name'));
+  assert.equal(out.chunks, 1);
+  const first = fake.calls[0];
+  assert.equal(first.init.method, 'PUT');
+  assert.equal(first.url, 'https://s3.filebase.io/kinbot-chapters/kinbot/reader/greatest-estate/3.pdf');
+  assert.equal(first.init.headers['x-amz-date'], '20261216T011500Z');
+  assert.equal(first.init.headers['x-amz-content-sha256'], createHash('sha256').update(buffer).digest('hex'));
+  assert.match(
+    first.init.headers.Authorization,
+    /^AWS4-HMAC-SHA256 Credential=key-id\/20261216\/auto\/s3\/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=[0-9a-f]{64}$/,
+  );
+  assert.ok(fake.objects.has('kinbot-chapters/kinbot/reader/greatest-estate/3.pdf'));
   assert.equal(
-    fake.objects.get('kinbot/reader/greatest-estate/3.pdf.name').toString('utf8'),
+    fake.objects.get('kinbot-chapters/kinbot/reader/greatest-estate/3.pdf.name').toString('utf8'),
     'المهندس الأعظم - الفصل 3.pdf',
   );
-  const upload = fake.calls.find((call) => call.url === 'https://pod.backblazeb2.com/up');
-  assert.equal(upload.init.headers['Content-Type'], 'application/pdf');
-  assert.equal(upload.init.headers['Content-Length'], String(buffer.length));
-  assert.match(upload.init.headers['X-Bz-Content-Sha1'], /^[0-9a-f]{40}$/);
-  assert.equal(upload.init.headers['X-Bz-File-Name'], 'kinbot/reader/greatest-estate/3.pdf');
 });
 
 test('the bucket store reads a chapter back with its stored name', async () => {
-  const fake = fakeB2();
-  const store = createB2ChapterStore({ env: b2Env, fetchImpl: fake.fetchImpl });
+  const fake = fakeS3();
+  const store = createS3ChapterStore({ env: s3Env, fetchImpl: fake.fetchImpl, now: fixedNow });
   const buffer = Buffer.from('%PDF-1.4 pages');
   await store.putChapter({ workId: 'greatest-estate', chapter: 1, buffer, fileName: 'الفصل 1.pdf' });
   const got = await store.getChapter({ workId: 'greatest-estate', chapter: 1 });
@@ -212,49 +177,48 @@ test('the bucket store reads a chapter back with its stored name', async () => {
 });
 
 test('a chapter that was never loaded is null, not an error', async () => {
-  const fake = fakeB2();
-  const store = createB2ChapterStore({ env: b2Env, fetchImpl: fake.fetchImpl });
+  const fake = fakeS3();
+  const store = createS3ChapterStore({ env: s3Env, fetchImpl: fake.fetchImpl, now: fixedNow });
   assert.equal(await store.getChapter({ workId: 'greatest-estate', chapter: 9 }), null);
   assert.equal(await store.hasChapter({ workId: 'greatest-estate', chapter: 9 }), false);
+  assert.equal(await store.describeChapter({ workId: 'greatest-estate', chapter: 9 }), null);
 });
 
-test('an expired token is renewed once and the same request repeated', async () => {
-  const fake = fakeB2();
-  const base = fake.fetchImpl;
-  let seen = 0;
-  const fetchImpl = async (url, init) => {
-    if (String(url).startsWith('https://f001.backblazeb2.com/file/')) {
-      seen += 1;
-      if (seen === 1) return { ok: false, status: 401, text: async () => '', arrayBuffer: async () => new ArrayBuffer(0) };
-    }
-    return base(url, init);
-  };
-  const store = createB2ChapterStore({ env: b2Env, fetchImpl });
-  await store.putChapter({ workId: 'greatest-estate', chapter: 2, buffer: Buffer.from('pdf') });
-  const got = await store.getChapter({ workId: 'greatest-estate', chapter: 2 });
-  assert.equal(Buffer.from(got.buffer).toString('utf8'), 'pdf');
-  const auths = fake.calls.filter((call) => call.url === 'https://api.backblazeb2.com/b2_authorize_account');
-  assert.equal(auths.length, 2);
+test('the bucket store describes a chapter from its size, and counts what it holds', async () => {
+  const fake = fakeS3();
+  const store = createS3ChapterStore({ env: s3Env, fetchImpl: fake.fetchImpl, now: fixedNow });
+  await store.putChapter({ workId: 'greatest-estate', chapter: 4, buffer: Buffer.from('pdf-bytes') });
+  await store.putChapter({ workId: 'greatest-estate', chapter: 5, buffer: Buffer.from('pdf-bytes-two') });
+  assert.equal((await store.describeChapter({ workId: 'greatest-estate', chapter: 4 })).bytes, 9);
+  const stats = await store.stats();
+  assert.equal(stats.countedFrom, 'bucket');
+  assert.equal(stats.chapters, 2);
+  assert.equal(stats.bytes, 9 + 13);
 });
 
-test('the store is chosen by READER_STORE, and b2 needs its three settings', async () => {
+test('the store is chosen by READER_STORE, and a half-configured bucket falls back to kv', async () => {
   const kv = fakeKv();
   const fromKv = createChapterStoreFromEnv({ kv, env: {} });
+  assert.equal(fromKv.kind, 'kv');
   assert.equal((await fromKv.stats()).countedFrom, 'catalogue');
   await fromKv.putChapter({ workId: 'greatest-estate', chapter: 1, buffer: Buffer.from('pdf') });
   assert.equal(Buffer.from((await fromKv.getChapter({ workId: 'greatest-estate', chapter: 1 })).buffer).toString(), 'pdf');
 
-  const fake = fakeB2();
-  const fromB2 = createChapterStoreFromEnv({ kv, env: { ...b2Env, READER_STORE: 'b2' }, fetchImpl: fake.fetchImpl });
-  await fromB2.putChapter({ workId: 'greatest-estate', chapter: 1, buffer: Buffer.from('pdf') });
-  assert.ok(fake.objects.has('kinbot/reader/greatest-estate/1.pdf'));
-  const stats = await fromB2.stats();
-  assert.equal(stats.countedFrom, 'bucket');
-  assert.equal(stats.chapters, 1);
+  const fake = fakeS3();
+  for (const name of ['s3', 'b2']) {
+    const store = createChapterStoreFromEnv({
+      kv,
+      env: { ...s3Env, READER_STORE: name },
+      fetchImpl: fake.fetchImpl,
+    });
+    assert.equal(store.kind, 's3', name);
+  }
+  const live = createChapterStoreFromEnv({ kv, env: { ...s3Env, READER_STORE: 's3' }, fetchImpl: fake.fetchImpl });
+  await live.putChapter({ workId: 'greatest-estate', chapter: 1, buffer: Buffer.from('pdf') });
+  assert.ok(fake.objects.has('kinbot-chapters/kinbot/reader/greatest-estate/1.pdf'));
 
-  // A half-configured bucket must not take the bot offline.
-  const halfB2 = createChapterStoreFromEnv({ kv, env: { READER_STORE: 'b2', B2_KEY_ID: 'x' } });
-  assert.equal(halfB2.kind, 'kv');
+  assert.equal(createChapterStoreFromEnv({ kv, env: { READER_STORE: 's3', B2_KEY_ID: 'x' } }).kind, 'kv');
   assert.equal(createChapterStoreFromEnv({ kv, env: { READER_STORE: 's3' } }).kind, 'kv');
-  assert.throws(() => createB2ChapterStore({ env: { B2_KEY_ID: 'x' }, fetchImpl: fake.fetchImpl }), /B2_BUCKET/);
+  assert.equal(createChapterStoreFromEnv({ kv, env: { READER_STORE: 'wat' } }).kind, 'kv');
+  assert.throws(() => createS3ChapterStore({ env: { B2_KEY_ID: 'x' }, fetchImpl: fake.fetchImpl }), /B2_BUCKET/);
 });

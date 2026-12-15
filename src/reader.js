@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 
 // The chapter reader: a catalogue of works, their chapters, and where each
 // person stopped.
@@ -24,7 +24,7 @@ export const READER_CATALOG = [
     credit: 'الترجمة: MangaMaster33 / MangaOnyx',
     // Chapters are declared here; the pages live in the store, never in the repo.
     // One range, so chapter 104 is a single number and not a hundred lines.
-    chapters: chapterRange(1, 130),
+    chapters: chapterRange(1, 210),
   },
 ];
 
@@ -127,99 +127,81 @@ export async function writeProgress({ kv, userId, workId, chapter }) {
 }
 
 // ---------------------------------------------------------------------------
-// The bucket store: Backblaze B2 through its own API, so the bot needs no new
-// dependency. Only the four methods above are implemented, which is what lets
-// the reader stop caring where the pages live.
+// The bucket store: any S3-compatible bucket (Filebase today), signed with
+// SigV4 by hand so the bot still needs no new dependency. Only the four methods
+// above are implemented, which is what lets the reader stop caring where the
+// pages live.
 //
 // A chapter is one object, kinbot/reader/<workId>/<chapter>.pdf. Its Arabic
-// file name cannot ride in B2 file info (that is ASCII only), so it is a small
+// file name cannot ride in S3 metadata (that is ASCII only), so it is a small
 // sidecar object beside it, <chapter>.pdf.name.
 
-const B2_AUTH_URL = 'https://api.backblazeb2.com';
-const sha1Hex = (buffer) => createHash('sha1').update(buffer).digest('hex');
+const sha256Hex = (data) => createHash('sha256').update(data).digest('hex');
+const hmac = (key, data) => createHmac('sha256', key).update(data).digest();
 const urlKey = (key) => key.split('/').map(encodeURIComponent).join('/');
+const amzDateOf = (date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
-export function createB2ChapterStore({
+export function createS3ChapterStore({
   env = process.env,
   fetchImpl = globalThis.fetch,
+  now = () => new Date(),
   prefix = 'kinbot/reader',
-  keyId = String(env.B2_KEY_ID || '').trim(),
-  appKey = String(env.B2_APP_KEY || '').trim(),
-  bucketName = String(env.B2_BUCKET || '').trim(),
-  bucketId = String(env.B2_BUCKET_ID || '').trim(),
+  accessKey = String(env.B2_KEY_ID || '').trim(),
+  secretKey = String(env.B2_APP_KEY || '').trim(),
+  bucket = String(env.B2_BUCKET || '').trim(),
+  endpoint = String(env.B2_ENDPOINT || 'https://s3.filebase.io').trim().replace(/\/+$/, ''),
+  region = String(env.B2_REGION || 'auto').trim() || 'auto',
 } = {}) {
-  if (!keyId || !appKey || !bucketName) {
-    throw new Error('READER_STORE=b2 needs B2_KEY_ID, B2_APP_KEY and B2_BUCKET');
+  if (!accessKey || !secretKey || !bucket) {
+    throw new Error('READER_STORE=s3 needs B2_KEY_ID, B2_APP_KEY and B2_BUCKET');
   }
-  let auth = null;
+  const host = new URL(endpoint).host;
   const objectKey = (workId, chapter) => `${prefix}/${workId}/${chapter}.pdf`;
 
-  async function authorise(force = false) {
-    if (auth && !force) return auth;
-    const res = await fetchImpl(`${B2_AUTH_URL}/b2_authorize_account`, {
+  function signingKey(dateStamp) {
+    return hmac(hmac(hmac(hmac(`AWS4${secretKey}`, dateStamp), region), 's3'), 'aws4_request');
+  }
+
+  // One signed request. Path-style, so the bucket is the first path segment,
+  // which is what Filebase and the other S3 clones expect.
+  async function send({ method, key = '', query = '', body = null, headers = {} }) {
+    const canonicalUri = `/${bucket}${key ? `/${urlKey(key)}` : ''}`;
+    const payloadHash = sha256Hex(body || Buffer.alloc(0));
+    const amzDate = amzDateOf(now());
+    const dateStamp = amzDate.slice(0, 8);
+    const canonicalHeaders = `host:${host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`;
+    const signedHeaders = 'host;x-amz-content-sha256;x-amz-date';
+    const canonicalRequest = [
+      method,
+      canonicalUri,
+      query,
+      canonicalHeaders,
+      signedHeaders,
+      payloadHash,
+    ].join('\n');
+    const scope = `${dateStamp}/${region}/s3/aws4_request`;
+    const signature = hmac(
+      signingKey(dateStamp),
+      ['AWS4-HMAC-SHA256', amzDate, scope, sha256Hex(canonicalRequest)].join('\n'),
+    ).toString('hex');
+    return fetchImpl(`${endpoint}${canonicalUri}${query ? `?${query}` : ''}`, {
+      method,
       headers: {
-        Authorization: `Basic ${Buffer.from(`${keyId}:${appKey}`).toString('base64')}`,
+        ...headers,
+        Authorization: `AWS4-HMAC-SHA256 Credential=${accessKey}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,
+        'x-amz-content-sha256': payloadHash,
+        'x-amz-date': amzDate,
       },
+      body: body || undefined,
     });
-    if (!res.ok) throw new Error(`b2 authorize failed (${res.status})`);
-    const body = await res.json();
-    const allowed = body.allowed || {};
-    const id = bucketId || allowed.bucketId || '';
-    if (!id) throw new Error('b2 bucket id unknown: set B2_BUCKET_ID');
-    auth = {
-      token: body.authorizationToken,
-      apiUrl: body.apiUrl,
-      downloadUrl: body.downloadUrl,
-      bucketId: id,
-      bucketName: allowed.bucketName || bucketName,
-    };
-    return auth;
   }
 
-  // Every call carries the account token, and a 401 means it expired: authorise
-  // once more and repeat the same request, exactly once.
-  async function signed(urlFor, initFor) {
-    let a = await authorise();
-    let res = await fetchImpl(urlFor(a), initFor(a));
-    if (res.status === 401) {
-      a = await authorise(true);
-      res = await fetchImpl(urlFor(a), initFor(a));
-    }
-    return { res, auth: a };
-  }
-
-  async function upload(key, body, contentType) {
-    const { res } = await signed(
-      (a) => `${a.apiUrl}/b2_get_upload_url?bucketId=${encodeURIComponent(a.bucketId)}`,
-      (a) => ({ headers: { Authorization: a.token } }),
-    );
-    if (!res.ok) throw new Error(`b2 upload url failed (${res.status})`);
-    const { uploadUrl, authorizationToken } = await res.json();
-    const put = await fetchImpl(uploadUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: authorizationToken,
-        'X-Bz-File-Name': urlKey(key),
-        'Content-Type': contentType,
-        'Content-Length': String(body.length),
-        'X-Bz-Content-Sha1': sha1Hex(body),
-      },
-      body,
-    });
-    if (!put.ok) throw new Error(`b2 upload failed (${put.status})`);
-    return put.json().catch(() => ({}));
-  }
-
-  async function download(key, init = {}) {
-    return signed(
-      (a) => `${a.downloadUrl}/file/${encodeURIComponent(a.bucketName)}/${urlKey(key)}`,
-      (a) => ({ ...init, headers: { Authorization: a.token, ...(init.headers || {}) } }),
-    );
-  }
+  const put = (key, body, contentType) =>
+    send({ method: 'PUT', key, body, headers: { 'Content-Type': contentType } });
 
   async function readName(workId, chapter) {
     try {
-      const { res } = await download(`${objectKey(workId, chapter)}.name`);
+      const res = await send({ method: 'GET', key: `${objectKey(workId, chapter)}.name` });
       if (!res.ok) return '';
       return (await res.text()).trim();
     } catch {
@@ -228,24 +210,26 @@ export function createB2ChapterStore({
   }
 
   return {
-    kind: 'b2',
+    kind: 's3',
     async putChapter({ workId, chapter, buffer, fileName = '' }) {
       if (!buffer?.length) throw new Error('empty chapter');
-      await upload(objectKey(workId, chapter), buffer, 'application/pdf');
+      const written = await put(objectKey(workId, chapter), buffer, 'application/pdf');
+      if (!written.ok) throw new Error(`s3 upload failed (${written.status})`);
       if (fileName) {
-        await upload(
+        const side = await put(
           `${objectKey(workId, chapter)}.name`,
           Buffer.from(fileName, 'utf8'),
           'text/plain; charset=utf-8',
         );
+        if (!side.ok) throw new Error(`s3 name upload failed (${side.status})`);
       }
       return { bytes: buffer.length, chunks: 1 };
     },
 
     async getChapter({ workId, chapter }) {
-      const { res } = await download(objectKey(workId, chapter));
+      const res = await send({ method: 'GET', key: objectKey(workId, chapter) });
       if (res.status === 404) return null;
-      if (!res.ok) throw new Error(`b2 download failed (${res.status})`);
+      if (!res.ok) throw new Error(`s3 download failed (${res.status})`);
       const buffer = Buffer.from(await res.arrayBuffer());
       if (!buffer.length) return null;
       const fileName = await readName(workId, chapter);
@@ -253,51 +237,46 @@ export function createB2ChapterStore({
     },
 
     async hasChapter({ workId, chapter }) {
-      const { res } = await download(objectKey(workId, chapter), { headers: { Range: 'bytes=0-0' } });
-      return res.status === 200 || res.status === 206;
+      const res = await send({ method: 'HEAD', key: objectKey(workId, chapter) });
+      return res.ok;
     },
 
     async describeChapter({ workId, chapter }) {
-      const { res } = await download(objectKey(workId, chapter), { headers: { Range: 'bytes=0-0' } });
-      if (res.status !== 200 && res.status !== 206) return null;
-      // One byte asked for, the total comes back in Content-Range: bytes 0-0/8664287.
-      const range = String(res.headers?.get?.('content-range') || '');
-      const total = Number(range.split('/')[1] || 0);
-      return { bytes: total > 0 ? total : null, chunks: 1 };
+      const res = await send({ method: 'HEAD', key: objectKey(workId, chapter) });
+      if (!res.ok) return null;
+      const length = Number(res.headers?.get?.('content-length') || 0);
+      return { bytes: length > 0 ? length : null, chunks: 1 };
     },
 
     async stats() {
-      const { res } = await signed(
-        (a) => `${a.apiUrl}/b2_list_file_names`,
-        (a) => ({
-          method: 'POST',
-          headers: { Authorization: a.token, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ bucketId: a.bucketId, prefix: `${prefix}/`, maxFileCount: 1000 }),
-        }),
-      );
-      if (!res.ok) throw new Error(`b2 list failed (${res.status})`);
-      const body = await res.json();
-      const chapters = (body.files || []).filter((file) => file.fileName.endsWith('.pdf'));
+      const query = `list-type=2&max-keys=1000&prefix=${encodeURIComponent(`${prefix}/`)}`;
+      const res = await send({ method: 'GET', query });
+      if (!res.ok) throw new Error(`s3 list failed (${res.status})`);
+      const text = await res.text();
+      const entries = [...text.matchAll(/<Key>([^<]+)<\/Key>\s*<LastModified>[^<]*<\/LastModified>\s*<ETag>[^<]*<\/ETag>\s*<Size>(\d+)<\/Size>/g)];
+      const chapters = entries.filter((match) => match[1].endsWith('.pdf'));
       return {
         chapters: chapters.length,
-        bytes: chapters.reduce((sum, f) => sum + (f.contentLength || 0), 0),
+        bytes: chapters.reduce((sum, match) => sum + Number(match[2]), 0),
         countedFrom: 'bucket',
       };
     },
   };
 }
 
-// READER_STORE picks the store: `kv` (the Upstash pilot, the default) or `b2`.
-// Nothing else changes, which is the point of the interface above.
+// READER_STORE picks the store: `kv` (the pilot, the default) or `s3` for any
+// S3-compatible bucket. `b2` is accepted as another name for the same S3 path,
+// because the bucket settings are still called B2_* and an old instruction that
+// says READER_STORE=b2 must not land the chapters in a store that is gone.
 export function createChapterStoreFromEnv({ kv, env = process.env, fetchImpl = globalThis.fetch } = {}) {
   const wanted = String(env.READER_STORE || 'kv').trim().toLowerCase();
-  if (wanted === 'b2') {
+  if (wanted === 's3' || wanted === 'b2') {
     try {
-      return createB2ChapterStore({ env, fetchImpl });
+      return createS3ChapterStore({ env, fetchImpl });
     } catch (err) {
       // A missing setting must not take the bot offline: the pilot store still
       // works, so fall back and say so loudly enough to fix it from the log.
-      console.error(`reader: b2 misconfigured (${err.message}); falling back to kv`);
+      console.error(`reader: s3 misconfigured (${err.message}); falling back to kv`);
       return createKvChapterStore({ kv });
     }
   }
