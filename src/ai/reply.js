@@ -25,7 +25,7 @@ export function shouldAnswer({ text, mentionedBot = false, repliedToBot = false,
 
 // What to send the model: the system rules, a few turns of the conversation in
 // this chat, then the message itself with the mention text taken out.
-export function buildMessages({ text, history = [], senderName = '', system = SYSTEM_PROMPT }) {
+export function buildMessages({ text, history = [], senderName = '' }) {
   const turns = history.slice(-AI_HISTORY_TURNS).map((turn) => ({
     role: turn.role === 'assistant' ? 'assistant' : 'user',
     content: String(turn.text || '').slice(0, 500),
@@ -37,7 +37,7 @@ export function buildMessages({ text, history = [], senderName = '', system = SY
     .trim()
     .slice(0, 800);
   return [
-    { role: 'system', content: system },
+    { role: 'system', content: SYSTEM_PROMPT },
     ...turns,
     { role: 'user', content: who ? `${who}: ${clean}` : clean },
   ];
@@ -88,7 +88,6 @@ export async function answerWithModel({
   text,
   history = [],
   senderName = '',
-  system = SYSTEM_PROMPT,
   fetchImpl = fetch,
   onModelFail = null,
   onAnswer = null,
@@ -97,7 +96,7 @@ export async function answerWithModel({
   try {
     const raw = await askModel(
       provider,
-      { messages: buildMessages({ text, history, senderName, system }), maxTokens: AI_MAX_TOKENS, timeoutMs: AI_TIMEOUT_MS },
+      { messages: buildMessages({ text, history, senderName }), maxTokens: AI_MAX_TOKENS, timeoutMs: AI_TIMEOUT_MS },
       { fetchImpl, onModelFail, onAnswer },
     );
     const reply = clampReply(raw);
