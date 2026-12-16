@@ -2,7 +2,24 @@
 // only thing that keeps it safe is that every path segment is checked and the
 // object key is rebuilt from the catalogue, never from the URL.
 
+import { readFile } from 'node:fs/promises';
 import { READER_CATALOG, parseChapterPath } from './reader.js';
+
+// Anime is not stored as chapters, so its two JSON files live in the repo and are
+// served exactly as they are written: one entry in anime.json plus one episodes
+// file per work is all a second anime needs.
+const ANIME_INDEX = new URL('../assets/anime/anime.json', import.meta.url);
+const animeEpisodesFile = (id) => new URL(`../assets/anime/${id}/episodes.json`, import.meta.url);
+
+async function readJsonFile(url) {
+  try {
+    const text = await readFile(url, 'utf8');
+    JSON.parse(text); // never serve a file that is not valid JSON
+    return text;
+  } catch {
+    return null;
+  }
+}
 
 const CACHE_IMMUTABLE = 'public, max-age=31536000, immutable';
 const CACHE_SHORT = 'public, max-age=300';
@@ -94,6 +111,14 @@ export async function handleReaderPublic({ req, res, url, store, base }) {
     return true;
   };
 
+  // The anime index, served from the repo file rather than generated.
+  if (pathname === '/reader/anime.json') {
+    const body = await readJsonFile(ANIME_INDEX);
+    if (!body) return missing();
+    sendJson(res, 200, body, CACHE_SHORT);
+    return true;
+  }
+
   if (pathname === '/reader/catalog.json') {
     const works = [];
     for (const work of READER_CATALOG) {
@@ -107,6 +132,27 @@ export async function handleReaderPublic({ req, res, url, store, base }) {
   const rest = pathname.slice('/reader/'.length);
   const parts = rest.split('/');
   if (parts.length !== 2) return missing();
+
+  // An anime's episodes file is a repo file too, and only an id that is listed in
+  // anime.json can name one, so the segment can never reach another path.
+  if (parts[1] === 'episodes.json' && WORK_ID.test(parts[0])) {
+    const index = await readJsonFile(ANIME_INDEX);
+    if (index) {
+      let anime = [];
+      try {
+        anime = JSON.parse(index);
+      } catch {
+        anime = [];
+      }
+      if (Array.isArray(anime) && anime.some((entry) => entry.id === parts[0])) {
+        const body = await readJsonFile(animeEpisodesFile(parts[0]));
+        if (!body) return missing();
+        sendJson(res, 200, body, CACHE_SHORT);
+        return true;
+      }
+    }
+  }
+
   const work = workOrNull(parts[0]);
   if (!work) return missing();
 
