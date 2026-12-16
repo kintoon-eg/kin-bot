@@ -88,6 +88,7 @@ function sendJson(res, status, body, cache = 'no-store') {
 function sendPdf(res, { req, buffer, workId, chapter }) {
   const total = buffer.length;
   const headers = {
+    ...CORS,
     'Content-Type': 'application/pdf',
     'Cache-Control': CACHE_IMMUTABLE,
     'Accept-Ranges': 'bytes',
@@ -193,6 +194,7 @@ export async function handleReaderPublic({ req, res, url, store, base }) {
       }
       if (!image?.length) return missing();
       res.writeHead(200, {
+        ...CORS,
         'Content-Type': 'image/jpeg',
         'Cache-Control': CACHE_IMMUTABLE,
         'Content-Length': String(image.length),
@@ -209,6 +211,7 @@ export async function handleReaderPublic({ req, res, url, store, base }) {
     const poster = await store.getPoster({ workId: work.id }).catch(() => null);
     if (!poster?.buffer?.length) return missing();
     res.writeHead(200, {
+      ...CORS,
       'Content-Type': poster.contentType || 'image/jpeg',
       'Cache-Control': CACHE_IMMUTABLE,
       'Content-Length': String(poster.buffer.length),
