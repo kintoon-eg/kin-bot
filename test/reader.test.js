@@ -304,8 +304,13 @@ test('the anime files in the repo are valid JSON with the shapes the app parses'
   assert.equal(entry.id, 'shiotaiou-no-satou-san');
   assert.equal(entry.episodes_count, 11);
   assert.equal(entry.release_year, 2026);
+  assert.equal(entry.image, 'https://kin-bot-3tv9.onrender.com/reader/shiotaiou-no-satou-san/poster.jpg');
   assert.match(entry.title_ar, /ساتو/);
   assert.match(entry.story, /كوهارو ساتو/);
+  const poster = await readFile(new URL('../assets/anime/shiotaiou-no-satou-san/poster.jpg', import.meta.url));
+  assert.ok(poster.length > 10000, 'the poster is in the repo');
+  assert.equal(poster[0], 0xff);
+  assert.equal(poster[1], 0xd8);
   const episodes = JSON.parse(
     await readFile(new URL('../assets/anime/shiotaiou-no-satou-san/episodes.json', import.meta.url), 'utf8'),
   );

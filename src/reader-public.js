@@ -11,6 +11,17 @@ import { READER_CATALOG, parseChapterPath } from './reader.js';
 const ANIME_INDEX = new URL('../assets/anime/anime.json', import.meta.url);
 const animeEpisodesFile = (id) => new URL(`../assets/anime/${id}/episodes.json`, import.meta.url);
 
+async function isAnimeId(id) {
+  const index = await readJsonFile(ANIME_INDEX);
+  if (!index) return false;
+  try {
+    const list = JSON.parse(index);
+    return Array.isArray(list) && list.some((entry) => entry.id === id);
+  } catch {
+    return false;
+  }
+}
+
 async function readJsonFile(url) {
   try {
     const text = await readFile(url, 'utf8');
@@ -133,23 +144,34 @@ export async function handleReaderPublic({ req, res, url, store, base }) {
   const parts = rest.split('/');
   if (parts.length !== 2) return missing();
 
-  // An anime's episodes file is a repo file too, and only an id that is listed in
-  // anime.json can name one, so the segment can never reach another path.
-  if (parts[1] === 'episodes.json' && WORK_ID.test(parts[0])) {
-    const index = await readJsonFile(ANIME_INDEX);
-    if (index) {
-      let anime = [];
-      try {
-        anime = JSON.parse(index);
-      } catch {
-        anime = [];
-      }
-      if (Array.isArray(anime) && anime.some((entry) => entry.id === parts[0])) {
-        const body = await readJsonFile(animeEpisodesFile(parts[0]));
+  // An anime's own files are repo files, and only an id listed in anime.json can
+  // name one, so the segment can never reach another path.
+  if (WORK_ID.test(parts[0]) && (parts[1] === 'episodes.json' || parts[1] === 'poster.jpg')) {
+    if (await isAnimeId(parts[0])) {
+      const file =
+        parts[1] === 'episodes.json'
+          ? animeEpisodesFile(parts[0])
+          : new URL(`../assets/anime/${parts[0]}/poster.jpg`, import.meta.url);
+      if (parts[1] === 'episodes.json') {
+        const body = await readJsonFile(file);
         if (!body) return missing();
         sendJson(res, 200, body, CACHE_SHORT);
         return true;
       }
+      let image = null;
+      try {
+        image = await readFile(file);
+      } catch {
+        image = null;
+      }
+      if (!image?.length) return missing();
+      res.writeHead(200, {
+        'Content-Type': 'image/jpeg',
+        'Cache-Control': CACHE_IMMUTABLE,
+        'Content-Length': String(image.length),
+      });
+      res.end(req.method === 'HEAD' ? undefined : image);
+      return true;
     }
   }
 
