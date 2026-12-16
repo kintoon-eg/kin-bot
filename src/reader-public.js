@@ -36,6 +36,10 @@ const CACHE_IMMUTABLE = 'public, max-age=31536000, immutable';
 const CACHE_SHORT = 'public, max-age=300';
 const WORK_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const NOT_FOUND = JSON.stringify({ ok: false, error: 'not found' });
+const CATALOG_TTL_MS = 60_000;
+// The catalogue is the first thing the app asks for, so its answer is kept for a
+// minute in memory: the first byte after a wake-up must not wait on the bucket.
+const catalogCache = { body: null, at: 0 };
 
 const workOrNull = (id) => (WORK_ID.test(String(id || '')) ? READER_CATALOG.find((work) => work.id === id) || null : null);
 
@@ -66,8 +70,14 @@ export function episodesList({ work, base, numbers }) {
 
 const etagFor = (workId, chapter, bytes) => `"${workId}-${chapter}-${bytes}"`;
 
+// The app may be a WebView, and a WebView fetch is subject to CORS, so every
+// public response carries the permissive header. Nothing here is private: the
+// whole namespace is public by design.
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS' };
+
 function sendJson(res, status, body, cache = 'no-store') {
   res.writeHead(status, {
+    ...CORS,
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': cache,
     'Content-Length': String(Buffer.byteLength(body)),
@@ -111,13 +121,25 @@ function sendPdf(res, { req, buffer, workId, chapter }) {
 export async function handleReaderPublic({ req, res, url, store, base }) {
   const pathname = url.pathname;
   if (pathname !== '/reader/catalog.json' && !pathname.startsWith('/reader/')) return false;
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, { ...CORS, 'Access-Control-Max-Age': '86400' });
+    res.end();
+    return true;
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
-    res.writeHead(405, { Allow: 'GET, HEAD', 'Content-Type': 'application/json; charset=utf-8' });
+    res.writeHead(405, { ...CORS, Allow: 'GET, HEAD', 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ ok: false, error: 'method not allowed' }));
     return true;
   }
+  // One line per request, with the caller's user agent: if the app ever fails
+  // again, this is how we tell "the request never arrived" from "it arrived and
+  // was answered".
+  console.log(
+    `reader: public hit ${req.method} ${pathname} ua=${String(req.headers['user-agent'] || '-').slice(0, 70)}`,
+  );
+
   const missing = () => {
-    res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.writeHead(404, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(NOT_FOUND);
     return true;
   };
@@ -131,12 +153,17 @@ export async function handleReaderPublic({ req, res, url, store, base }) {
   }
 
   if (pathname === '/reader/catalog.json') {
-    const works = [];
-    for (const work of READER_CATALOG) {
-      const numbers = await store.listChapters({ workId: work.id, declared: (work.chapters || []).map((c) => c.n) });
-      works.push(catalogEntry({ work, base, episodesCount: numbers.length }));
+    const now = Date.now();
+    if (!catalogCache.body || now - catalogCache.at > CATALOG_TTL_MS) {
+      const works = [];
+      for (const work of READER_CATALOG) {
+        const numbers = await store.listChapters({ workId: work.id, declared: (work.chapters || []).map((c) => c.n) });
+        works.push(catalogEntry({ work, base, episodesCount: numbers.length }));
+      }
+      catalogCache.body = JSON.stringify(works);
+      catalogCache.at = now;
     }
-    sendJson(res, 200, JSON.stringify(works), CACHE_SHORT);
+    sendJson(res, 200, catalogCache.body, CACHE_SHORT);
     return true;
   }
 
