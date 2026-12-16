@@ -5,6 +5,7 @@ import {
   READER_CATALOG,
   chapterOf,
   chapterRange,
+  parseChapterPath,
   createS3ChapterStore,
   createChapterStoreFromEnv,
   createKvChapterStore,
@@ -249,4 +250,20 @@ test('every work carries what a pick needs: cover, description, credit, chapters
     assert.ok(String(work.description || '').trim().length > 20, work.id);
     assert.ok(work.chapters.length > 0, work.id);
   }
+});
+
+test('the public path parses to a catalogue id and a number, and nothing else', () => {
+  assert.deepEqual(parseChapterPath('/reader/greatest-estate/100.pdf'), { workId: 'greatest-estate', chapter: 100 });
+  assert.deepEqual(parseChapterPath('/reader/metropolitan-supremacy/7.pdf'), { workId: 'metropolitan-supremacy', chapter: 7 });
+  // Nothing that could walk out of the prefix, and nothing that is not a chapter.
+  assert.equal(parseChapterPath('/reader/../../etc/passwd'), null);
+  assert.equal(parseChapterPath('/reader/greatest-estate/../../secret.pdf'), null);
+  assert.equal(parseChapterPath('/reader/greatest-estate%2F..%2Fx/1.pdf'), null);
+  assert.equal(parseChapterPath('/reader/greatest-estate/0.pdf'), null);
+  assert.equal(parseChapterPath('/reader/greatest-estate/-1.pdf'), null);
+  assert.equal(parseChapterPath('/reader/greatest-estate/1e3.pdf'), null);
+  assert.equal(parseChapterPath('/reader/greatest-estate/1.pdf/extra'), null);
+  assert.equal(parseChapterPath('/reader//1.pdf'), null);
+  assert.equal(parseChapterPath('/readerx/greatest-estate/1.pdf'), null);
+  assert.equal(parseChapterPath('/health'), null);
 });

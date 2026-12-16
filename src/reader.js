@@ -142,6 +142,22 @@ export function createKvChapterStore({ kv, chunkBytes = 400_000, prefix = 'kinbo
   };
 }
 
+// The public read path, /reader/<work>/<chapter>.pdf, parsed here so the route
+// has nothing to trust: a work id is a catalogue id and a chapter is a number,
+// and anything else is not a path at all. A crafted segment cannot reach the
+// store because the key is rebuilt from these two values, never from the URL.
+export function parseChapterPath(pathname) {
+  const match = String(pathname || '').match(/^\/reader\/([^/]*)\/([^/]*)\.pdf$/);
+  if (!match) return null;
+  const workId = match[1];
+  const chapterText = match[2];
+  if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(workId)) return null;
+  if (!/^\d{1,4}$/.test(chapterText)) return null;
+  const chapter = Number(chapterText);
+  if (!Number.isInteger(chapter) || chapter < 1) return null;
+  return { workId, chapter };
+}
+
 export function workById(id) {
   return READER_CATALOG.find((work) => work.id === id) || null;
 }
