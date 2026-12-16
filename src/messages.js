@@ -214,6 +214,8 @@ export const readerUnavailable = () => 'الفصل ده مش موجود في ا�
 
 // A chapter that is not in the catalogue, or not uploaded yet, answers plainly
 // and says where he is, because silence is what confused the last run.
+export const lunaOff = () => 'لونا مش متاحة دلوقتي، جرب تاني بعد شوية.';
+
 export const readerChapterNeedsNumber = () => 'اكتب رقم الفصل بعد .فصل، مثلا .فصل 13';
 
 export const readerPickWorkFirst = () => 'اكتب .اقرا واختار العمل الأول، وبعدها رقم الفصل.';

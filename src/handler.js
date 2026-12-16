@@ -17,6 +17,7 @@ import { downloadRepoZip, parseRepo } from './github-zip.js';
 import { imageToSticker } from './sticker.js';
 import { directMediaTypeOf, audioInfoOf, messageShape } from './message-text.js';
 import { answerWithModel, createAiBudget, shouldAnswer } from './ai/reply.js';
+import { LUNA_PROMPT, lunaTriggered } from './luna.js';
 import { transcribeAudio, transcribeWithGroq, isAudioMime } from './ai/transcribe.js';
 import { speak, speakWithGroq, DEFAULT_TTS_MODEL, DEFAULT_TTS_VOICE, GROQ_TTS_MODEL } from './ai/speech.js';
 import { pcmToVoiceNote } from './voice.js';
@@ -1842,6 +1843,48 @@ export function createHandler({
     // Talking to the bot: in its private chat every ordinary message is talk,
     // except a command or a link it should download. In a group only a tag, a
     // reply to the bot, or the command, which is what keeps it welcome there.
+    // "يا لونه" — Luna answers in Kin's own voice. She is a persona in this bot,
+    // not a bridge to the real conversation, and she says so when asked to do
+    // something that needs real work.
+    const luna = lunaTriggered({
+      text: incomingText,
+      isGroup,
+      mentionedBot: Boolean(message.mentionedBot),
+      repliedToBot: Boolean(message.repliedToBot),
+    });
+    if (luna.hit) {
+      if (!aiApi?.provider?.enabled) {
+        await reply(chatId, M.lunaOff(), quoted);
+        return;
+      }
+      if (!aiApi.budget.take(chatId)) {
+        await reply(chatId, M.aiBusy(), quoted);
+        return;
+      }
+      const lunaAnswer = await answerWithModel({
+        provider: aiApi.provider,
+        askModel: aiApi.askModel,
+        text: luna.question || incomingText,
+        senderName: message.senderName,
+        system: LUNA_PROMPT,
+        onModelFail: ({ provider, model, status }) => {
+          logger.log(`luna: ${provider}/${model} gave ${status}, trying the next in the chain`);
+        },
+        onAnswer: ({ provider, model }) => {
+          logger.log(`luna: answered by ${provider}/${model} group=${isGroup}`);
+        },
+      });
+      if (lunaAnswer.ok) {
+        aiApi.budget.record(chatId);
+        await reply(chatId, lunaAnswer.reply, quoted);
+        logger.log(`luna: sent chars=${lunaAnswer.reply.length} group=${isGroup} asked=${Boolean(luna.question)}`);
+      } else {
+        await reply(chatId, M.lunaOff(), quoted);
+        logger.warn(`luna: no answer (${lunaAnswer.reason})`);
+      }
+      return;
+    }
+
     const wantsAi = shouldAnswer({
       text: incomingText,
       mentionedBot: Boolean(message.mentionedBot),
