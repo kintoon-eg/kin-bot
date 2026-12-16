@@ -267,3 +267,30 @@ test('the public path parses to a catalogue id and a number, and nothing else', 
   assert.equal(parseChapterPath('/readerx/greatest-estate/1.pdf'), null);
   assert.equal(parseChapterPath('/health'), null);
 });
+
+test('the public catalog and episodes come from the catalogue and the store', async () => {
+  const { catalogEntry, episodesList } = await import('../src/reader-public.js');
+  const work = READER_CATALOG[0];
+  const entry = catalogEntry({ work, base: 'https://example.test', episodesCount: 202 });
+  assert.equal(entry.id, 'greatest-estate');
+  assert.equal(entry.title_ar, 'المهندس الأعظم');
+  assert.ok(entry.genres.includes('مانهوا'));
+  assert.equal(entry.episodes_count, 202);
+  assert.equal(entry.status, 'مكتمل');
+  assert.equal(entry.image, 'https://example.test/reader/greatest-estate/cover.jpg');
+  assert.equal(entry.episodes, 'https://example.test/reader/greatest-estate/episodes.json');
+  const episodes = episodesList({ work, base: 'https://example.test', numbers: [1, 2] });
+  assert.deepEqual(episodes[0], {
+    number: 1,
+    title: 'الفصل 1',
+    url_ep: 'https://example.test/reader/greatest-estate/1.pdf',
+  });
+});
+
+test('the key-value store lists only the chapters it really holds', async () => {
+  const kv = fakeKv();
+  const store = createKvChapterStore({ kv });
+  await store.putChapter({ workId: 'greatest-estate', chapter: 2, buffer: Buffer.from('x') });
+  await store.putChapter({ workId: 'greatest-estate', chapter: 5, buffer: Buffer.from('x') });
+  assert.deepEqual(await store.listChapters({ workId: 'greatest-estate', declared: [1, 2, 3, 4, 5] }), [2, 5]);
+});

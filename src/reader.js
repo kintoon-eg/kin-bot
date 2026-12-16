@@ -22,6 +22,8 @@ export const READER_CATALOG = [
     ar: 'المهندس الأعظم',
     title: 'The Greatest Estate Designer',
     credit: 'الترجمة: MangaMaster33 / MangaOnyx',
+    genres: ['مانهوا', 'فانتازيا'],
+    releaseYear: 2024,
     // What a person sees when they pick this work: the cover, then these lines.
     poster: 'poster.jpg',
     description:
@@ -41,6 +43,8 @@ export const READER_CATALOG = [
     // Kin's team has not told us its credit line for this one yet, so the caption
     // leaves the line out rather than inventing one.
     credit: '',
+    genres: ['مانهوا', 'أكشن'],
+    releaseYear: null,
     poster: 'poster.jpg',
     description:
       'شاب بياخد سيستم غريب بيديله مهام، وكل مهمة بيخلصها بتخليه أقوى وبتقربه من إنه يبقى سيد المدينة.\n' +
@@ -55,6 +59,7 @@ export const READER_CATALOG = [
 //   getChapter({ workId, chapter })                   -> { buffer, fileName }
 //   hasChapter({ workId, chapter })                   -> boolean
 //   describeChapter({ workId, chapter })              -> { bytes, chunks } | null
+//   listChapters({ workId, declared })                -> [chapter numbers actually stored]
 //   putPoster({ workId, buffer, contentType })        -> { bytes }
 //   getPoster({ workId })                             -> { buffer, contentType } | null
 //   stats()                                           -> { chapters, bytes, countedFrom }
@@ -102,6 +107,20 @@ export function createKvChapterStore({ kv, chunkBytes = 400_000, prefix = 'kinbo
       if (!raw) return null;
       const manifest = JSON.parse(raw);
       return { bytes: manifest.bytes || 0, chunks: manifest.chunks || 0 };
+    },
+
+    async listChapters({ workId, declared = [] }) {
+      // The key-value store cannot list its keys cheaply, so this asks about the
+      // numbers the catalogue declares and keeps the ones that answer.
+      const found = [];
+      for (let i = 0; i < declared.length; i += 20) {
+        const slice = declared.slice(i, i + 20);
+        const done = await Promise.all(
+          slice.map(async (n) => ((await this.describeChapter({ workId, chapter: n }).catch(() => null)) ? n : null)),
+        );
+        for (const n of done) if (n) found.push(n);
+      }
+      return found.sort((a, b) => a - b);
     },
 
     async putPoster({ workId, buffer, contentType = 'image/jpeg' }) {
@@ -312,6 +331,20 @@ export function createS3ChapterStore({
       if (!res.ok) return null;
       const length = Number(res.headers?.get?.('content-length') || 0);
       return { bytes: length > 0 ? length : null, chunks: 1 };
+    },
+
+    async listChapters({ workId }) {
+      const query = `list-type=2&max-keys=1000&prefix=${encodeURIComponent(`${prefix}/${workId}/`)}`;
+      const res = await send({ method: 'GET', query });
+      if (!res.ok) throw new Error(`s3 list failed (${res.status})`);
+      const text = await res.text();
+      const numbers = [];
+      for (const match of text.matchAll(/<Key>([^<]+)<\/Key>/g)) {
+        const name = match[1].slice(`${prefix}/${workId}/`.length);
+        const hit = name.match(/^(\d+)\.pdf$/);
+        if (hit) numbers.push(Number(hit[1]));
+      }
+      return numbers.sort((a, b) => a - b);
     },
 
     async putPoster({ workId, buffer, contentType = 'image/jpeg' }) {

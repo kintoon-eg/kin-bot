@@ -22,7 +22,8 @@ import { searchImages } from './src/images.js';
 import { providerFromEnv, providerChainFromEnv } from './src/ai/provider.js';
 import { videoToVoiceSticker, VOICE_STICKER_SECONDS } from './src/voice-sticker.js';
 import { keepAliveConfigFromEnv, startKeepAlive } from './src/keepalive.js';
-import { READER_CATALOG, createChapterStoreFromEnv, parseChapterPath } from './src/reader.js';
+import { READER_CATALOG, createChapterStoreFromEnv } from './src/reader.js';
+import { handleReaderPublic } from './src/reader-public.js';
 
 export function createStatusServer({ config, state, responder }) {
   function authorised(url) {
@@ -252,65 +253,16 @@ export function createStatusServer({ config, state, responder }) {
       return;
     }
 
-    // The public chapter read the Android app uses: no token, by design, because
-    // Kin wants the app to fetch a plain URL. That is why the path is parsed into
-    // a catalogue id and a number and the object key is rebuilt from those, so a
-    // crafted path can never point outside kinbot/reader/<work>/<chapter>.pdf.
-    if (req.method === 'GET' || req.method === 'HEAD') {
-      const asked = parseChapterPath(url.pathname);
-      if (asked) {
-        const notFound = () => {
-          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
-          res.end('not found');
-        };
-        const work = READER_CATALOG.find((candidate) => candidate.id === asked.workId);
-        const known = work && (work.chapters || []).some((chapter) => chapter.n === asked.chapter);
-        if (!known) {
-          notFound();
-          return;
-        }
-        let stored = null;
-        try {
-          stored = await state.readerChapter({ workId: asked.workId, chapter: asked.chapter });
-        } catch (err) {
-          console.log(`reader: public read failed work=${asked.workId} chapter=${asked.chapter} (${err.message})`);
-        }
-        if (!stored?.buffer?.length) {
-          notFound();
-          return;
-        }
-        const buffer = stored.buffer;
-        const total = buffer.length;
-        const range = String(req.headers.range || '');
-        const headers = {
-          'Content-Type': 'application/pdf',
-          'Cache-Control': 'public, max-age=31536000, immutable',
-          'Accept-Ranges': 'bytes',
-        };
-        const match = range.match(/^bytes=(\d*)-(\d*)$/);
-        if (match && (match[1] || match[2])) {
-          const start = match[1] ? Number(match[1]) : Math.max(0, total - Number(match[2]));
-          const end = match[1] && match[2] ? Math.min(Number(match[2]), total - 1) : total - 1;
-          if (!Number.isFinite(start) || start > end || start >= total) {
-            res.writeHead(416, { ...headers, 'Content-Range': `bytes */${total}` });
-            res.end();
-            return;
-          }
-          const slice = buffer.subarray(start, end + 1);
-          res.writeHead(206, {
-            ...headers,
-            'Content-Range': `bytes ${start}-${end}/${total}`,
-            'Content-Length': String(slice.length),
-          });
-          res.end(req.method === 'HEAD' ? undefined : slice);
-          console.log(`reader: public range work=${asked.workId} chapter=${asked.chapter} ${start}-${end}/${total}`);
-          return;
-        }
-        res.writeHead(200, { ...headers, 'Content-Length': String(total) });
-        res.end(req.method === 'HEAD' ? undefined : buffer);
-        console.log(`reader: public read work=${asked.workId} chapter=${asked.chapter} bytes=${total}`);
-        return;
-      }
+    // The public read API the Android app uses: chapters, covers, catalog.json
+    // and episodes.json. No token, by design, and every path segment is checked
+    // inside the handler so nothing can escape the reader prefix of the bucket.
+    const publicReader = {
+      getChapter: (args) => state.readerChapter(args),
+      getPoster: (args) => state.readerPoster(args),
+      listChapters: (args) => state.readerList(args),
+    };
+    if (await handleReaderPublic({ req, res, url, store: publicReader, base: `https://${req.headers.host || 'localhost'}` })) {
+      return;
     }
 
     // Token-guarded, read-only: which chapters the store actually holds, so an
@@ -656,6 +608,8 @@ async function main() {
   // What the store actually holds, so a switch from kv to b2 can be checked from
   // outside instead of assumed.
   state.readerChapter = async ({ workId, chapter }) => chapterStore.getChapter({ workId, chapter });
+  state.readerPoster = async ({ workId }) => chapterStore.getPoster({ workId });
+  state.readerList = async ({ workId, declared }) => chapterStore.listChapters({ workId, declared });
   state.readerPutPoster = async ({ workId, buffer, contentType }) =>
     chapterStore.putPoster({ workId, buffer, contentType });
   state.readerStats = async () => ({ store: chapterStore.kind, ...(await chapterStore.stats()) });
