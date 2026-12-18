@@ -69,8 +69,15 @@ for (const [i, entry] of index.entries()) {
     } else if (!String(entry.image).startsWith(`${HOST}/`) && !String(entry.image).startsWith('https://cdn.myanimelist.net/')) {
       warnings.push(`${where}: image host is neither ours nor the bundled CDN: ${entry.image}`);
     }
-    if (entry.episodes !== `${HOST}/reader/${entry.id}/episodes.json`) {
-      fail(`${where}: episodes is not this host and this id`);
+    // episodes is the app's own episode source for a bundled title, so it may be
+    // the site the app expects rather than ours. It must still be absolute https.
+    if (!/^https:\/\//.test(String(entry.episodes))) {
+      fail(`${where}: episodes is not an absolute https URL`);
+    } else if (
+      !String(entry.episodes).startsWith(`${HOST}/reader/${entry.id}/`) &&
+      !String(entry.episodes).startsWith('https://animeslayer.to/e/')
+    ) {
+      warnings.push(`${where}: episodes points somewhere unexpected: ${entry.episodes}`);
     }
   }
   // An empty string is never a value here: unknown is null, so the app can
