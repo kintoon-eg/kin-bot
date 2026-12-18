@@ -27,6 +27,7 @@ const KEYS = {
 };
 
 const problems = [];
+const warnings = [];
 const fail = (message) => problems.push(message);
 const kindOf = (value) => (value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value);
 
@@ -60,8 +61,13 @@ for (const [i, entry] of index.entries()) {
     if (!ID.test(entry.id)) fail(`${where}: id does not match ${ID}`);
     if (seen.has(entry.id)) fail(`${where}: duplicate id`);
     seen.add(entry.id);
-    if (entry.image !== `${HOST}/reader/${entry.id}/poster.jpg`) {
-      fail(`${where}: image is not this host and this id`);
+    // image is the app's key into its bundled covers, so it is an absolute URL
+    // and, for the bundled batch, the same CDN URL the app already ships. A poster
+    // we host ourselves is also allowed for a title the app does not bundle.
+    if (!/^https:\/\//.test(String(entry.image))) {
+      fail(`${where}: image is not an absolute https URL`);
+    } else if (!String(entry.image).startsWith(`${HOST}/`) && !String(entry.image).startsWith('https://cdn.myanimelist.net/')) {
+      warnings.push(`${where}: image host is neither ours nor the bundled CDN: ${entry.image}`);
     }
     if (entry.episodes !== `${HOST}/reader/${entry.id}/episodes.json`) {
       fail(`${where}: episodes is not this host and this id`);
@@ -88,7 +94,6 @@ try {
 } catch {
   dirs = [];
 }
-const warnings = [];
 for (const name of dirs) {
   // Files kept for a title that is not listed yet are fine: the public route
   // will not serve them until the id appears, and that is the point.
