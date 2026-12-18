@@ -299,9 +299,16 @@ test('the anime index is an array, and the bundled files keep their shape', asyn
   const { readFile } = await import('node:fs/promises');
   const index = JSON.parse(await readFile(new URL('../assets/anime/anime.json', import.meta.url), 'utf8'));
   assert.equal(Array.isArray(index), true);
-  // Empty until a real batch lands: an empty array is a clean no-op for the app,
-  // a half-filled entry is a broken row.
-  assert.equal(index.length, 0);
+  // The app's bundled titles come from its own catalogue; this file is the
+  // remote one, and every entry must carry the frozen twelve keys.
+  for (const entry of index) {
+    assert.deepEqual(Object.keys(entry).sort(), [
+      'episodes', 'episodes_count', 'genres', 'id', 'image', 'playback', 'release_year',
+      'season', 'status', 'story', 'title', 'title_ar',
+    ]);
+    assert.match(entry.id, /^[a-z0-9][a-z0-9-]{0,63}$/);
+    assert.ok(entry.image.startsWith('https://'), entry.id);
+  }
   const episodes = JSON.parse(
     await readFile(new URL('../assets/anime/shiotaiou-no-satou-san/episodes.json', import.meta.url), 'utf8'),
   );
@@ -312,4 +319,31 @@ test('the anime index is an array, and the bundled files keep their shape', asyn
   assert.ok(poster.length > 10000);
   assert.equal(poster[0], 0xff);
   assert.equal(poster[1], 0xd8);
+});
+
+test('the open counter keeps a Cairo day and hashes the source, never the address', async () => {
+  const { createOpenMetrics, clientIpOf } = await import('../src/metrics.js');
+  const off = createOpenMetrics({ url: '', token: '' });
+  assert.equal(off.enabled, false);
+  assert.deepEqual(await off.report(), { enabled: false, days: [] });
+  await off.recordOpen({ ip: '1.2.3.4' }); // a no-op, not a crash
+
+  const writes = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    writes.push(String(url).replace('https://kv.test/', ''));
+    return { ok: true, json: async () => ({ result: writes.length === 1 ? 1 : 1 }) };
+  };
+  try {
+    const on = createOpenMetrics({ url: 'https://kv.test', token: 't', salt: 'pepper' });
+    await on.recordOpen({ ip: '203.0.113.9', now: new Date('2026-12-18T22:30:00Z') });
+    assert.ok(writes[0].startsWith('incr/kinbot:opens:2026-12-19'), writes[0]);
+    assert.match(writes[1], /^zincrby\/kinbot:opensrc:2026-12-19\/1\/[0-9a-f]{16}$/);
+    assert.ok(!writes.some((write) => write.includes('203.0.113.9')), 'the address is never written');
+    assert.ok(writes.some((write) => write.startsWith('expire/kinbot:opens:')), 'the day expires');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+
+  assert.equal(clientIpOf({ headers: { 'x-forwarded-for': '198.51.100.7, 10.0.0.1' } }), '198.51.100.7');
 });

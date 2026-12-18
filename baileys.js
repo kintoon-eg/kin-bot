@@ -24,6 +24,7 @@ import { videoToVoiceSticker, VOICE_STICKER_SECONDS } from './src/voice-sticker.
 import { keepAliveConfigFromEnv, startKeepAlive } from './src/keepalive.js';
 import { READER_CATALOG, createChapterStoreFromEnv } from './src/reader.js';
 import { handleReaderPublic } from './src/reader-public.js';
+import { clientIpOf, createOpenMetrics } from './src/metrics.js';
 
 export function createStatusServer({ config, state, responder }) {
   function authorised(url) {
@@ -269,7 +270,38 @@ export function createStatusServer({ config, state, responder }) {
       getPoster: (args) => state.readerPoster(args),
       listChapters: (args) => state.readerList(args),
     };
-    if (await handleReaderPublic({ req, res, url, store: publicReader, base: `https://${req.headers.host || 'localhost'}` })) {
+    if (
+      await handleReaderPublic({
+        req,
+        res,
+        url,
+        store: publicReader,
+        base: `https://${req.headers.host || 'localhost'}`,
+        metrics: state.openMetrics,
+        clientIp: clientIpOf(req),
+      })
+    ) {
+      return;
+    }
+
+    // Token-guarded: how many people opened the app, per day.
+    if (req.method === 'GET' && url.pathname === '/metrics/opens') {
+      const expected = String(process.env.AI_SELFTEST || '');
+      const given = String(req.headers['x-selftest'] || '');
+      if (!expected || given !== expected) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('not found');
+        return;
+      }
+      try {
+        const days = Math.min(90, Math.max(1, Number(url.searchParams.get('days') || 14)));
+        const out = await state.openMetrics.report({ days });
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify(out));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
       return;
     }
 
@@ -615,6 +647,14 @@ async function main() {
     chapterStore.putChapter({ workId, chapter, buffer, fileName });
   // What the store actually holds, so a switch from kv to b2 can be checked from
   // outside instead of assumed.
+  // Opens are counted on the server, so nothing has to change inside the app.
+  // The salt is the existing self-test secret: a salt in the public repo would be
+  // no salt at all, and this one is already set on the service.
+  state.openMetrics = createOpenMetrics({
+    url: config.store?.url,
+    token: config.store?.token,
+    salt: process.env.AI_SELFTEST || '',
+  });
   state.readerChapter = async ({ workId, chapter }) => chapterStore.getChapter({ workId, chapter });
   state.readerPoster = async ({ workId }) => chapterStore.getPoster({ workId });
   state.readerList = async ({ workId, declared }) => chapterStore.listChapters({ workId, declared });

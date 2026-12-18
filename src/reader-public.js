@@ -119,7 +119,7 @@ function sendPdf(res, { req, buffer, workId, chapter }) {
 
 // Handles the whole /reader/ namespace and answers true when it did. Anything
 // under it that is not one of the four shapes is a 404, never a fallthrough.
-export async function handleReaderPublic({ req, res, url, store, base }) {
+export async function handleReaderPublic({ req, res, url, store, base, metrics = null, clientIp = '' }) {
   const pathname = url.pathname;
   if (pathname !== '/reader/catalog.json' && !pathname.startsWith('/reader/')) return false;
   if (req.method === 'OPTIONS') {
@@ -132,6 +132,16 @@ export async function handleReaderPublic({ req, res, url, store, base }) {
     res.end(JSON.stringify({ ok: false, error: 'method not allowed' }));
     return true;
   }
+  // The open is the launch marker: the app asks for anime.json every time it
+  // starts. Counted without awaiting, so the response is never held up by it.
+  if (metrics) {
+    if (pathname === '/reader/anime.json') {
+      Promise.resolve(metrics.recordOpen({ ip: clientIp })).catch(() => {});
+    } else if (pathname === '/reader/catalog.json' || pathname.endsWith('/episodes.json')) {
+      Promise.resolve(metrics.recordRequest()).catch(() => {});
+    }
+  }
+
   // One line per request, with the caller's user agent: if the app ever fails
   // again, this is how we tell "the request never arrived" from "it arrived and
   // was answered".
