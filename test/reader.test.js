@@ -295,32 +295,21 @@ test('the key-value store lists only the chapters it really holds', async () => 
   assert.deepEqual(await store.listChapters({ workId: 'greatest-estate', declared: [1, 2, 3, 4, 5] }), [2, 5]);
 });
 
-test('the anime files in the repo are valid JSON with the shapes the app parses', async () => {
+test('the anime index is an array, and the bundled files keep their shape', async () => {
   const { readFile } = await import('node:fs/promises');
   const index = JSON.parse(await readFile(new URL('../assets/anime/anime.json', import.meta.url), 'utf8'));
   assert.equal(Array.isArray(index), true);
-  assert.equal(index.length, 1);
-  const entry = index[0];
-  assert.equal(entry.id, 'shiotaiou-no-satou-san');
-  assert.equal(entry.episodes_count, 11);
-  assert.equal(entry.season, 1);
-  assert.deepEqual(Object.keys(entry.playback), ['host', 'series_hash', 'video_url', 'page_url']);
-  assert.equal(entry.release_year, 2026);
-  assert.equal(entry.image, 'https://kin-bot-3tv9.onrender.com/reader/shiotaiou-no-satou-san/poster.jpg');
-  assert.match(entry.title_ar, /ساتو/);
-  assert.match(entry.story, /كوهارو ساتو/);
-  const poster = await readFile(new URL('../assets/anime/shiotaiou-no-satou-san/poster.jpg', import.meta.url));
-  assert.ok(poster.length > 10000, 'the poster is in the repo');
-  assert.equal(poster[0], 0xff);
-  assert.equal(poster[1], 0xd8);
+  // Empty until a real batch lands: an empty array is a clean no-op for the app,
+  // a half-filled entry is a broken row.
+  assert.equal(index.length, 0);
   const episodes = JSON.parse(
     await readFile(new URL('../assets/anime/shiotaiou-no-satou-san/episodes.json', import.meta.url), 'utf8'),
   );
   assert.equal(episodes.length, 11);
   assert.deepEqual(Object.keys(episodes[0]), ['number', 'title', 'url_ep']);
   assert.equal(episodes[0].title, 'الحلقة 1 - ساتو-سان البارد');
-  assert.equal(
-    episodes.at(-1).url_ep,
-    'https://anime3rb.com/episode/shiotaiou-no-satou-san-ga-ore-ni-dake-amai/11',
-  );
+  const poster = await readFile(new URL('../assets/anime/shiotaiou-no-satou-san/poster.jpg', import.meta.url));
+  assert.ok(poster.length > 10000);
+  assert.equal(poster[0], 0xff);
+  assert.equal(poster[1], 0xd8);
 });

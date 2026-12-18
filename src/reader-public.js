@@ -207,6 +207,12 @@ export async function handleReaderPublic({ req, res, url, store, base }) {
       } catch {
         image = null;
       }
+      if (!image?.length) {
+        // Not in the repo, so ask the bucket: the same object the reader's own
+        // covers use, at kinbot/reader/<id>/poster.jpg.
+        const stored = await store.getPoster({ workId: parts[0] }).catch(() => null);
+        image = stored?.buffer?.length ? stored.buffer : null;
+      }
       if (!image?.length) return missing();
       res.writeHead(200, {
         ...CORS,
