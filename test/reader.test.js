@@ -321,26 +321,36 @@ test('the anime index is an array, and the bundled files keep their shape', asyn
   assert.equal(poster[1], 0xd8);
 });
 
-test('the open counter keeps a Cairo day and hashes the source, never the address', async () => {
+test('the open counter keeps a Cairo day, dedupes a launch, and never writes the address', async () => {
   const { createOpenMetrics, clientIpOf } = await import('../src/metrics.js');
   const off = createOpenMetrics({ url: '', token: '' });
   assert.equal(off.enabled, false);
   assert.deepEqual(await off.report(), { enabled: false, days: [] });
-  await off.recordOpen({ ip: '1.2.3.4' }); // a no-op, not a crash
+  await off.recordLaunch({ ip: '1.2.3.4' }); // a no-op, not a crash
 
   const writes = [];
+  let firstLaunch = 'OK';
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url) => {
-    writes.push(String(url).replace('https://kv.test/', ''));
-    return { ok: true, json: async () => ({ result: writes.length === 1 ? 1 : 1 }) };
+    const path = String(url).replace('https://kv.test/', '');
+    writes.push(path);
+    const result = path.startsWith('set/') ? firstLaunch : path.startsWith('incr/') ? 1 : 1;
+    return { ok: true, json: async () => ({ result }) };
   };
   try {
     const on = createOpenMetrics({ url: 'https://kv.test', token: 't', salt: 'pepper' });
-    await on.recordOpen({ ip: '203.0.113.9', now: new Date('2026-12-18T22:30:00Z') });
-    assert.ok(writes[0].startsWith('incr/kinbot:opens:2026-12-19'), writes[0]);
-    assert.match(writes[1], /^zincrby\/kinbot:opensrc:2026-12-19\/1\/[0-9a-f]{16}$/);
+    await on.recordLaunch({ ip: '203.0.113.9', ua: 'KINAnime/1.2.49 (Android)', now: new Date('2026-12-18T22:30:00Z') });
+    assert.ok(writes[0].startsWith('set/kinbot:openmark:2026-12-19:'), writes[0]);
+    assert.ok(writes[0].endsWith('/ex/60/nx'), writes[0]);
+    assert.ok(writes.some((write) => write.startsWith('incr/kinbot:opens:2026-12-19')));
     assert.ok(!writes.some((write) => write.includes('203.0.113.9')), 'the address is never written');
-    assert.ok(writes.some((write) => write.startsWith('expire/kinbot:opens:')), 'the day expires');
+
+    // The same source asking again inside the minute is not a second open.
+    writes.length = 0;
+    firstLaunch = null;
+    await on.recordLaunch({ ip: '203.0.113.9', ua: 'KINAnime/1.2.49 (Android)', now: new Date('2026-12-18T22:30:30Z') });
+    assert.ok(!writes.some((write) => write.startsWith('incr/kinbot:opens:')), 'no second open inside the minute');
+    assert.ok(writes.some((write) => write.startsWith('zincrby/kinbot:allsrc:')), 'still counted as a source');
   } finally {
     globalThis.fetch = realFetch;
   }

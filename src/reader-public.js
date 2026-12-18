@@ -132,13 +132,18 @@ export async function handleReaderPublic({ req, res, url, store, base, metrics =
     res.end(JSON.stringify({ ok: false, error: 'method not allowed' }));
     return true;
   }
-  // The open is the launch marker: the app asks for anime.json every time it
-  // starts. Counted without awaiting, so the response is never held up by it.
+  // A launch is either of the two files the app asks for when it starts. The
+  // counter deduplicates per source for a minute, so asking for both is one open.
+  // Counted without awaiting, so a response is never held up by it.
   if (metrics) {
-    if (pathname === '/reader/anime.json') {
-      Promise.resolve(metrics.recordOpen({ ip: clientIp })).catch(() => {});
-    } else if (pathname === '/reader/catalog.json' || pathname.endsWith('/episodes.json')) {
-      Promise.resolve(metrics.recordRequest()).catch(() => {});
+    const ua = String(req.headers['user-agent'] || '');
+    if (pathname === '/reader/anime.json' || pathname === '/reader/catalog.json') {
+      Promise.resolve(metrics.recordLaunch({ ip: clientIp, ua })).catch(() => {});
+      if (pathname === '/reader/anime.json') {
+        Promise.resolve(metrics.recordAnimeAsk({ ip: clientIp })).catch(() => {});
+      }
+    } else if (pathname.endsWith('/episodes.json')) {
+      Promise.resolve(metrics.recordRead({ ip: clientIp, ua })).catch(() => {});
     }
   }
 
