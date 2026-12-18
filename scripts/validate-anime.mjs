@@ -67,6 +67,11 @@ for (const [i, entry] of index.entries()) {
       fail(`${where}: episodes is not this host and this id`);
     }
   }
+  // An empty string is never a value here: unknown is null, so the app can
+  // branch on it instead of rendering a blank.
+  for (const key of ['id', 'title', 'title_ar', 'story', 'status', 'image', 'episodes']) {
+    if (entry?.[key] === '') fail(`${where}: ${key} is an empty string`);
+  }
   if (!entry?.genres?.length) fail(`${where}: genres is empty`);
   if (entry?.playback) {
     for (const key of ['host', 'series_hash', 'video_url', 'page_url']) {
