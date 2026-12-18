@@ -3,6 +3,7 @@
     "id": "shiotaiou-no-satou-san",
     "title": "SHIOTAIOU NO SATOU-SAN GA ORE NI DAKE AMAI",
     "title_ar": "ساتو-سان الباردة حلوة معي أنا فقط",
+    "season": 1,
     "genres": [
       "رومانسي",
       "كوميدي"
@@ -12,6 +13,12 @@
     "release_year": 2026,
     "status": "قيد البث",
     "image": "https://kin-bot-3tv9.onrender.com/reader/shiotaiou-no-satou-san/poster.jpg",
-    "episodes": "https://kin-bot-3tv9.onrender.com/reader/shiotaiou-no-satou-san/episodes.json"
+    "episodes": "https://kin-bot-3tv9.onrender.com/reader/shiotaiou-no-satou-san/episodes.json",
+    "playback": {
+      "host": null,
+      "series_hash": null,
+      "video_url": null,
+      "page_url": null
+    }
   }
 ]

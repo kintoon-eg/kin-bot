@@ -183,6 +183,21 @@ export async function handleReaderPublic({ req, res, url, store, base }) {
       if (parts[1] === 'episodes.json') {
         const body = await readJsonFile(file);
         if (!body) return missing();
+        // With hundreds of titles, a count that disagrees with the file is the
+        // kind of thing nobody notices until a user does. It is logged, not fixed:
+        // the file stays the source of truth and the log says which one drifted.
+        try {
+          const declared = Number(
+            (JSON.parse(await readJsonFile(ANIME_INDEX) || '[]').find((entry) => entry.id === parts[0]) || {})
+              .episodes_count,
+          );
+          const actual = JSON.parse(body).length;
+          if (Number.isFinite(declared) && declared !== actual) {
+            console.log(`anime: count mismatch id=${parts[0]} declared=${declared} actual=${actual}`);
+          }
+        } catch {
+          /* a count check must never block the file */
+        }
         sendJson(res, 200, body, CACHE_SHORT);
         return true;
       }

@@ -303,6 +303,8 @@ test('the anime files in the repo are valid JSON with the shapes the app parses'
   const entry = index[0];
   assert.equal(entry.id, 'shiotaiou-no-satou-san');
   assert.equal(entry.episodes_count, 11);
+  assert.equal(entry.season, 1);
+  assert.deepEqual(Object.keys(entry.playback), ['host', 'series_hash', 'video_url', 'page_url']);
   assert.equal(entry.release_year, 2026);
   assert.equal(entry.image, 'https://kin-bot-3tv9.onrender.com/reader/shiotaiou-no-satou-san/poster.jpg');
   assert.match(entry.title_ar, /ساتو/);
