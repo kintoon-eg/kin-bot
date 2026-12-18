@@ -132,19 +132,13 @@ export async function handleReaderPublic({ req, res, url, store, base, metrics =
     res.end(JSON.stringify({ ok: false, error: 'method not allowed' }));
     return true;
   }
-  // A launch is either of the two files the app asks for when it starts. The
-  // counter deduplicates per source for a minute, so asking for both is one open.
-  // Counted without awaiting, so a response is never held up by it.
+  // Every request is reported, and the counter decides what a launch is, so a
+  // route added later cannot forget to count. Never awaited: a response is not
+  // held up by a counter.
   if (metrics) {
-    const ua = String(req.headers['user-agent'] || '');
-    if (pathname === '/reader/anime.json' || pathname === '/reader/catalog.json') {
-      Promise.resolve(metrics.recordLaunch({ ip: clientIp, ua })).catch(() => {});
-      if (pathname === '/reader/anime.json') {
-        Promise.resolve(metrics.recordAnimeAsk({ ip: clientIp })).catch(() => {});
-      }
-    } else if (pathname.endsWith('/episodes.json')) {
-      Promise.resolve(metrics.recordRead({ ip: clientIp, ua })).catch(() => {});
-    }
+    Promise.resolve(
+      metrics.record({ ip: clientIp, ua: String(req.headers['user-agent'] || ''), path: pathname }),
+    ).catch(() => {});
   }
 
   // One line per request, with the caller's user agent: if the app ever fails

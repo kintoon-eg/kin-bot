@@ -321,12 +321,17 @@ test('the anime index is an array, and the bundled files keep their shape', asyn
   assert.equal(poster[1], 0xd8);
 });
 
-test('the open counter keeps a Cairo day, dedupes a launch, and never writes the address', async () => {
-  const { createOpenMetrics, clientIpOf } = await import('../src/metrics.js');
+test('a launch counts once, a browser never counts as one, and no address is written', async () => {
+  const { createOpenMetrics, clientClassOf, clientIpOf } = await import('../src/metrics.js');
+  assert.equal(clientClassOf('KINAnime/1.2.49 (Android)'), 'app');
+  assert.equal(clientClassOf('Dalvik/2.1.0 (Linux; U; Android 16; SM-A075F Build/x)'), 'app-native');
+  assert.equal(clientClassOf('Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36'), 'browser');
+  assert.equal(clientClassOf(''), 'other');
+
   const off = createOpenMetrics({ url: '', token: '' });
   assert.equal(off.enabled, false);
   assert.deepEqual(await off.report(), { enabled: false, days: [] });
-  await off.recordLaunch({ ip: '1.2.3.4' }); // a no-op, not a crash
+  await off.record({ ip: '1.2.3.4', ua: 'KINAnime/1.2.49', path: '/reader/anime.json' }); // a no-op
 
   const writes = [];
   let firstLaunch = 'OK';
@@ -334,23 +339,36 @@ test('the open counter keeps a Cairo day, dedupes a launch, and never writes the
   globalThis.fetch = async (url) => {
     const path = String(url).replace('https://kv.test/', '');
     writes.push(path);
-    const result = path.startsWith('set/') ? firstLaunch : path.startsWith('incr/') ? 1 : 1;
-    return { ok: true, json: async () => ({ result }) };
+    return { ok: true, json: async () => ({ result: path.startsWith('set/') ? firstLaunch : 1 }) };
   };
   try {
     const on = createOpenMetrics({ url: 'https://kv.test', token: 't', salt: 'pepper' });
-    await on.recordLaunch({ ip: '203.0.113.9', ua: 'KINAnime/1.2.49 (Android)', now: new Date('2026-12-18T22:30:00Z') });
-    assert.ok(writes[0].startsWith('set/kinbot:openmark:2026-12-19:'), writes[0]);
-    assert.ok(writes[0].endsWith('/ex/60/nx'), writes[0]);
-    assert.ok(writes.some((write) => write.startsWith('incr/kinbot:opens:2026-12-19')));
-    assert.ok(!writes.some((write) => write.includes('203.0.113.9')), 'the address is never written');
+    const at = new Date('2026-12-18T22:30:00Z'); // 00:30 Cairo on the 19th
+    await on.record({ ip: '203.0.113.9', ua: 'KINAnime/1.2.49 (Android)', path: '/reader/anime.json', now: at });
+    assert.ok(writes[0].startsWith('incr/kinbot:reqs:2026-12-19'), writes[0]);
+    assert.ok(writes.some((w) => w.startsWith('set/kinbot:launchmark:2026-12-19:')));
+    assert.ok(writes.some((w) => w.endsWith('/ex/60/nx')));
+    assert.ok(writes.some((w) => w.startsWith('incr/kinbot:launches:2026-12-19')));
+    assert.ok(writes.some((w) => w.startsWith('zincrby/kinbot:ual:2026-12-19/1/KINAnime')));
+    assert.ok(!writes.some((w) => w.includes('203.0.113.9')), 'the address is never written');
 
-    // The same source asking again inside the minute is not a second open.
+    // The same launch asking for the second startup file is not a second launch.
     writes.length = 0;
     firstLaunch = null;
-    await on.recordLaunch({ ip: '203.0.113.9', ua: 'KINAnime/1.2.49 (Android)', now: new Date('2026-12-18T22:30:30Z') });
-    assert.ok(!writes.some((write) => write.startsWith('incr/kinbot:opens:')), 'no second open inside the minute');
-    assert.ok(writes.some((write) => write.startsWith('zincrby/kinbot:allsrc:')), 'still counted as a source');
+    await on.record({ ip: '203.0.113.9', ua: 'KINAnime/1.2.49 (Android)', path: '/reader/catalog.json', now: at });
+    assert.ok(!writes.some((w) => w.startsWith('incr/kinbot:launches:')), 'no second launch in the window');
+    assert.ok(writes.some((w) => w.startsWith('zincrby/kinbot:allsrc:')), 'still counted as a source');
+
+    // A browser on the same paths is activity, never a launch.
+    writes.length = 0;
+    firstLaunch = 'OK';
+    await on.record({ ip: '198.51.100.4', ua: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36', path: '/reader/catalog.json', now: at });
+    assert.ok(!writes.some((w) => w.startsWith('incr/kinbot:launches:')), 'a browser is not a launch');
+
+    // An image fetch is volume only.
+    writes.length = 0;
+    await on.record({ ip: '198.51.100.4', ua: 'Dalvik/2.1.0', path: '/reader/greatest-estate/1.pdf', now: at });
+    assert.deepEqual(writes.filter((w) => !w.startsWith('incr/kinbot:reqs:')), []);
   } finally {
     globalThis.fetch = realFetch;
   }
