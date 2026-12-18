@@ -205,6 +205,14 @@ export function createStatusServer({ config, state, responder }) {
       const chapter = Number(url.searchParams.get('chapter') || 0);
       const fileName = String(url.searchParams.get('name') || `${workId}-${chapter}.pdf`);
       const isPoster = url.searchParams.get('poster') === '1';
+      // The work id becomes an object key, so it is held to the same rule as the
+      // public path: a slug and nothing else. This route is token-guarded, but a
+      // key built from an unvalidated string is how a prefix gets escaped.
+      if (workId && !/^[a-z0-9][a-z0-9-]{0,63}$/.test(workId)) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'bad work id' }));
+        return;
+      }
       if (!workId || (!chapter && !isPoster)) {
         res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: false, error: 'work and chapter are required' }));
