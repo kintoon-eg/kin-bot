@@ -359,11 +359,16 @@ test('a launch counts once, a browser never counts as one, and no address is wri
     assert.ok(!writes.some((w) => w.startsWith('incr/kinbot:launches:')), 'no second launch in the window');
     assert.ok(writes.some((w) => w.startsWith('zincrby/kinbot:allsrc:')), 'still counted as a source');
 
-    // A browser on the same paths is activity, never a launch.
+    // A browser on a startup path is counted, but labelled as a browser, because
+    // an older build may fetch through a web layer and must not look silent.
     writes.length = 0;
     firstLaunch = 'OK';
     await on.record({ ip: '198.51.100.4', ua: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36', path: '/reader/catalog.json', now: at });
-    assert.ok(!writes.some((w) => w.startsWith('incr/kinbot:launches:')), 'a browser is not a launch');
+    assert.ok(writes.some((w) => w.startsWith('incr/kinbot:launches:')), 'a browser launch is still a launch');
+    assert.ok(
+      writes.some((w) => w.startsWith('zincrby/kinbot:ual:') && w.includes('Mozilla')),
+      'and it is labelled with its own user agent',
+    );
 
     // An image fetch is volume only.
     writes.length = 0;

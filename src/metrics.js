@@ -81,9 +81,11 @@ export function createOpenMetrics({ url, token, salt = '', logger = console } = 
       if (!json) return; // images and chapters are volume, not identity
       await command(`zincrby/${k.allSources(day)}/1/${source}`);
       await command(`zincrby/${k.uaActivity(day)}/1/${member(ua)}`);
-      const launchable =
-        (path === '/reader/anime.json' || path === '/reader/catalog.json') &&
-        clientClassOf(ua) === 'app';
+      // Any client asking for a startup file is a launch, whatever its user
+      // agent: an older build may not use the app's own HTTP layer, and a client
+      // that is silently uncounted is worse than one counted in the wrong column.
+      // The class travels with the count, so a browser is visible as a browser.
+      const launchable = path === '/reader/anime.json' || path === '/reader/catalog.json';
       if (!launchable) return;
       const first = await command(`set/${k.mark(day, source)}/1/ex/${LAUNCH_WINDOW_SECONDS}/nx`);
       if (first !== 'OK') return;
