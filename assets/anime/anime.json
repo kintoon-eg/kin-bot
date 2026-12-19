@@ -4682,5 +4682,235 @@
    "video_url": "https://server.sanime.net/Video2/4349/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Komix4san-wax2-Komyushou-Desu"
   }
+ },
+ {
+  "id": "clannad-after-story",
+  "title": "Clannad: After Story",
+  "title_ar": "كلاناد: بعد القصة",
+  "season": 1,
+  "genres": [
+   "رومانسي",
+   "دراما",
+   "شريحة من الحياة"
+  ],
+  "story": "بعد التخرج يبدأ تومويا حياته العملية مع ناغيسا، وتتحول الحكاية من قصة مدرسة إلى قصة عائلة، عن الحب والفقد والنضج.",
+  "episodes_count": 19,
+  "release_year": 2008,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/clannad-after-story.webp",
+  "episodes": "https://animeslayer.to/e/Clannadx3-After-Story",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "651d94f52f8c5c9fae5dba46eb9ecffa",
+   "video_url": "https://videos.play-vid.pro/651d94f52f8c5c9fae5dba46eb9ecffa/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Clannadx3-After-Story"
+  }
+ },
+ {
+  "id": "fruits-basket-the-final",
+  "title": "Fruits Basket: The Final",
+  "title_ar": "سلة الفواكه: النهاية",
+  "season": 1,
+  "genres": [
+   "دراما",
+   "رومانسي",
+   "خارق للطبيعة"
+  ],
+  "story": "تواصل توهرو رحلتها لفك لعنة عائلتها، وتواجه الحقيقة الكاملة عن سوهما وماضيه، وتصل القصة إلى نهايتها مع من تحبهم.",
+  "episodes_count": 13,
+  "release_year": 2021,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/fruits-basket-the-final.webp",
+  "episodes": "https://animeslayer.to/e/Fruits-Basket-The-Final",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "1ade1bfc4b173ac6aec2dd80677b8e02",
+   "video_url": "https://videos.play-vid.pro/1ade1bfc4b173ac6aec2dd80677b8e02/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Fruits-Basket-The-Final"
+  }
+ },
+ {
+  "id": "kusuriya-no-hitorigoto",
+  "title": "Kusuriya no Hitorigoto",
+  "title_ar": "يوميات العطار",
+  "season": 1,
+  "genres": [
+   "غموض",
+   "دراما",
+   "تاريخي"
+  ],
+  "story": "ماوماو فتاة ذكية نشأت في بيت للترفيه، تدخل القصر الإمبراطوري كخادمة ثم تكشف موهبتها في الطب والتحقيق، فتصبح عقل الإمبراطور الخفي.",
+  "episodes_count": 24,
+  "release_year": 2023,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kusuriya-no-hitorigoto.webp",
+  "episodes": "https://animeslayer.to/e/Kusuriya-no-Hitorigoto",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "64f6c2b012df82d75fd4e07b0065fb39",
+   "video_url": "https://segments.veldox.xyz/64f6c2b012df82d75fd4e07b0065fb39/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Kusuriya-no-Hitorigoto"
+  }
+ },
+ {
+  "id": "kusuriya-no-hitorigoto-2nd-season",
+  "title": "Kusuriya no Hitorigoto 2nd Season",
+  "title_ar": "يوميات العطار: الموسم الثاني",
+  "season": 1,
+  "genres": [
+   "غموض",
+   "دراما",
+   "تاريخي"
+  ],
+  "story": "يعود جينشي وماوماو إلى التحقيق في قضايا القصر، وتتعمق علاقتهما وسط مؤامرات البلاط وأسرار العائلة الإمبراطورية.",
+  "episodes_count": 24,
+  "release_year": 2025,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kusuriya-no-hitorigoto-2nd-season.webp",
+  "episodes": "https://animeslayer.to/e/Kusuriya-no-Hitorigoto-2nd-Season",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "7f4ff654a0b0b15e3bfbd1262cb6bdbf",
+   "video_url": "https://segments.veldox.xyz/7f4ff654a0b0b15e3bfbd1262cb6bdbf/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Kusuriya-no-Hitorigoto-2nd-Season"
+  }
+ },
+ {
+  "id": "bocchi-the-rock",
+  "title": "Bocchi the Rock!",
+  "title_ar": "بوتشي ذا روك",
+  "season": 1,
+  "genres": [
+   "كوميدي",
+   "موسيقي",
+   "مدرسي"
+  ],
+  "story": "هيتوري فتاة خجولة تعزف الغيتار وحدها في غرفتها، فتنضم إلى فرقة مدرسية وتحاول أن تخرج من عزلتها على المسرح.",
+  "episodes_count": 12,
+  "release_year": 2022,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/bocchi-the-rock.webp",
+  "episodes": "https://animeslayer.to/e/Bocchi-the-Rockx13",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "d5e1f225b9cb006bbdc326336918d318",
+   "video_url": "https://videos.play-vid.pro/d5e1f225b9cb006bbdc326336918d318/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Bocchi-the-Rockx13"
+  }
+ },
+ {
+  "id": "86-part-2",
+  "title": "86 Part 2",
+  "title_ar": "86: الجزء الثاني",
+  "season": 1,
+  "genres": [
+   "أكشن",
+   "دراما",
+   "خيال علمي"
+  ],
+  "story": "تواصل شيناي وفرقته القتال في الجبهة، بينما تتابع لينا من بعيد مصيرهم، وتتسع الفجوة بين ما تقوله الدولة وما يحدث فعلاً.",
+  "episodes_count": 12,
+  "release_year": 2021,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/86-part-2.webp",
+  "episodes": "https://animeslayer.to/e/86-Part-2",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "b2e0ae748ead0b75b33153205e339826",
+   "video_url": "https://segments.veldox.xyz/b2e0ae748ead0b75b33153205e339826/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/86-Part-2"
+  }
+ },
+ {
+  "id": "takopii-no-genzai",
+  "title": "Takopii no Genzai",
+  "title_ar": "تاكوبي الحاضر",
+  "season": 1,
+  "genres": [
+   "دراما",
+   "خيال",
+   "نفسي"
+  ],
+  "story": "مخلوق صغير يصل إلى الأرض ليحقق أمنية واحدة، فيقابل فتاة تعاني في مدرستها، وتتحول أمنيته إلى اختبار قاسٍ.",
+  "episodes_count": 6,
+  "release_year": 2025,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/takopii-no-genzai.webp",
+  "episodes": "https://animeslayer.to/e/Takopii-no-Genzai",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "4119e30c39d02009978b622f52ab1ae4",
+   "video_url": "https://segments.veldox.xyz/4119e30c39d02009978b622f52ab1ae4/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Takopii-no-Genzai"
+  }
+ },
+ {
+  "id": "3-gatsu-no-lion-2nd-season",
+  "title": "3-gatsu no Lion 2nd Season",
+  "title_ar": "مارس يأتي كالأسد: الموسم الثاني",
+  "season": 1,
+  "genres": [
+   "دراما",
+   "شريحة من الحياة",
+   "رياضي"
+  ],
+  "story": "يكمل ريه حياته بين الشوغي والمدرسة، ويواجه ماضيه وأخوات كاواموتو، ويبحث عن مكانه بين من يحبونه.",
+  "episodes_count": 22,
+  "release_year": 2017,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/3-gatsu-no-lion-2nd-season.webp",
+  "episodes": "https://animeslayer.to/e/3x4gatsu-no-Lion-2nd-Season",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "70f835cdb3c29bad334d0336a36fda53",
+   "video_url": "https://videos.play-vid.pro/70f835cdb3c29bad334d0336a36fda53/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/3x4gatsu-no-Lion-2nd-Season"
+  }
+ },
+ {
+  "id": "kingdom-3rd-season",
+  "title": "Kingdom 3rd Season",
+  "title_ar": "كينغدوم: الموسم الثالث",
+  "season": 1,
+  "genres": [
+   "أكشن",
+   "تاريخي",
+   "عسكري"
+  ],
+  "story": "يتقدم جيش تشين في معركة الوحدات المتحالفة، ويقود شين وحدته في معركة مصيرية تحدد مستقبل الممالك السبع.",
+  "episodes_count": 26,
+  "release_year": 2020,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kingdom-3rd-season.webp",
+  "episodes": "https://animeslayer.to/e/Kingdom-S03",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "2661b204bf991c6ca014c81d31384b80",
+   "video_url": "https://segments.veldox.xyz/2661b204bf991c6ca014c81d31384b80/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Kingdom-S03"
+  }
+ },
+ {
+  "id": "monogatari-series-second-season",
+  "title": "Monogatari Series: Second Season",
+  "title_ar": "مونوغاتاري: الموسم الثاني",
+  "season": 1,
+  "genres": [
+   "غموض",
+   "خارق للطبيعة",
+   "كوميدي"
+  ],
+  "story": "يعود كويومي إلى مواجهة الظواهر الغريبة، وتظهر حكايات جديدة عن فتيات يبحثن عن الخلاص من ماضيهن.",
+  "episodes_count": 26,
+  "release_year": 2013,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/monogatari-series-second-season.webp",
+  "episodes": "https://animeslayer.to/e/Monogatari-Seriesx3-Second-Season",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "9edee9895495a01946c944a5eecbf4ab",
+   "video_url": "https://videos.play-vid.pro/9edee9895495a01946c944a5eecbf4ab/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Monogatari-Seriesx3-Second-Season"
+  }
  }
 ]
