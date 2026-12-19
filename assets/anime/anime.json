@@ -5763,5 +5763,281 @@
    "video_url": "https://segments.veldox.xyz/fc5078408ebc5a096e0a845cb0d1d63b/{ep}/ar_sub/1080p/v4/master.mp4",
    "page_url": "https://animeslayer.to/e/Nippon-Sangoku"
   }
+ },
+ {
+  "id": "fruits-basket-1st-season",
+  "title": "Fruits Basket 1st Season",
+  "title_ar": "سلة الفواكه: الموسم الأول",
+  "season": 1,
+  "genres": [
+   "دراما",
+   "رومانسي",
+   "خارق للطبيعة"
+  ],
+  "story": "توهرو فتاة بلا مأوى تصل إلى بيت عائلة سوهما، فتكشف لعنتهم وتقترب من قلوبهم واحداً بعد الآخر.",
+  "episodes_count": 25,
+  "release_year": 2019,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/fruits-basket-1st-season.webp",
+  "episodes": "https://animeslayer.to/e/Fruits-Basket-S01",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "41e86a5f94f81492e0979efbf0ac6239",
+   "video_url": "https://videos.play-vid.pro/41e86a5f94f81492e0979efbf0ac6239/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Fruits-Basket-S01"
+  }
+ },
+ {
+  "id": "fruits-basket",
+  "title": "Fruits Basket",
+  "title_ar": "سلة الفواكه (النسخة الأولى)",
+  "season": 1,
+  "genres": [
+   "دراما",
+   "رومانسي",
+   "خارق للطبيعة"
+  ],
+  "story": "النسخة الأولى من حكاية توهرو وعائلة سوهما، حيث تبدأ صداقتها مع يوكي وكيو وتتعرف على أسرار العائلة.",
+  "episodes_count": 26,
+  "release_year": 2001,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/fruits-basket.webp",
+  "episodes": "https://animeslayer.to/e/Fruits-Basket",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "cfc664226f9133010429c0b2aed826fb",
+   "video_url": "https://videos.play-vid.pro/cfc664226f9133010429c0b2aed826fb/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Fruits-Basket"
+  }
+ },
+ {
+  "id": "kimi-ni-todoke-2nd-season",
+  "title": "Kimi ni Todoke 2nd Season",
+  "title_ar": "كيومي: الموسم الثاني",
+  "season": 1,
+  "genres": [
+   "رومانسي",
+   "دراما",
+   "مدرسي"
+  ],
+  "story": "تواصل ساواكو رحلتها مع كازيهايا، ويواجه الاثنان مشاعر لم يعترفا بها بعد وسط أصدقاء يدفعونهما إلى الأمام.",
+  "episodes_count": 12,
+  "release_year": 2011,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kimi-ni-todoke-2nd-season.webp",
+  "episodes": "https://animeslayer.to/e/Kimi-ni-Todoke-2nd-Season",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "f7122bd85bf5a4c1a8433f638f5bb5ff",
+   "video_url": "https://videos.play-vid.pro/f7122bd85bf5a4c1a8433f638f5bb5ff/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Kimi-ni-Todoke-2nd-Season"
+  }
+ },
+ {
+  "id": "kimi-ni-todoke-3rd-season",
+  "title": "Kimi ni Todoke 3rd Season",
+  "title_ar": "كيومي: الموسم الثالث",
+  "season": 1,
+  "genres": [
+   "رومانسي",
+   "دراما",
+   "شريحة من الحياة"
+  ],
+  "story": "يبدأ كازيهايا وساواكو حياة جديدة خارج المدرسة، ويواجهان معاً خطوات النضج الأولى.",
+  "episodes_count": 6,
+  "release_year": 2024,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kimi-ni-todoke-3rd-season.webp",
+  "episodes": "https://animeslayer.to/e/Kimi-ni-Todoke-3rd-Season",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "6801ece051b161636214c938c821da49",
+   "video_url": "https://segments.veldox.xyz/6801ece051b161636214c938c821da49/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Kimi-ni-Todoke-3rd-Season"
+  }
+ },
+ {
+  "id": "yahari-ore-no-seishun-love-comedy-wa-machigatteiru",
+  "title": "Yahari Ore no Seishun Love Comedy wa Machigatteiru.",
+  "title_ar": "أوريجايرو",
+  "season": 1,
+  "genres": [
+   "رومانسي",
+   "كوميدي",
+   "دراما"
+  ],
+  "story": "هاتشيمان طالب منعزل ينضم إلى نادي الخدمة، ويحاول مع يوكينو ويوي حل مشاكل الآخرين رغم نفوره من العلاقات.",
+  "episodes_count": 8,
+  "release_year": 2013,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/yahari-ore-no-seishun-love-comedy-wa-machigatteiru.webp",
+  "episodes": "https://animeslayer.to/e/Yahari-Ore-no-Seishun-Love-Comedy-wa-Machigatteirux5",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "8fd744378fe6c0519c7ddda717733cd7",
+   "video_url": "https://videos.play-vid.pro/8fd744378fe6c0519c7ddda717733cd7/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Yahari-Ore-no-Seishun-Love-Comedy-wa-Machigatteirux5"
+  }
+ },
+ {
+  "id": "yahari-ore-no-seishun-love-comedy-wa-machigatteiru-zoku",
+  "title": "Yahari Ore no Seishun Love Comedy wa Machigatteiru. Zoku",
+  "title_ar": "أوريجايرو: الموسم الثاني",
+  "season": 1,
+  "genres": [
+   "رومانسي",
+   "كوميدي",
+   "دراما"
+  ],
+  "story": "يتغير مثلث هاتشيمان ويوكينو ويوي، وتصبح المشاعر بينهم أصعب من أي مشكلة يحلونها.",
+  "episodes_count": 13,
+  "release_year": 2015,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/yahari-ore-no-seishun-love-comedy-wa-machigatteiru-zoku.webp",
+  "episodes": "https://animeslayer.to/e/Yahari-Ore-no-Seishun-Love-Comedy-wa-Machigatteirux5-Zoku",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "1becfc29ff9232317f9cc566be636bb2",
+   "video_url": "https://videos.play-vid.pro/1becfc29ff9232317f9cc566be636bb2/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Yahari-Ore-no-Seishun-Love-Comedy-wa-Machigatteirux5-Zoku"
+  }
+ },
+ {
+  "id": "yahari-ore-no-seishun-love-comedy-wa-machigatteiru-kan",
+  "title": "Yahari Ore no Seishun Love Comedy wa Machigatteiru. Kan",
+  "title_ar": "أوريجايرو: الموسم الثالث",
+  "season": 1,
+  "genres": [
+   "رومانسي",
+   "كوميدي",
+   "دراما"
+  ],
+  "story": "يصل العام الأخير، ويضطر هاتشيمان إلى أن يقول ما يخفيه قبل أن ينتهي كل شيء.",
+  "episodes_count": 12,
+  "release_year": 2020,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/yahari-ore-no-seishun-love-comedy-wa-machigatteiru-kan.webp",
+  "episodes": "https://animeslayer.to/e/Yahari-Ore-no-Seishun-Love-Comedy-wa-Machigatteirux5-Kan",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "5dff985529dcec046b9675fb7c5d357c",
+   "video_url": "https://videos.play-vid.pro/5dff985529dcec046b9675fb7c5d357c/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Yahari-Ore-no-Seishun-Love-Comedy-wa-Machigatteirux5-Kan"
+  }
+ },
+ {
+  "id": "seishun-buta-yarou-wa-bunny-girl-senpai-no-yume-wo-minai",
+  "title": "Seishun Buta Yarou wa Bunny Girl Senpai no Yume wo Minai",
+  "title_ar": "فتى المراهقة والأرنبة",
+  "season": 1,
+  "genres": [
+   "رومانسي",
+   "غموض",
+   "خارق للطبيعة"
+  ],
+  "story": "ساكوتا يلتقي ماي وهي تلبس زي الأرنبة في المكتبة، ويجد نفسه في متاهة من ظواهر غريبة تربط بينهما.",
+  "episodes_count": 13,
+  "release_year": 2018,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/seishun-buta-yarou-wa-bunny-girl-senpai-no-yume-wo-minai.webp",
+  "episodes": "https://animeslayer.to/e/Seishun-Buta-Yarou-wa-Bunny-Girl-Senpai-no-Yume-wo-Minai",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "eb187cab171e6e9a271e1510dd5e552a",
+   "video_url": "https://segments.veldox.xyz/eb187cab171e6e9a271e1510dd5e552a/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Seishun-Buta-Yarou-wa-Bunny-Girl-Senpai-no-Yume-wo-Minai"
+  }
+ },
+ {
+  "id": "sono-bisque-doll-wa-koi-wo-suru",
+  "title": "Sono Bisque Doll wa Koi wo Suru",
+  "title_ar": "فتاة الأزياء التنكرية",
+  "season": 1,
+  "genres": [
+   "رومانسي",
+   "كوميدي",
+   "مدرسي"
+  ],
+  "story": "واكانا حرفي دمى، ومارين فتاة مشهورة تحبه، فتصنع لها أزياء التنكر ويقتربان خطوة بعد خطوة.",
+  "episodes_count": 12,
+  "release_year": 2022,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/sono-bisque-doll-wa-koi-wo-suru.webp",
+  "episodes": "https://animeslayer.to/e/Sono-Bisque-Doll-wa-Koi-wo-Suru",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "a00589ea6739aa68ee1959150b75125f",
+   "video_url": "https://segments.veldox.xyz/a00589ea6739aa68ee1959150b75125f/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Sono-Bisque-Doll-wa-Koi-wo-Suru"
+  }
+ },
+ {
+  "id": "sono-bisque-doll-wa-koi-wo-suru-season-2",
+  "title": "Sono Bisque Doll wa Koi wo Suru Season 2",
+  "title_ar": "فتاة الأزياء التنكرية: الموسم الثاني",
+  "season": 1,
+  "genres": [
+   "رومانسي",
+   "كوميدي",
+   "مدرسي"
+  ],
+  "story": "يتوسع عالم مارين في التنكر، ويواجه الاثنان مشاعر متبادلة وسط مواعيد التصوير والشهرة.",
+  "episodes_count": 12,
+  "release_year": 2025,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/sono-bisque-doll-wa-koi-wo-suru-season-2.webp",
+  "episodes": "https://animeslayer.to/e/Sono-Bisque-Doll-wa-Koi-wo-Suru-Season-2",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "5a97da937ac5e73936510037c3bee058",
+   "video_url": "https://segments.veldox.xyz/5a97da937ac5e73936510037c3bee058/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Sono-Bisque-Doll-wa-Koi-wo-Suru-Season-2"
+  }
+ },
+ {
+  "id": "bakuman",
+  "title": "Bakuman.",
+  "title_ar": "باكومان",
+  "season": 1,
+  "genres": [
+   "دراما",
+   "كوميدي",
+   "شريحة من الحياة"
+  ],
+  "story": "موريتا وتاكاغي يعقدان اتفاقاً على أن يصبحا مانغاكا ناجحين، ويبدآن من الصفر في عالم المجلات.",
+  "episodes_count": 25,
+  "release_year": 2010,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/bakuman.webp",
+  "episodes": "https://animeslayer.to/e/Bakumanx5",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "bc8ac2b40b30f158575a15609ad64613",
+   "video_url": "https://videos.play-vid.pro/bc8ac2b40b30f158575a15609ad64613/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Bakumanx5"
+  }
+ },
+ {
+  "id": "bakuman-2nd-season",
+  "title": "Bakuman. 2nd Season",
+  "title_ar": "باكومان: الموسم الثاني",
+  "season": 1,
+  "genres": [
+   "دراما",
+   "كوميدي",
+   "شريحة من الحياة"
+  ],
+  "story": "يواجه الفريق منافسة أكبر في المجلة، ويحاولان الخروج من ظل منافسيهم بصعوبة.",
+  "episodes_count": 25,
+  "release_year": 2011,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/bakuman-2nd-season.webp",
+  "episodes": "https://animeslayer.to/e/Bakumanx5-2nd-Season",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "6cb5104c3e18189de092f41de13b84ca",
+   "video_url": "https://videos.play-vid.pro/6cb5104c3e18189de092f41de13b84ca/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Bakumanx5-2nd-Season"
+  }
  }
 ]
