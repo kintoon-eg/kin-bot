@@ -39,7 +39,7 @@ async function readJsonFile(url) {
 const CACHE_IMMUTABLE = 'public, max-age=31536000, immutable';
 const CACHE_SHORT = 'public, max-age=300';
 // Byte-exact on purpose: this is what the app compares against its own version.
-const UPDATE_MANIFEST = '{"versionCode":67,"versionName":"1.2.54","url":"https://kin-bot-3tv9.onrender.com/reader/KIN-Anime-1.2.54.apk","size":20558677,"notes":"تحديث: تشغيل الحلقات الجديدة"}';
+const UPDATE_MANIFEST = '{"versionCode":68,"versionName":"1.2.55","url":"https://kin-bot-3tv9.onrender.com/reader/KIN-Anime-1.2.55.apk","size":20562773,"notes":"تحديث: تشخيص التشغيل"}';
 const WORK_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const NOT_FOUND = JSON.stringify({ ok: false, error: 'not found' });
 const CATALOG_TTL_MS = 60_000;
