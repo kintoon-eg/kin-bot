@@ -36,7 +36,7 @@ async function readJsonFile(url) {
 const CACHE_IMMUTABLE = 'public, max-age=31536000, immutable';
 const CACHE_SHORT = 'public, max-age=300';
 // Byte-exact on purpose: this is what the app compares against its own version.
-const UPDATE_MANIFEST = '{"versionCode":65,"versionName":"1.2.52","url":"https://kin-bot-3tv9.onrender.com/reader/KIN-Anime-1.2.52.apk","size":20558677,"notes":"تحديث: إصلاح الحلقات المعلّمة كمش متاح، وتسلسل المواسم"}';
+const UPDATE_MANIFEST = '{"versionCode":66,"versionName":"1.2.53","url":"https://kin-bot-3tv9.onrender.com/reader/KIN-Anime-1.2.53.apk","size":20558677,"notes":"تحديث: تشغيل الحلقات الجديدة، وإصلاح الحلقات المعلّمة كم مش متاح، وتسلسل المواسم"}';
 const WORK_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const NOT_FOUND = JSON.stringify({ ok: false, error: 'not found' });
 const CATALOG_TTL_MS = 60_000;
@@ -209,10 +209,10 @@ export async function handleReaderPublic({ req, res, url, store, base, metrics =
     res.end(req.method === 'HEAD' ? undefined : UPDATE_MANIFEST);
     return true;
   }
-  if (pathname === '/reader/KIN-Anime-1.2.52.apk') {
+  if (pathname === '/reader/KIN-Anime-1.2.53.apk') {
     let apk = null;
     try {
-      apk = await readFile(new URL('../assets/update/KIN-Anime-1.2.52.apk', import.meta.url));
+      apk = await readFile(new URL('../assets/update/KIN-Anime-1.2.53.apk', import.meta.url));
     } catch {
       apk = null;
     }
