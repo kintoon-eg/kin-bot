@@ -133,6 +133,41 @@ export async function handleReaderPublic({ req, res, url, store, base, metrics =
     res.end();
     return true;
   }
+  // The app posts one line per play attempt so a failure on a phone can be read
+  // from here instead of guessed at. Nothing about this route may fail the
+  // caller: it accepts any body, any content type, and always answers 200.
+  if (pathname === '/reader/diag') {
+    if (req.method === 'POST') {
+      let raw = '';
+      try {
+        raw = await new Promise((resolve) => {
+          let size = 0;
+          const chunks = [];
+          req.on('data', (chunk) => {
+            size += chunk.length;
+            if (size <= 64 * 1024) chunks.push(chunk);
+          });
+          req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+          req.on('error', () => resolve(''));
+          setTimeout(() => resolve(Buffer.concat(chunks).toString('utf8')), 2000);
+        });
+      } catch {
+        raw = '';
+      }
+      const line = `${new Date().toISOString()} ${clientIp ? `${String(clientIp).slice(0, 40)} ` : ''}${String(raw || '').slice(0, 4000)}`;
+      console.log(`reader: diag ${line.slice(0, 200)}`);
+      if (metrics?.diagPush) Promise.resolve(metrics.diagPush(line)).catch(() => {});
+      res.writeHead(200, { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true }));
+      return true;
+    }
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      const rows = metrics?.diagList ? await metrics.diagList(50).catch(() => []) : [];
+      res.writeHead(200, { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ count: rows.length, entries: rows }));
+      return true;
+    }
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { ...CORS, Allow: 'GET, HEAD', 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ ok: false, error: 'method not allowed' }));

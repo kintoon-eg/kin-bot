@@ -51,6 +51,21 @@ export function createOpenMetrics({ url, token, salt = '', logger = console } = 
     return body.result;
   }
 
+  // Diagnostics the app posts on every play attempt. A ring, not a log: the
+  // newest 3000 lines, so a phone in a bad mood cannot fill the store.
+  const DIAG_KEY = 'kinbot:diag';
+  const DIAG_MAX = 3000;
+  async function commandJson(args) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args),
+    });
+    if (!res.ok) throw new Error(`metrics ${res.status}`);
+    const body = await res.json();
+    return body.result;
+  }
+
   const sourceOf = (ip) =>
     createHash('sha256').update(`${secret}:${String(ip || '')}`).digest('hex').slice(0, 16);
 
@@ -68,6 +83,26 @@ export function createOpenMetrics({ url, token, salt = '', logger = console } = 
   const member = (ua) => encodeURIComponent(cleanUa(ua));
 
   return {
+    // Never throws: a diagnostic that breaks the caller is worse than no diagnostic.
+    async diagPush(line) {
+      if (!enabled) return false;
+      try {
+        await commandJson(['LPUSH', DIAG_KEY, String(line).slice(0, 4000)]);
+        await commandJson(['LTRIM', DIAG_KEY, 0, DIAG_MAX - 1]);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    async diagList(count = 50) {
+      if (!enabled) return [];
+      try {
+        const rows = await commandJson(['LRANGE', DIAG_KEY, 0, Math.max(0, count - 1)]);
+        return Array.isArray(rows) ? rows : [];
+      } catch {
+        return [];
+      }
+    },
     enabled,
 
     // One request, whatever it asked for. A launch is decided here, not by the
