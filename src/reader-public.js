@@ -2,6 +2,7 @@
 // only thing that keeps it safe is that every path segment is checked and the
 // object key is rebuilt from the catalogue, never from the URL.
 
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { READER_CATALOG, parseChapterPath } from './reader.js';
 
@@ -160,7 +161,23 @@ export async function handleReaderPublic({ req, res, url, store, base, metrics =
   if (pathname === '/reader/anime.json') {
     const body = await readJsonFile(ANIME_INDEX);
     if (!body) return missing();
-    sendJson(res, 200, body, CACHE_SHORT);
+    // The app must not run on a stale catalogue: a cached copy without the new
+    // playback fields is exactly what makes a marked row fail. No-store, plus an
+    // ETag so a revalidation is cheap when the file has not changed.
+    const etag = `"anime-${body.length}-${createHash('sha1').update(body).digest('hex').slice(0, 16)}"`;
+    if (String(req.headers['if-none-match'] || '') === etag) {
+      res.writeHead(304, { ...CORS, ETag: etag, 'Cache-Control': 'no-store' });
+      res.end();
+      return true;
+    }
+    res.writeHead(200, {
+      ...CORS,
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ETag: etag,
+      'Content-Length': String(Buffer.byteLength(body)),
+    });
+    res.end(req.method === 'HEAD' ? undefined : body);
     return true;
   }
 
@@ -178,10 +195,6 @@ export async function handleReaderPublic({ req, res, url, store, base, metrics =
     sendJson(res, 200, catalogCache.body, CACHE_SHORT);
     return true;
   }
-
-  const rest = pathname.slice('/reader/'.length);
-  const parts = rest.split('/');
-  if (parts.length !== 2) return missing();
 
   // The in-app updater: a fixed manifest the app polls, and the APK it names.
   // Both are literal: the version string and the byte count in the manifest are
@@ -212,27 +225,6 @@ export async function handleReaderPublic({ req, res, url, store, base, metrics =
     });
     res.end(req.method === 'HEAD' ? undefined : apk);
     console.log(`reader: apk served bytes=${apk.length}`);
-    return true;
-  }
-
-  // Mirrored posters for titles the app does not bundle. Served from the repo
-  // so a phone never waits on a third-party CDN for a row to draw.
-  if (parts[0] === 'posters' && /^[a-z0-9][a-z0-9-]*\.webp$/.test(parts[1])) {
-    const file = new URL(`../assets/anime/posters/${parts[1]}`, import.meta.url);
-    let poster = null;
-    try {
-      poster = await readFile(file);
-    } catch {
-      poster = null;
-    }
-    if (!poster?.length) return missing();
-    res.writeHead(200, {
-      ...CORS,
-      'Content-Type': 'image/webp',
-      'Cache-Control': CACHE_IMMUTABLE,
-      'Content-Length': String(poster.length),
-    });
-    res.end(req.method === 'HEAD' ? undefined : poster);
     return true;
   }
 
@@ -288,6 +280,31 @@ export async function handleReaderPublic({ req, res, url, store, base, metrics =
       return true;
     }
   }
+
+  const rest = pathname.slice('/reader/'.length);
+  const parts = rest.split('/');
+  if (parts.length !== 2) return missing();
+  // Mirrored posters for titles the app does not bundle. Served from the repo
+  // so a phone never waits on a third-party CDN for a row to draw.
+  if (parts[0] === 'posters' && /^[a-z0-9][a-z0-9-]*\.webp$/.test(parts[1])) {
+    const file = new URL(`../assets/anime/posters/${parts[1]}`, import.meta.url);
+    let poster = null;
+    try {
+      poster = await readFile(file);
+    } catch {
+      poster = null;
+    }
+    if (!poster?.length) return missing();
+    res.writeHead(200, {
+      ...CORS,
+      'Content-Type': 'image/webp',
+      'Cache-Control': CACHE_IMMUTABLE,
+      'Content-Length': String(poster.length),
+    });
+    res.end(req.method === 'HEAD' ? undefined : poster);
+    return true;
+  }
+
 
   const work = workOrNull(parts[0]);
   if (!work) return missing();
