@@ -5142,5 +5142,143 @@
    "video_url": "https://videos.play-vid.pro/5ebf50c06bcee0de97605b9376273e8d/{ep}/ar_sub/1080p/v1/master.mp4",
    "page_url": "https://animeslayer.to/e/Mushishi"
   }
+ },
+ {
+  "id": "kingdom-6th-season",
+  "title": "Kingdom 6th Season",
+  "title_ar": "كينغدوم: الموسم السادس",
+  "season": 1,
+  "genres": [
+   "أكشن",
+   "تاريخي",
+   "عسكري"
+  ],
+  "story": "يخوض شين معركة جديدة على جبهة أخرى، ويقترب جيش تشين من هدفه في توحيد الممالك.",
+  "episodes_count": 13,
+  "release_year": 2025,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kingdom-6th-season.webp",
+  "episodes": "https://animeslayer.to/e/Kingdom-6th-Season",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "2534bb8e8feb3872ecf5667eac77f18b",
+   "video_url": "https://videos.play-vid.pro/2534bb8e8feb3872ecf5667eac77f18b/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Kingdom-6th-Season"
+  }
+ },
+ {
+  "id": "mushishi-zoku-shou",
+  "title": "Mushishi Zoku Shou",
+  "title_ar": "موسيشي: الجزء الثاني",
+  "season": 1,
+  "genres": [
+   "غموض",
+   "خارق للطبيعة",
+   "شريحة من الحياة"
+  ],
+  "story": "يواصل غينكو رحلته بين القرى، وكل حكاية جديدة عن الموشي تكشف وجهاً آخر من العلاقة بين البشر وما لا يُرى.",
+  "episodes_count": 10,
+  "release_year": 2014,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/mushishi-zoku-shou.webp",
+  "episodes": "https://animeslayer.to/e/Mushishi-Zoku-Shou",
+  "playback": {
+   "host": "videos.play-rift.pro",
+   "series_hash": "6cdbcfd6566a34817afb6a36dca2ab8a",
+   "video_url": "https://videos.play-rift.pro/6cdbcfd6566a34817afb6a36dca2ab8a/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Mushishi-Zoku-Shou"
+  }
+ },
+ {
+  "id": "mushishi-zoku-shou-2nd-season",
+  "title": "Mushishi Zoku Shou 2nd Season",
+  "title_ar": "موسيشي: الجزء الثاني - النصف الثاني",
+  "season": 1,
+  "genres": [
+   "غموض",
+   "خارق للطبيعة",
+   "شريحة من الحياة"
+  ],
+  "story": "بقية حكايات غينكو عن الموشي في قرى ومواسم مختلفة، مع مخلوقات تقترب من البشر بطرق لا تخلو من الخطر.",
+  "episodes_count": 10,
+  "release_year": 2014,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/mushishi-zoku-shou-2nd-season.webp",
+  "episodes": "https://animeslayer.to/e/Mushishi-Zoku-Shou-2nd-Season",
+  "playback": {
+   "host": "videos.play-rift.pro",
+   "series_hash": "611abfd6e83b6c500e6da93a1749f69e",
+   "video_url": "https://videos.play-rift.pro/611abfd6e83b6c500e6da93a1749f69e/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Mushishi-Zoku-Shou-2nd-Season"
+  }
+ },
+ {
+  "id": "hajime-no-ippo-new-challenger",
+  "title": "Hajime no Ippo: New Challenger",
+  "title_ar": "بداية الملاكمة: المتحدي الجديد",
+  "season": 1,
+  "genres": [
+   "رياضي",
+   "دراما",
+   "كوميدي"
+  ],
+  "story": "يعود إيبو إلى الحلبة بعد لقب اليابان، ويواجه خصوماً أقوى في طريقه إلى العالمية.",
+  "episodes_count": 26,
+  "release_year": 2009,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/hajime-no-ippo-new-challenger.webp",
+  "episodes": "https://animeslayer.to/e/Hajime-no-Ippox3-New-Challenger",
+  "playback": {
+   "host": "videos.play-rift.pro",
+   "series_hash": "44be33ba1f826bf48007dc8dc10f74e9",
+   "video_url": "https://videos.play-rift.pro/44be33ba1f826bf48007dc8dc10f74e9/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Hajime-no-Ippox3-New-Challenger"
+  }
+ },
+ {
+  "id": "tengen-toppa-gurren-lagann",
+  "title": "Tengen Toppa Gurren Lagann",
+  "title_ar": "غرين لاغان",
+  "season": 1,
+  "genres": [
+   "أكشن",
+   "خيال علمي",
+   "ميكا"
+  ],
+  "story": "سيمون وكامينا يحفران طريقهما من تحت الأرض إلى سطحها ثم إلى الفضاء، في قصة عن الطموح والإرادة.",
+  "episodes_count": 27,
+  "release_year": 2007,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/tengen-toppa-gurren-lagann.webp",
+  "episodes": "https://animeslayer.to/e/Tengen-Toppa-Gurren-Lagann",
+  "playback": {
+   "host": "media.watchinganime.xyz",
+   "series_hash": "dff7cf27995e6d78541f7b4ee5b69960",
+   "video_url": "https://media.watchinganime.xyz/dff7cf27995e6d78541f7b4ee5b69960/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Tengen-Toppa-Gurren-Lagann"
+  }
+ },
+ {
+  "id": "shigatsu-wa-kimi-no-uso",
+  "title": "Shigatsu wa Kimi no Uso",
+  "title_ar": "أبريل هو كذبتك",
+  "season": 1,
+  "genres": [
+   "دراما",
+   "رومانسي",
+   "موسيقي"
+  ],
+  "story": "كوسي عازف بيانو فقد القدرة على سماع نغمته، فتقلب فتاة تعزف الكمان حياته وتعيده إلى الموسيقى.",
+  "episodes_count": 22,
+  "release_year": 2014,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/shigatsu-wa-kimi-no-uso.webp",
+  "episodes": "https://animeslayer.to/e/Shigatsu-wa-Kimi-no-Uso",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "0d9c485894ad316c7ffab6451ca599af",
+   "video_url": "https://segments.veldox.xyz/0d9c485894ad316c7ffab6451ca599af/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Shigatsu-wa-Kimi-no-Uso"
+  }
  }
 ]
