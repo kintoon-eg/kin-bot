@@ -6039,5 +6039,166 @@
    "video_url": "https://videos.play-vid.pro/6cb5104c3e18189de092f41de13b84ca/{ep}/ar_sub/1080p/v1/master.mp4",
    "page_url": "https://animeslayer.to/e/Bakumanx5-2nd-Season"
   }
+ },
+ {
+  "id": "toradora",
+  "title": "Toradora!",
+  "title_ar": "تورادورا",
+  "season": 1,
+  "genres": [
+   "رومانسي",
+   "كوميدي",
+   "مدرسي"
+  ],
+  "story": "ريوجي وتايغا يتفقان على مساعدة بعضهما في حبهما لشخصين آخرين، وتتحول الخطط إلى قصة حب بينهما.",
+  "episodes_count": 9,
+  "release_year": 2008,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/toradora.webp",
+  "episodes": "https://animeslayer.to/e/Toradorax13",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "1b07c8f1bb62f8cfb5ef8be89b1596f6",
+   "video_url": "https://videos.play-vid.pro/1b07c8f1bb62f8cfb5ef8be89b1596f6/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Toradorax13"
+  }
+ },
+ {
+  "id": "golden-time",
+  "title": "Golden Time",
+  "title_ar": "الزمن الذهبي",
+  "season": 1,
+  "genres": [
+   "رومانسي",
+   "دراما",
+   "شريحة من الحياة"
+  ],
+  "story": "بانري يفقد ذاكرته في حادث ويبدأ حياة جامعية جديدة، حيث يلتقي كوغا وتتشابك ماضيه مع حاضره.",
+  "episodes_count": 24,
+  "release_year": 2013,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/golden-time.webp",
+  "episodes": "https://animeslayer.to/e/Golden-Time",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "ddc0db3b4aa468123dde414127f6c2e6",
+   "video_url": "https://segments.veldox.xyz/ddc0db3b4aa468123dde414127f6c2e6/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Golden-Time"
+  }
+ },
+ {
+  "id": "nisekoi",
+  "title": "Nisekoi",
+  "title_ar": "نيسيكوي",
+  "season": 1,
+  "genres": [
+   "رومانسي",
+   "كوميدي",
+   "مدرسي"
+  ],
+  "story": "راكو ابن زعيم عصابة يُجبر على مواعدة تشيتوغه ابنة زعيم منافس، وتتشابك القلوب وسط الوعود القديمة.",
+  "episodes_count": 19,
+  "release_year": 2014,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/nisekoi.webp",
+  "episodes": "https://animeslayer.to/e/Nisekoi",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "7dea27d5931968bdfb66c15b65878544",
+   "video_url": "https://videos.play-vid.pro/7dea27d5931968bdfb66c15b65878544/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Nisekoi"
+  }
+ },
+ {
+  "id": "nisekoi-second-season",
+  "title": "Nisekoi:",
+  "title_ar": "نيسيكوي: الموسم الثاني",
+  "season": 1,
+  "genres": [
+   "رومانسي",
+   "كوميدي",
+   "مدرسي"
+  ],
+  "story": "تتوسع دائرة الفتيات حول راكو، ويقترب من معرفة صاحبة الوعد القديم.",
+  "episodes_count": 12,
+  "release_year": 2015,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/nisekoi.webp",
+  "episodes": "https://animeslayer.to/e/Nisekoix3",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "13f4cd50af6a7d01091133c83fb3d862",
+   "video_url": "https://videos.play-vid.pro/13f4cd50af6a7d01091133c83fb3d862/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Nisekoix3"
+  }
+ },
+ {
+  "id": "chuunibyou-demo-koi-ga-shitai",
+  "title": "Chuunibyou demo Koi ga Shitai!",
+  "title_ar": "حب رغم داء الثانوية",
+  "season": 1,
+  "genres": [
+   "كوميدي",
+   "رومانسي",
+   "مدرسي"
+  ],
+  "story": "يوتا يخفي ماضيه الطفولي، لكن ريكا تظهر في حياته بقواها الخيالية وتجره إلى عالمها.",
+  "episodes_count": 12,
+  "release_year": 2012,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/chuunibyou-demo-koi-ga-shitai.webp",
+  "episodes": "https://animeslayer.to/e/Chuunibyou-demo-Koi-ga-Shitaix13",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "24f2f3317bae891be06ea58cf9afd67b",
+   "video_url": "https://videos.play-vid.pro/24f2f3317bae891be06ea58cf9afd67b/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Chuunibyou-demo-Koi-ga-Shitaix13"
+  }
+ },
+ {
+  "id": "chuunibyou-demo-koi-ga-shitai-ren",
+  "title": "Chuunibyou demo Koi ga Shitai! Ren",
+  "title_ar": "حب رغم داء الثانوية: الموسم الثاني",
+  "season": 1,
+  "genres": [
+   "كوميدي",
+   "رومانسي",
+   "مدرسي"
+  ],
+  "story": "يتعمق حب يوتا وريكا، ويحاولان أن يبنيا علاقة حقيقية بعيداً عن الخيال.",
+  "episodes_count": 12,
+  "release_year": 2014,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/chuunibyou-demo-koi-ga-shitai-ren.webp",
+  "episodes": "https://animeslayer.to/e/Chuunibyou-demo-Koi-ga-Shitaix13-Ren",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "b72570d07ade04e5a15ca83d8f3febbe",
+   "video_url": "https://videos.play-vid.pro/b72570d07ade04e5a15ca83d8f3febbe/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Chuunibyou-demo-Koi-ga-Shitaix13-Ren"
+  }
+ },
+ {
+  "id": "kaichou-wa-maid-sama",
+  "title": "Kaichou wa Maid-sama!",
+  "title_ar": "رئيسة المجلس خادمة",
+  "season": 1,
+  "genres": [
+   "كوميدي",
+   "رومانسي",
+   "مدرسي"
+  ],
+  "story": "ميساكي رئيسة مجلس الطلاب تعمل خادمة في مقهى، ويكتشف أوسوي سرها فتبدأ بينهما حرب كرامة ومشاعر.",
+  "episodes_count": 26,
+  "release_year": 2010,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kaichou-wa-maid-sama.webp",
+  "episodes": "https://animeslayer.to/e/Kaichou-wa-Maidx4samax13",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "33e934391200e54d8345482a642885af",
+   "video_url": "https://videos.play-vid.pro/33e934391200e54d8345482a642885af/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Kaichou-wa-Maidx4samax13"
+  }
  }
 ]
