@@ -6223,5 +6223,74 @@
    "video_url": "https://videos.play-rift.pro/59e4fd2d10c4923322d5f93d510391c3/{ep}/ar_sub/1080p/v1/master.mp4",
    "page_url": "https://animeslayer.to/e/Skip-to-Loafer"
   }
+ },
+ {
+  "id": "kimetsu-no-yaiba-mugen-ressha-hen",
+  "title": "Kimetsu no Yaiba: Mugen Ressha-hen",
+  "title_ar": "قاتل الشياطين: قطار اللانهاية",
+  "season": 1,
+  "genres": [
+   "أكشن",
+   "خارق للطبيعة",
+   "دراما"
+  ],
+  "story": "يرافق تانجيرو ورفاقه عمود اللهب في مهمة داخل قطار يختفي فيه الركاب، ويواجهون شيطاناً قوياً.",
+  "episodes_count": 7,
+  "release_year": null,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kimetsu-no-yaiba-mugen-ressha-hen.webp?v=2",
+  "episodes": "https://animeslayer.to/e/Kimetsu-no-Yaiba-Mugen-Resshax4hen",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "8634a15ec7e77607f4efaded2cbe6aa0",
+   "video_url": "https://segments.veldox.xyz/8634a15ec7e77607f4efaded2cbe6aa0/{ep}/ar_sub/1080p/v3/master.mp4",
+   "page_url": "https://animeslayer.to/e/Kimetsu-no-Yaiba-Mugen-Resshax4hen"
+  }
+ },
+ {
+  "id": "kimetsu-no-yaiba-hashira-geiko-hen",
+  "title": "Kimetsu no Yaiba: Hashira Geiko-hen",
+  "title_ar": "قاتل الشياطين: تدريب الأعمدة",
+  "season": 1,
+  "genres": [
+   "أكشن",
+   "خارق للطبيعة",
+   "تدريب"
+  ],
+  "story": "يبدأ تانجيرو تدريباً قاسياً مع الأعمدة استعداداً للمعركة الأخيرة ضد الشيطان الأول.",
+  "episodes_count": 8,
+  "release_year": null,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kimetsu-no-yaiba-hashira-geiko-hen.webp?v=2",
+  "episodes": "https://animeslayer.to/e/Kimetsu-no-Yaibax3-Hashira-Geikox4hen",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "331d72a44d5bb433c7ecccd3e6332d2f",
+   "video_url": "https://segments.veldox.xyz/331d72a44d5bb433c7ecccd3e6332d2f/{ep}/ar_sub/1080p/v3/master.mp4",
+   "page_url": "https://animeslayer.to/e/Kimetsu-no-Yaibax3-Hashira-Geikox4hen"
+  }
+ },
+ {
+  "id": "boku-no-hero-academia-4th-season",
+  "title": "Boku no Hero Academia 4th Season",
+  "title_ar": "أكاديمية بطلي: الموسم الرابع",
+  "season": 1,
+  "genres": [
+   "أكشن",
+   "مدرسي",
+   "بطل خارق"
+  ],
+  "story": "يواجه ميدوريا تهديد أوفرهاول الجديد، ويخوض تدريباً مع أبطال محترفين بينما تتغير خريطة الأبطال.",
+  "episodes_count": 23,
+  "release_year": null,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/boku-no-hero-academia-4th-season.webp?v=2",
+  "episodes": "https://animeslayer.to/e/Boku-No-Hero-Academia-S04",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "72ad4384ac9f2aae289789b5b10c0d68",
+   "video_url": "https://videos.play-vid.pro/72ad4384ac9f2aae289789b5b10c0d68/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Boku-No-Hero-Academia-S04"
+  }
  }
 ]
