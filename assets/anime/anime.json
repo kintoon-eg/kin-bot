@@ -56,7 +56,7 @@
    "شونين"
   ],
   "story": "إيتشيغو طالب عادي يكتسب قوى حاصد الأرواح بعد لقاء غامض، فيجد نفسه مسؤولًا عن حماية الأحياء من الأرواح الشريرة. مع كل معركة تتكشف له حقيقة عالم الأرواح وثمن القوة التي يحملها.",
-  "episodes_count": 366,
+  "episodes_count": 116,
   "release_year": 2004,
   "status": null,
   "image": "https://cdn.myanimelist.net/images/anime/1541/147774l.jpg",
@@ -170,7 +170,7 @@
    "شونين"
   ],
   "story": "لوسي تحلم بالانضمام إلى نقابة سحرة، فتلتقي ناتسو وهابي وينضمون معًا إلى فيري تيل. مهامهم تتحول من مغامرات صغيرة إلى معارك تحدد مصير النقابة والعالم.",
-  "episodes_count": 175,
+  "episodes_count": 116,
   "release_year": 2009,
   "status": null,
   "image": "https://cdn.myanimelist.net/images/anime/5/18179l.webp",
@@ -262,7 +262,7 @@
    "شونين"
   ],
   "story": "غون يريد أن يصبح هنتر ليعرف سبب اختفاء أبيه، فيخوض امتحان الهنتر مع أصدقاء غير عاديين. العالم الذي يدخله أوسع وأخطر مما تصور، وقواعده بلا رحمة.",
-  "episodes_count": 148,
+  "episodes_count": 15,
   "release_year": 2011,
   "status": null,
   "image": "https://cdn.myanimelist.net/images/anime/1337/99013l.jpg",
@@ -285,7 +285,7 @@
    "شونين"
   ],
   "story": "بعد أحداث زد يعيش غوكو في هدوء نسبي، لكن ظهور إله الدمار بيروس يفتح بابًا لعوالم وأكوان أخرى. يصبح القتال هنا من أجل بقاء الكون نفسه.",
-  "episodes_count": 131,
+  "episodes_count": 19,
   "release_year": 2015,
   "status": null,
   "image": "https://cdn.myanimelist.net/images/anime/7/74606l.jpg",
@@ -308,7 +308,7 @@
    "شونين"
   ],
   "story": "بعد سبع سنوات من الغياب تعود النقابة إلى الحياة، ويجد ناتسو ورفاقه عالمًا تغيّر كثيرًا. يعودون أقوى، لكن ما ينتظرهم أعظم مما واجهوه من قبل.",
-  "episodes_count": 102,
+  "episodes_count": 20,
   "release_year": 2014,
   "status": null,
   "image": "https://cdn.myanimelist.net/images/anime/3/60551l.jpg",
@@ -1117,16 +1117,16 @@
    "دراما"
   ],
   "story": "آلاف اللاعبين يُحبسون داخل لعبة واقع افتراضي، والموت فيها يعني الموت الحقيقي. كيريتو يحاول الوصول إلى الطابق الأخير، والسؤال الحقيقي: من يفعل هذا ولماذا؟",
-  "episodes_count": 25,
+  "episodes_count": 8,
   "release_year": 2012,
   "status": null,
   "image": "https://cdn.myanimelist.net/images/anime/11/39717l.jpg",
   "episodes": "https://animeslayer.to/e/Sword-Art-Online",
   "playback": {
-   "host": null,
-   "series_hash": null,
-   "video_url": null,
-   "page_url": null
+   "host": "videos.play-vid.pro",
+   "series_hash": "4184e6c17294944f6e406065eb5df0c3",
+   "video_url": "https://videos.play-vid.pro/4184e6c17294944f6e406065eb5df0c3/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Sword-Art-Online"
   }
  },
  {
@@ -1534,16 +1534,16 @@
    "دراما"
   ],
   "story": "كازوتو ينتقل إلى لعبة إطلاق نار ليقبض على قاتل يستخدم اللعبة لقتل لاعبين في الواقع. القوس الثاني يعود إلى أسئلة الهوية والواقع الافتراضي.",
-  "episodes_count": 24,
+  "episodes_count": 8,
   "release_year": 2014,
   "status": null,
   "image": "https://cdn.myanimelist.net/images/anime/1223/121999l.jpg",
   "episodes": "https://animeslayer.to/e/Sword-Art-Online-S02",
   "playback": {
-   "host": null,
-   "series_hash": null,
-   "video_url": null,
-   "page_url": null
+   "host": "videos.play-vid.pro",
+   "series_hash": "bc6fddfaf990fa9a5273f178eca3ce61",
+   "video_url": "https://videos.play-vid.pro/bc6fddfaf990fa9a5273f178eca3ce61/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Sword-Art-Online-S02"
   }
  },
  {
@@ -1557,16 +1557,16 @@
    "دراما"
   ],
   "story": "كازوتو يستيقظ في عالم افتراضي كامل بلا ذكريات واضحة، ويعيش حياة طفل في قرية صغيرة. القوس الأطول والأكثر طموحًا في السلسلة.",
-  "episodes_count": 24,
+  "episodes_count": 19,
   "release_year": 2018,
   "status": null,
   "image": "https://cdn.myanimelist.net/images/anime/1993/93837l.webp",
   "episodes": "https://animeslayer.to/e/Sword-Art-Online-Alicization",
   "playback": {
-   "host": null,
-   "series_hash": null,
-   "video_url": null,
-   "page_url": null
+   "host": "videos.play-vid.pro",
+   "series_hash": "4527a48004528389673ee4222aabc1ab",
+   "video_url": "https://videos.play-vid.pro/4527a48004528389673ee4222aabc1ab/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Sword-Art-Online-Alicization"
   }
  },
  {
@@ -3800,10 +3800,10 @@
   "image": "https://cdn.myanimelist.net/images/anime/1630/103417l.jpg",
   "episodes": "https://animeslayer.to/e/Sword-Art-Onlinex3-Alicization-x4-War-of-Underworld",
   "playback": {
-   "host": null,
-   "series_hash": null,
-   "video_url": null,
-   "page_url": null
+   "host": "videos.play-rift.pro",
+   "series_hash": "36d544b61b36b58bf1deeecf23e993db",
+   "video_url": "https://videos.play-rift.pro/36d544b61b36b58bf1deeecf23e993db/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Sword-Art-Onlinex3-Alicization-x4-War-of-Underworld"
   }
  },
  {
@@ -4397,10 +4397,10 @@
   "image": "https://cdn.myanimelist.net/images/anime/1438/105106l.jpg",
   "episodes": "https://animeslayer.to/e/Sword-Art-Onlinex3-Alicization-x4-War-of-Underworld-S02",
   "playback": {
-   "host": null,
-   "series_hash": null,
-   "video_url": null,
-   "page_url": null
+   "host": "videos.play-vid.pro",
+   "series_hash": "fd7f90baee24fa7df2443f63be564abf",
+   "video_url": "https://videos.play-vid.pro/fd7f90baee24fa7df2443f63be564abf/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Sword-Art-Onlinex3-Alicization-x4-War-of-Underworld-S02"
   }
  },
  {
