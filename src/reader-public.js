@@ -181,6 +181,27 @@ export async function handleReaderPublic({ req, res, url, store, base, metrics =
   const parts = rest.split('/');
   if (parts.length !== 2) return missing();
 
+  // Mirrored posters for titles the app does not bundle. Served from the repo
+  // so a phone never waits on a third-party CDN for a row to draw.
+  if (parts[0] === 'posters' && /^[a-z0-9][a-z0-9-]*\.webp$/.test(parts[1])) {
+    const file = new URL(`../assets/anime/posters/${parts[1]}`, import.meta.url);
+    let poster = null;
+    try {
+      poster = await readFile(file);
+    } catch {
+      poster = null;
+    }
+    if (!poster?.length) return missing();
+    res.writeHead(200, {
+      ...CORS,
+      'Content-Type': 'image/webp',
+      'Cache-Control': CACHE_IMMUTABLE,
+      'Content-Length': String(poster.length),
+    });
+    res.end(req.method === 'HEAD' ? undefined : poster);
+    return true;
+  }
+
   // An anime's own files are repo files, and only an id listed in anime.json can
   // name one, so the segment can never reach another path.
   if (WORK_ID.test(parts[0]) && (parts[1] === 'episodes.json' || parts[1] === 'poster.jpg')) {
