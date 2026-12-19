@@ -39,7 +39,7 @@ async function readJsonFile(url) {
 const CACHE_IMMUTABLE = 'public, max-age=31536000, immutable';
 const CACHE_SHORT = 'public, max-age=300';
 // Byte-exact on purpose: this is what the app compares against its own version.
-const UPDATE_MANIFEST = '{"versionCode":66,"versionName":"1.2.53","url":"https://kin-bot-3tv9.onrender.com/reader/KIN-Anime-1.2.53.apk","size":20558677,"notes":"تحديث: تشغيل الحلقات الجديدة، وإصلاح الحلقات المعلّمة كم مش متاح، وتسلسل المواسم"}';
+const UPDATE_MANIFEST = '{"versionCode":67,"versionName":"1.2.54","url":"https://kin-bot-3tv9.onrender.com/reader/KIN-Anime-1.2.54.apk","size":20558677,"notes":"تحديث: تشغيل الحلقات الجديدة"}';
 const WORK_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const NOT_FOUND = JSON.stringify({ ok: false, error: 'not found' });
 const CATALOG_TTL_MS = 60_000;
@@ -212,10 +212,11 @@ export async function handleReaderPublic({ req, res, url, store, base, metrics =
     res.end(req.method === 'HEAD' ? undefined : UPDATE_MANIFEST);
     return true;
   }
-  if (pathname === '/reader/KIN-Anime-1.2.53.apk') {
+  const apkName = /^\/reader\/(KIN-Anime-[\d.]+\.apk)$/.exec(pathname)?.[1];
+  if (apkName) {
     // Streamed, never buffered: 20MB read into memory killed the instance and
     // took the whole service down with it, which is worse than a slow download.
-    const file = new URL('../assets/update/KIN-Anime-1.2.53.apk', import.meta.url);
+    const file = new URL(`../assets/update/${apkName}`, import.meta.url);
     let size = 0;
     try {
       size = (await statFile(file)).size;
