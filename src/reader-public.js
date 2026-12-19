@@ -3,6 +3,9 @@
 // object key is rebuilt from the catalogue, never from the URL.
 
 import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { stat as statFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { READER_CATALOG, parseChapterPath } from './reader.js';
 
@@ -210,75 +213,46 @@ export async function handleReaderPublic({ req, res, url, store, base, metrics =
     return true;
   }
   if (pathname === '/reader/KIN-Anime-1.2.53.apk') {
-    let apk = null;
+    // Streamed, never buffered: 20MB read into memory killed the instance and
+    // took the whole service down with it, which is worse than a slow download.
+    const file = new URL('../assets/update/KIN-Anime-1.2.53.apk', import.meta.url);
+    let size = 0;
     try {
-      apk = await readFile(new URL('../assets/update/KIN-Anime-1.2.53.apk', import.meta.url));
+      size = (await statFile(file)).size;
     } catch {
-      apk = null;
+      size = 0;
     }
-    if (!apk?.length) return missing();
-    res.writeHead(200, {
-      ...CORS,
-      'Content-Type': 'application/vnd.android.package-archive',
-      'Cache-Control': CACHE_IMMUTABLE,
-      'Content-Length': String(apk.length),
-    });
-    res.end(req.method === 'HEAD' ? undefined : apk);
-    console.log(`reader: apk served bytes=${apk.length}`);
-    return true;
-  }
-
-  // An anime's own files are repo files, and only an id listed in anime.json can
-  // name one, so the segment can never reach another path.
-  if (WORK_ID.test(parts[0]) && (parts[1] === 'episodes.json' || parts[1] === 'poster.jpg')) {
-    if (await isAnimeId(parts[0])) {
-      const file =
-        parts[1] === 'episodes.json'
-          ? animeEpisodesFile(parts[0])
-          : new URL(`../assets/anime/${parts[0]}/poster.jpg`, import.meta.url);
-      if (parts[1] === 'episodes.json') {
-        const body = await readJsonFile(file);
-        if (!body) return missing();
-        // With hundreds of titles, a count that disagrees with the file is the
-        // kind of thing nobody notices until a user does. It is logged, not fixed:
-        // the file stays the source of truth and the log says which one drifted.
-        try {
-          const declared = Number(
-            (JSON.parse(await readJsonFile(ANIME_INDEX) || '[]').find((entry) => entry.id === parts[0]) || {})
-              .episodes_count,
-          );
-          const actual = JSON.parse(body).length;
-          if (Number.isFinite(declared) && declared !== actual) {
-            console.log(`anime: count mismatch id=${parts[0]} declared=${declared} actual=${actual}`);
-          }
-        } catch {
-          /* a count check must never block the file */
-        }
-        sendJson(res, 200, body, CACHE_SHORT);
+    if (!size) return missing();
+    const asked = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''));
+    let start = 0;
+    let end = size - 1;
+    if (asked) {
+      start = asked[1] ? Number(asked[1]) : 0;
+      end = asked[2] ? Math.min(Number(asked[2]), size - 1) : size - 1;
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start > end || start >= size) {
+        res.writeHead(416, { ...CORS, 'Content-Range': `bytes */${size}` });
+        res.end();
         return true;
       }
-      let image = null;
-      try {
-        image = await readFile(file);
-      } catch {
-        image = null;
-      }
-      if (!image?.length) {
-        // Not in the repo, so ask the bucket: the same object the reader's own
-        // covers use, at kinbot/reader/<id>/poster.jpg.
-        const stored = await store.getPoster({ workId: parts[0] }).catch(() => null);
-        image = stored?.buffer?.length ? stored.buffer : null;
-      }
-      if (!image?.length) return missing();
-      res.writeHead(200, {
-        ...CORS,
-        'Content-Type': 'image/jpeg',
-        'Cache-Control': CACHE_IMMUTABLE,
-        'Content-Length': String(image.length),
-      });
-      res.end(req.method === 'HEAD' ? undefined : image);
+    }
+    const headers = {
+      ...CORS,
+      'Content-Type': 'application/vnd.android.package-archive',
+      'Accept-Ranges': 'bytes',
+      'Cache-Control': CACHE_IMMUTABLE,
+      'Content-Length': String(end - start + 1),
+    };
+    if (asked) headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+    res.writeHead(asked ? 206 : 200, headers);
+    if (req.method === 'HEAD') {
+      res.end();
       return true;
     }
+    const stream = createReadStream(fileURLToPath(file), { start, end });
+    stream.on('error', () => res.destroy());
+    stream.pipe(res);
+    console.log(`reader: apk streamed ${start}-${end}/${size}`);
+    return true;
   }
 
   const rest = pathname.slice('/reader/'.length);
