@@ -5533,5 +5533,143 @@
    "video_url": "https://videos.play-vid.pro/db1a0d18f0989e16095a3834a126f9dc/{ep}/ar_sub/1080p/v1/master.mp4",
    "page_url": "https://animeslayer.to/e/Dungeon-Meshi"
   }
+ },
+ {
+  "id": "guimi-zhi-zhu-xiaochou-pian",
+  "title": "Guimi Zhi Zhu: Xiaochou Pian",
+  "title_ar": "سيد الغموض: قوس المهرج",
+  "season": 1,
+  "genres": [
+   "غموض",
+   "خارق للطبيعة",
+   "دراما"
+  ],
+  "story": "في عالم يشبه العصر الفيكتوري، يقترب كلاين من طرق غامضة تتجاوز الطبيعة، ويبدأ رحلته في مدينة تخفي أسراراً كثيرة.",
+  "episodes_count": 13,
+  "release_year": 2025,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/guimi-zhi-zhu-xiaochou-pian.webp",
+  "episodes": "https://animeslayer.to/e/Guimi-Zhi-Zhux3-x0uiaochou-Pian",
+  "playback": {
+   "host": "server.sanime.net",
+   "series_hash": "Video",
+   "video_url": "https://server.sanime.net/Video/11725/{ep}.mp4",
+   "page_url": "https://animeslayer.to/e/Guimi-Zhi-Zhux3-x0uiaochou-Pian"
+  }
+ },
+ {
+  "id": "nana",
+  "title": "Nana",
+  "title_ar": "نانا",
+  "season": 1,
+  "genres": [
+   "دراما",
+   "رومانسي",
+   "موسيقي"
+  ],
+  "story": "فتاتان تحملان الاسم نفسه تلتقيان في قطار إلى طوكيو، وتبدأ بينهما صداقة وسط أحلام الغناء والحب.",
+  "episodes_count": 47,
+  "release_year": 2006,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/nana.webp",
+  "episodes": "https://animeslayer.to/e/Nana",
+  "playback": {
+   "host": "media.watchinganime.xyz",
+   "series_hash": "e0130a704e50e72714390f86358b751f",
+   "video_url": "https://media.watchinganime.xyz/e0130a704e50e72714390f86358b751f/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Nana"
+  }
+ },
+ {
+  "id": "natsume-yuujinchou-shichi",
+  "title": "Natsume Yuujinchou Shichi",
+  "title_ar": "ناتسومي ودفتر الأصدقاء: الجزء السابع",
+  "season": 1,
+  "genres": [
+   "خارق للطبيعة",
+   "شريحة من الحياة",
+   "دراما"
+  ],
+  "story": "يواصل ناتسومي إعادة الأسماء إلى الأرواح، ويجد في كل لقاء جديد درساً عن الوحدة والصحبة.",
+  "episodes_count": 12,
+  "release_year": 2024,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/natsume-yuujinchou-shichi.webp",
+  "episodes": "https://animeslayer.to/e/Natsume-Yuujinchou-Shichi",
+  "playback": {
+   "host": "server.sanime.net",
+   "series_hash": "Video4",
+   "video_url": "https://server.sanime.net/Video4/11602/{ep}.mp4",
+   "page_url": "https://animeslayer.to/e/Natsume-Yuujinchou-Shichi"
+  }
+ },
+ {
+  "id": "natsume-yuujinchou-go",
+  "title": "Natsume Yuujinchou Go",
+  "title_ar": "ناتسومي ودفتر الأصدقاء: الجزء الخامس",
+  "season": 1,
+  "genres": [
+   "خارق للطبيعة",
+   "شريحة من الحياة",
+   "دراما"
+  ],
+  "story": "يعود ناتسومي إلى قريته وحياته بين البشر والأرواح، ويحاول أن يوازن بين عالمين لا يرى أحدهما الآخر.",
+  "episodes_count": 11,
+  "release_year": 2016,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/natsume-yuujinchou-go.webp",
+  "episodes": "https://animeslayer.to/e/Natsume-Yuujinchou-Go",
+  "playback": {
+   "host": "videos.play-rift.pro",
+   "series_hash": "2961edcaa7d1770c3576029622f515b1",
+   "video_url": "https://videos.play-rift.pro/2961edcaa7d1770c3576029622f515b1/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Natsume-Yuujinchou-Go"
+  }
+ },
+ {
+  "id": "fruits-basket-2nd-season",
+  "title": "Fruits Basket 2nd Season",
+  "title_ar": "سلة الفواكه: الموسم الثاني",
+  "season": 1,
+  "genres": [
+   "دراما",
+   "رومانسي",
+   "خارق للطبيعة"
+  ],
+  "story": "تتعمق حياة توهرو مع عائلة سوهما، وتقترب من أسرار اللعنة وذكرياتها المؤلمة.",
+  "episodes_count": 25,
+  "release_year": 2020,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/fruits-basket-2nd-season.webp",
+  "episodes": "https://animeslayer.to/e/Fruits-Basket-S02",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "c39ed75944639ff6c08ab936c0d818a1",
+   "video_url": "https://videos.play-vid.pro/c39ed75944639ff6c08ab936c0d818a1/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Fruits-Basket-S02"
+  }
+ },
+ {
+  "id": "bakuman-3rd-season",
+  "title": "Bakuman. 3rd Season",
+  "title_ar": "باكومان: الموسم الثالث",
+  "season": 1,
+  "genres": [
+   "دراما",
+   "كوميدي",
+   "شريحة من الحياة"
+  ],
+  "story": "يواصل موريتا وتاكاغي طريقهما في عالم المانغا، ويواجهان منافسة أشد وقرارات أصعب.",
+  "episodes_count": 25,
+  "release_year": 2012,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/bakuman-3rd-season.webp",
+  "episodes": "https://animeslayer.to/e/Bakumanx5-3rd-Season",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "1f6b341cbc20c3f7bfca34a339294379",
+   "video_url": "https://videos.play-vid.pro/1f6b341cbc20c3f7bfca34a339294379/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Bakumanx5-3rd-Season"
+  }
  }
 ]
