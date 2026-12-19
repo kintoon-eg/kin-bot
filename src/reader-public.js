@@ -34,6 +34,8 @@ async function readJsonFile(url) {
 
 const CACHE_IMMUTABLE = 'public, max-age=31536000, immutable';
 const CACHE_SHORT = 'public, max-age=300';
+// Byte-exact on purpose: this is what the app compares against its own version.
+const UPDATE_MANIFEST = '{"versionCode":65,"versionName":"1.2.52","url":"https://kin-bot-3tv9.onrender.com/reader/KIN-Anime-1.2.52.apk","size":20558677,"notes":"تحديث: إصلاح الحلقات المعلّمة كمش متاح، وتسلسل المواسم"}';
 const WORK_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const NOT_FOUND = JSON.stringify({ ok: false, error: 'not found' });
 const CATALOG_TTL_MS = 60_000;
@@ -180,6 +182,38 @@ export async function handleReaderPublic({ req, res, url, store, base, metrics =
   const rest = pathname.slice('/reader/'.length);
   const parts = rest.split('/');
   if (parts.length !== 2) return missing();
+
+  // The in-app updater: a fixed manifest the app polls, and the APK it names.
+  // Both are literal: the version string and the byte count in the manifest are
+  // the ones baked into the build, so a mismatch here would be worse than a 404.
+  if (pathname === '/reader/update.json') {
+    res.writeHead(200, {
+      ...CORS,
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      'Content-Length': String(Buffer.byteLength(UPDATE_MANIFEST)),
+    });
+    res.end(req.method === 'HEAD' ? undefined : UPDATE_MANIFEST);
+    return true;
+  }
+  if (pathname === '/reader/KIN-Anime-1.2.52.apk') {
+    let apk = null;
+    try {
+      apk = await readFile(new URL('../assets/update/KIN-Anime-1.2.52.apk', import.meta.url));
+    } catch {
+      apk = null;
+    }
+    if (!apk?.length) return missing();
+    res.writeHead(200, {
+      ...CORS,
+      'Content-Type': 'application/vnd.android.package-archive',
+      'Cache-Control': CACHE_IMMUTABLE,
+      'Content-Length': String(apk.length),
+    });
+    res.end(req.method === 'HEAD' ? undefined : apk);
+    console.log(`reader: apk served bytes=${apk.length}`);
+    return true;
+  }
 
   // Mirrored posters for titles the app does not bundle. Served from the repo
   // so a phone never waits on a third-party CDN for a row to draw.
