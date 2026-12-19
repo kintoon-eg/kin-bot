@@ -4630,9 +4630,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/suki-na-ko-ga-megane-wo-wasureta.webp?v=2",
   "episodes": "https://animeslayer.to/e/Suki-na-Ko-ga-Megane-wo-Wasureta",
   "playback": {
-   "host": "server.sanime.net",
-   "series_hash": "Video3/11314",
-   "video_url": "https://server.sanime.net/Video3/11314/{ep}.mp4",
+   "host": "videos.play-rift.pro",
+   "series_hash": "7f216668146dfc97f36b3848f4ce9e94",
+   "video_url": "https://videos.play-rift.pro/7f216668146dfc97f36b3848f4ce9e94/{ep}/ar_sub/1080p/v1/master.mp4",
    "page_url": "https://animeslayer.to/e/Suki-na-Ko-ga-Megane-wo-Wasureta"
   }
  },
@@ -4653,9 +4653,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/otonari-no-tenshi-sama.webp?v=2",
   "episodes": "https://animeslayer.to/e/Otonari-no-Tenshix4sama-ni-Itsunomanika-Dame-Ningen-ni-Sareteita-Ken",
   "playback": {
-   "host": "server.sanime.net",
-   "series_hash": "Video3/11225",
-   "video_url": "https://server.sanime.net/Video3/11225/{ep}.mp4",
+   "host": "segments.veldox.xyz",
+   "series_hash": "2f97ad5aef39cb98c88155736bf62856",
+   "video_url": "https://segments.veldox.xyz/2f97ad5aef39cb98c88155736bf62856/{ep}/ar_sub/1080p/v1/master.mp4",
    "page_url": "https://animeslayer.to/e/Otonari-no-Tenshix4sama-ni-Itsunomanika-Dame-Ningen-ni-Sareteita-Ken"
   }
  },
@@ -4677,9 +4677,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/komi-san-wa-komyushou-desu.webp?v=2",
   "episodes": "https://animeslayer.to/e/Komix4san-wax2-Komyushou-Desu",
   "playback": {
-   "host": "server.sanime.net",
-   "series_hash": "Video2/4349",
-   "video_url": "https://server.sanime.net/Video2/4349/{ep}.mp4",
+   "host": "segments.veldox.xyz",
+   "series_hash": "68ff5004c256c98e5599137cb8d2d762",
+   "video_url": "https://segments.veldox.xyz/68ff5004c256c98e5599137cb8d2d762/{ep}/ar_sub/1080p/v1/master.mp4",
    "page_url": "https://animeslayer.to/e/Komix4san-wax2-Komyushou-Desu"
   }
  },
