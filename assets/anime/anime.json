@@ -6200,5 +6200,28 @@
    "video_url": "https://videos.play-vid.pro/33e934391200e54d8345482a642885af/{ep}/ar_sub/1080p/v1/master.mp4",
    "page_url": "https://animeslayer.to/e/Kaichou-wa-Maidx4samax13"
   }
+ },
+ {
+  "id": "skip-to-loafer",
+  "title": "Skip to Loafer",
+  "title_ar": "سكيب تو لوفَر",
+  "season": 1,
+  "genres": [
+   "رومانسي",
+   "شريحة من الحياة",
+   "مدرسي"
+  ],
+  "story": "ميتسومي فتاة ريفية تنتقل إلى مدرسة في طوكيو، وتتعرف على شوما، وتبدأ صداقة هادئة تكبر مع الأيام.",
+  "episodes_count": 12,
+  "release_year": 2023,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/skip-to-loafer.webp",
+  "episodes": "https://animeslayer.to/e/Skip-to-Loafer",
+  "playback": {
+   "host": "videos.play-rift.pro",
+   "series_hash": "59e4fd2d10c4923322d5f93d510391c3",
+   "video_url": "https://videos.play-rift.pro/59e4fd2d10c4923322d5f93d510391c3/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Skip-to-Loafer"
+  }
  }
 ]
