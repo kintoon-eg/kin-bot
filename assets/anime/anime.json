@@ -62,10 +62,10 @@
   "image": "https://cdn.myanimelist.net/images/anime/1541/147774l.jpg",
   "episodes": "https://animeslayer.to/e/Bleach",
   "playback": {
-   "host": null,
-   "series_hash": null,
-   "video_url": null,
-   "page_url": null
+   "host": "media.watchingtogether.xyz",
+   "series_hash": "6aa32d45f2ae4f4f3e3b02f90c696fbe",
+   "video_url": "https://media.watchingtogether.xyz/6aa32d45f2ae4f4f3e3b02f90c696fbe/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Bleach"
   }
  },
  {
@@ -176,10 +176,10 @@
   "image": "https://cdn.myanimelist.net/images/anime/5/18179l.webp",
   "episodes": "https://animeslayer.to/e/Fairy-Tail",
   "playback": {
-   "host": null,
-   "series_hash": null,
-   "video_url": null,
-   "page_url": null
+   "host": "media.watchingtogether.xyz",
+   "series_hash": "3bc33d6f34cb0530b21db56cc9cd2184",
+   "video_url": "https://media.watchingtogether.xyz/3bc33d6f34cb0530b21db56cc9cd2184/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Fairy-Tail"
   }
  },
  {
@@ -268,10 +268,10 @@
   "image": "https://cdn.myanimelist.net/images/anime/1337/99013l.jpg",
   "episodes": "https://animeslayer.to/e/Hunter-x0u-Hunter",
   "playback": {
-   "host": null,
-   "series_hash": null,
-   "video_url": null,
-   "page_url": null
+   "host": "segments.veldox.xyz",
+   "series_hash": "1e8e36565c54d70b3557d4171604a5e4",
+   "video_url": "https://segments.veldox.xyz/1e8e36565c54d70b3557d4171604a5e4/{ep}/ar_sub/1080p/v3/master.mp4",
+   "page_url": "https://animeslayer.to/e/Hunter-x0u-Hunter"
   }
  },
  {
@@ -291,10 +291,10 @@
   "image": "https://cdn.myanimelist.net/images/anime/7/74606l.jpg",
   "episodes": "https://animeslayer.to/e/Dragon-Ball-Super",
   "playback": {
-   "host": null,
-   "series_hash": null,
-   "video_url": null,
-   "page_url": null
+   "host": "videos.play-vid.pro",
+   "series_hash": "325350ebecbc1c49e1ad3f2e62ab790b",
+   "video_url": "https://videos.play-vid.pro/325350ebecbc1c49e1ad3f2e62ab790b/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Dragon-Ball-Super"
   }
  },
  {
@@ -314,10 +314,10 @@
   "image": "https://cdn.myanimelist.net/images/anime/3/60551l.jpg",
   "episodes": "https://animeslayer.to/e/Fairy-Tail-x62014x7",
   "playback": {
-   "host": null,
-   "series_hash": null,
-   "video_url": null,
-   "page_url": null
+   "host": "videos.play-vid.pro",
+   "series_hash": "9a82291ad840aeede259ac7195b5d000",
+   "video_url": "https://videos.play-vid.pro/9a82291ad840aeede259ac7195b5d000/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Fairy-Tail-x62014x7"
   }
  },
  {
