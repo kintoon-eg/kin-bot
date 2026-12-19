@@ -62,9 +62,9 @@
   "image": "https://cdn.myanimelist.net/images/anime/1541/147774l.jpg",
   "episodes": "https://animeslayer.to/e/Bleach",
   "playback": {
-   "host": "media.watchingtogether.xyz",
-   "series_hash": "6aa32d45f2ae4f4f3e3b02f90c696fbe",
-   "video_url": "https://media.watchingtogether.xyz/6aa32d45f2ae4f4f3e3b02f90c696fbe/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/530/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Bleach"
   }
  },
@@ -268,9 +268,9 @@
   "image": "https://cdn.myanimelist.net/images/anime/1337/99013l.jpg",
   "episodes": "https://animeslayer.to/e/Hunter-x0u-Hunter",
   "playback": {
-   "host": "segments.veldox.xyz",
-   "series_hash": "1e8e36565c54d70b3557d4171604a5e4",
-   "video_url": "https://segments.veldox.xyz/1e8e36565c54d70b3557d4171604a5e4/{ep}/ar_sub/1080p/v3/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/669/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Hunter-x0u-Hunter"
   }
  },
@@ -291,9 +291,9 @@
   "image": "https://cdn.myanimelist.net/images/anime/7/74606l.jpg",
   "episodes": "https://animeslayer.to/e/Dragon-Ball-Super",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "325350ebecbc1c49e1ad3f2e62ab790b",
-   "video_url": "https://videos.play-vid.pro/325350ebecbc1c49e1ad3f2e62ab790b/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video2",
+   "video_url": "https://server.sanime.net/Video2/1721/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Dragon-Ball-Super"
   }
  },
@@ -4653,9 +4653,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/otonari-no-tenshi-sama.webp?v=2",
   "episodes": "https://animeslayer.to/e/Otonari-no-Tenshix4sama-ni-Itsunomanika-Dame-Ningen-ni-Sareteita-Ken",
   "playback": {
-   "host": "segments.veldox.xyz",
-   "series_hash": "2f97ad5aef39cb98c88155736bf62856",
-   "video_url": "https://segments.veldox.xyz/2f97ad5aef39cb98c88155736bf62856/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/11225/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Otonari-no-Tenshix4sama-ni-Itsunomanika-Dame-Ningen-ni-Sareteita-Ken"
   }
  },
@@ -4677,9 +4677,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/komi-san-wa-komyushou-desu.webp?v=2",
   "episodes": "https://animeslayer.to/e/Komix4san-wax2-Komyushou-Desu",
   "playback": {
-   "host": "segments.veldox.xyz",
-   "series_hash": "68ff5004c256c98e5599137cb8d2d762",
-   "video_url": "https://segments.veldox.xyz/68ff5004c256c98e5599137cb8d2d762/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video2",
+   "video_url": "https://server.sanime.net/Video2/4349/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Komix4san-wax2-Komyushou-Desu"
   }
  },
@@ -4700,9 +4700,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/clannad-after-story.webp?v=2",
   "episodes": "https://animeslayer.to/e/Clannadx3-After-Story",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "651d94f52f8c5c9fae5dba46eb9ecffa",
-   "video_url": "https://videos.play-vid.pro/651d94f52f8c5c9fae5dba46eb9ecffa/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/852/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Clannadx3-After-Story"
   }
  },
@@ -4746,9 +4746,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kusuriya-no-hitorigoto.webp?v=2",
   "episodes": "https://animeslayer.to/e/Kusuriya-no-Hitorigoto",
   "playback": {
-   "host": "segments.veldox.xyz",
-   "series_hash": "64f6c2b012df82d75fd4e07b0065fb39",
-   "video_url": "https://segments.veldox.xyz/64f6c2b012df82d75fd4e07b0065fb39/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video4",
+   "video_url": "https://server.sanime.net/Video4/11398/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Kusuriya-no-Hitorigoto"
   }
  },
@@ -4769,9 +4769,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kusuriya-no-hitorigoto-2nd-season.webp?v=2",
   "episodes": "https://animeslayer.to/e/Kusuriya-no-Hitorigoto-2nd-Season",
   "playback": {
-   "host": "segments.veldox.xyz",
-   "series_hash": "7f4ff654a0b0b15e3bfbd1262cb6bdbf",
-   "video_url": "https://segments.veldox.xyz/7f4ff654a0b0b15e3bfbd1262cb6bdbf/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video",
+   "video_url": "https://server.sanime.net/Video/11658/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Kusuriya-no-Hitorigoto-2nd-Season"
   }
  },
@@ -4792,9 +4792,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/bocchi-the-rock.webp?v=2",
   "episodes": "https://animeslayer.to/e/Bocchi-the-Rockx13",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "d5e1f225b9cb006bbdc326336918d318",
-   "video_url": "https://videos.play-vid.pro/d5e1f225b9cb006bbdc326336918d318/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video2",
+   "video_url": "https://server.sanime.net/Video2/latest/11171/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Bocchi-the-Rockx13"
   }
  },
@@ -4838,9 +4838,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/takopii-no-genzai.webp?v=2",
   "episodes": "https://animeslayer.to/e/Takopii-no-Genzai",
   "playback": {
-   "host": "segments.veldox.xyz",
-   "series_hash": "4119e30c39d02009978b622f52ab1ae4",
-   "video_url": "https://segments.veldox.xyz/4119e30c39d02009978b622f52ab1ae4/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video",
+   "video_url": "https://server.sanime.net/Video/11724/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Takopii-no-Genzai"
   }
  },
@@ -4861,9 +4861,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/3-gatsu-no-lion-2nd-season.webp?v=2",
   "episodes": "https://animeslayer.to/e/3x4gatsu-no-Lion-2nd-Season",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "70f835cdb3c29bad334d0336a36fda53",
-   "video_url": "https://videos.play-vid.pro/70f835cdb3c29bad334d0336a36fda53/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/2558/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/3x4gatsu-no-Lion-2nd-Season"
   }
  },
@@ -4884,9 +4884,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kingdom-3rd-season.webp?v=2",
   "episodes": "https://animeslayer.to/e/Kingdom-S03",
   "playback": {
-   "host": "segments.veldox.xyz",
-   "series_hash": "2661b204bf991c6ca014c81d31384b80",
-   "video_url": "https://segments.veldox.xyz/2661b204bf991c6ca014c81d31384b80/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/3453/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Kingdom-S03"
   }
  },
@@ -4907,9 +4907,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/monogatari-series-second-season.webp?v=2",
   "episodes": "https://animeslayer.to/e/Monogatari-Seriesx3-Second-Season",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "9edee9895495a01946c944a5eecbf4ab",
-   "video_url": "https://videos.play-vid.pro/9edee9895495a01946c944a5eecbf4ab/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/1499/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Monogatari-Seriesx3-Second-Season"
   }
  },
@@ -4999,9 +4999,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/hajime-no-ippo.webp?v=2",
   "episodes": "https://animeslayer.to/e/Hajime-no-Ippo",
   "playback": {
-   "host": "media.watchinganime.xyz",
-   "series_hash": "0cf87a5b03a09b2e37e1665e916ac4a0",
-   "video_url": "https://media.watchinganime.xyz/0cf87a5b03a09b2e37e1665e916ac4a0/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/1128/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Hajime-no-Ippo"
   }
  },
@@ -5045,9 +5045,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kingdom-4th-season.webp?v=2",
   "episodes": "https://animeslayer.to/e/Kingdom-4th-Season",
   "playback": {
-   "host": "segments.veldox.xyz",
-   "series_hash": "6e64e709e34c6af31e2dd1ad8ee5cab4",
-   "video_url": "https://segments.veldox.xyz/6e64e709e34c6af31e2dd1ad8ee5cab4/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video2",
+   "video_url": "https://server.sanime.net/Video2/111162/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Kingdom-4th-Season"
   }
  },
@@ -5068,9 +5068,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kingdom-5th-season.webp?v=2",
   "episodes": "https://animeslayer.to/e/Kingdom-5th-Season",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "d791a3bcd1fc2006032135e364ee8041",
-   "video_url": "https://videos.play-vid.pro/d791a3bcd1fc2006032135e364ee8041/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video4",
+   "video_url": "https://server.sanime.net/Video4/11444/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Kingdom-5th-Season"
   }
  },
@@ -5160,9 +5160,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kingdom-6th-season.webp?v=2",
   "episodes": "https://animeslayer.to/e/Kingdom-6th-Season",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "2534bb8e8feb3872ecf5667eac77f18b",
-   "video_url": "https://videos.play-vid.pro/2534bb8e8feb3872ecf5667eac77f18b/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video",
+   "video_url": "https://server.sanime.net/Video/11809/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Kingdom-6th-Season"
   }
  },
@@ -5229,9 +5229,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/hajime-no-ippo-new-challenger.webp?v=2",
   "episodes": "https://animeslayer.to/e/Hajime-no-Ippox3-New-Challenger",
   "playback": {
-   "host": "videos.play-rift.pro",
-   "series_hash": "44be33ba1f826bf48007dc8dc10f74e9",
-   "video_url": "https://videos.play-rift.pro/44be33ba1f826bf48007dc8dc10f74e9/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/1129/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Hajime-no-Ippox3-New-Challenger"
   }
  },
@@ -5390,9 +5390,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/made-in-abyss.webp?v=2",
   "episodes": "https://animeslayer.to/e/Made-in-Abyss",
   "playback": {
-   "host": "segments.veldox.xyz",
-   "series_hash": "b5f5a761ab628bd42bcef2f82ebb22c9",
-   "video_url": "https://segments.veldox.xyz/b5f5a761ab628bd42bcef2f82ebb22c9/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/2476/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Made-in-Abyss"
   }
  },
@@ -5505,9 +5505,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/made-in-abyss-retsujitsu-no-ougonkyou.webp?v=2",
   "episodes": "https://animeslayer.to/e/Made-in-Abyssx3-Retsujitsu-no-Ougonkyou",
   "playback": {
-   "host": "segments.veldox.xyz",
-   "series_hash": "f0ac7eb9d1b2470ed915fe56aac03a52",
-   "video_url": "https://segments.veldox.xyz/f0ac7eb9d1b2470ed915fe56aac03a52/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video2",
+   "video_url": "https://server.sanime.net/Video2/111194/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Made-in-Abyssx3-Retsujitsu-no-Ougonkyou"
   }
  },
@@ -5528,9 +5528,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/dungeon-meshi.webp?v=2",
   "episodes": "https://animeslayer.to/e/Dungeon-Meshi",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "db1a0d18f0989e16095a3834a126f9dc",
-   "video_url": "https://videos.play-vid.pro/db1a0d18f0989e16095a3834a126f9dc/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video2",
+   "video_url": "https://server.sanime.net/Video2/latest/11410/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Dungeon-Meshi"
   }
  },
@@ -5574,9 +5574,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/nana.webp?v=2",
   "episodes": "https://animeslayer.to/e/Nana",
   "playback": {
-   "host": "media.watchinganime.xyz",
-   "series_hash": "e0130a704e50e72714390f86358b751f",
-   "video_url": "https://media.watchinganime.xyz/e0130a704e50e72714390f86358b751f/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/1577/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Nana"
   }
  },
@@ -5735,9 +5735,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/sora-yori-mo-tooi-basho.webp?v=2",
   "episodes": "https://animeslayer.to/e/Sora-yori-mo-Tooi-Basho",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "591e88de47b2b1cfc2469b61643cbb2e",
-   "video_url": "https://videos.play-vid.pro/591e88de47b2b1cfc2469b61643cbb2e/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/2666/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Sora-yori-mo-Tooi-Basho"
   }
  },
@@ -5827,9 +5827,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kimi-ni-todoke-2nd-season.webp?v=2",
   "episodes": "https://animeslayer.to/e/Kimi-ni-Todoke-2nd-Season",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "f7122bd85bf5a4c1a8433f638f5bb5ff",
-   "video_url": "https://videos.play-vid.pro/f7122bd85bf5a4c1a8433f638f5bb5ff/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video2",
+   "video_url": "https://server.sanime.net/Video2/1671/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Kimi-ni-Todoke-2nd-Season"
   }
  },
@@ -5873,9 +5873,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/yahari-ore-no-seishun-love-comedy-wa-machigatteiru.webp?v=2",
   "episodes": "https://animeslayer.to/e/Yahari-Ore-no-Seishun-Love-Comedy-wa-Machigatteirux5",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "8fd744378fe6c0519c7ddda717733cd7",
-   "video_url": "https://videos.play-vid.pro/8fd744378fe6c0519c7ddda717733cd7/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/1762/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Yahari-Ore-no-Seishun-Love-Comedy-wa-Machigatteirux5"
   }
  },
@@ -5896,9 +5896,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/yahari-ore-no-seishun-love-comedy-wa-machigatteiru-zoku.webp?v=2",
   "episodes": "https://animeslayer.to/e/Yahari-Ore-no-Seishun-Love-Comedy-wa-Machigatteirux5-Zoku",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "1becfc29ff9232317f9cc566be636bb2",
-   "video_url": "https://videos.play-vid.pro/1becfc29ff9232317f9cc566be636bb2/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/1618/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Yahari-Ore-no-Seishun-Love-Comedy-wa-Machigatteirux5-Zoku"
   }
  },
@@ -5919,9 +5919,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/yahari-ore-no-seishun-love-comedy-wa-machigatteiru-kan.webp?v=2",
   "episodes": "https://animeslayer.to/e/Yahari-Ore-no-Seishun-Love-Comedy-wa-Machigatteirux5-Kan",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "5dff985529dcec046b9675fb7c5d357c",
-   "video_url": "https://videos.play-vid.pro/5dff985529dcec046b9675fb7c5d357c/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/3432/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Yahari-Ore-no-Seishun-Love-Comedy-wa-Machigatteirux5-Kan"
   }
  },
@@ -5942,9 +5942,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/seishun-buta-yarou-wa-bunny-girl-senpai-no-yume-wo-minai.webp?v=2",
   "episodes": "https://animeslayer.to/e/Seishun-Buta-Yarou-wa-Bunny-Girl-Senpai-no-Yume-wo-Minai",
   "playback": {
-   "host": "segments.veldox.xyz",
-   "series_hash": "eb187cab171e6e9a271e1510dd5e552a",
-   "video_url": "https://segments.veldox.xyz/eb187cab171e6e9a271e1510dd5e552a/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/2943/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Seishun-Buta-Yarou-wa-Bunny-Girl-Senpai-no-Yume-wo-Minai"
   }
  },
@@ -6080,9 +6080,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/golden-time.webp?v=2",
   "episodes": "https://animeslayer.to/e/Golden-Time",
   "playback": {
-   "host": "segments.veldox.xyz",
-   "series_hash": "ddc0db3b4aa468123dde414127f6c2e6",
-   "video_url": "https://segments.veldox.xyz/ddc0db3b4aa468123dde414127f6c2e6/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/738/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Golden-Time"
   }
  },
@@ -6103,9 +6103,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/nisekoi.webp?v=2",
   "episodes": "https://animeslayer.to/e/Nisekoi",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "7dea27d5931968bdfb66c15b65878544",
-   "video_url": "https://videos.play-vid.pro/7dea27d5931968bdfb66c15b65878544/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/946/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Nisekoi"
   }
  },
@@ -6149,9 +6149,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/chuunibyou-demo-koi-ga-shitai.webp?v=2",
   "episodes": "https://animeslayer.to/e/Chuunibyou-demo-Koi-ga-Shitaix13",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "24f2f3317bae891be06ea58cf9afd67b",
-   "video_url": "https://videos.play-vid.pro/24f2f3317bae891be06ea58cf9afd67b/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/715/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Chuunibyou-demo-Koi-ga-Shitaix13"
   }
  },
@@ -6172,9 +6172,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/chuunibyou-demo-koi-ga-shitai-ren.webp?v=2",
   "episodes": "https://animeslayer.to/e/Chuunibyou-demo-Koi-ga-Shitaix13-Ren",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "b72570d07ade04e5a15ca83d8f3febbe",
-   "video_url": "https://videos.play-vid.pro/b72570d07ade04e5a15ca83d8f3febbe/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/934/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Chuunibyou-demo-Koi-ga-Shitaix13-Ren"
   }
  },
@@ -6195,9 +6195,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kaichou-wa-maid-sama.webp?v=2",
   "episodes": "https://animeslayer.to/e/Kaichou-wa-Maidx4samax13",
   "playback": {
-   "host": "videos.play-vid.pro",
-   "series_hash": "33e934391200e54d8345482a642885af",
-   "video_url": "https://videos.play-vid.pro/33e934391200e54d8345482a642885af/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/516/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Kaichou-wa-Maidx4samax13"
   }
  },
@@ -6218,9 +6218,9 @@
   "image": "https://kin-bot-3tv9.onrender.com/reader/posters/skip-to-loafer.webp?v=2",
   "episodes": "https://animeslayer.to/e/Skip-to-Loafer",
   "playback": {
-   "host": "videos.play-rift.pro",
-   "series_hash": "59e4fd2d10c4923322d5f93d510391c3",
-   "video_url": "https://videos.play-rift.pro/59e4fd2d10c4923322d5f93d510391c3/{ep}/ar_sub/1080p/v1/master.mp4",
+   "host": "server.sanime.net",
+   "series_hash": "Video3",
+   "video_url": "https://server.sanime.net/Video3/11258/{ep}.mp4",
    "page_url": "https://animeslayer.to/e/Skip-to-Loafer"
   }
  },
