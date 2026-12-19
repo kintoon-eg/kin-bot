@@ -5671,5 +5671,97 @@
    "video_url": "https://videos.play-vid.pro/1f6b341cbc20c3f7bfca34a339294379/{ep}/ar_sub/1080p/v1/master.mp4",
    "page_url": "https://animeslayer.to/e/Bakumanx5-3rd-Season"
   }
+ },
+ {
+  "id": "kusuriya-no-hitorigoto-3rd-season",
+  "title": "Kusuriya no Hitorigoto 3rd Season",
+  "title_ar": "يوميات العطار: الموسم الثالث",
+  "season": 1,
+  "genres": [
+   "غموض",
+   "دراما",
+   "تاريخي"
+  ],
+  "story": "يعود جينشي وماوماو إلى قضايا القصر من جديد، وتتسع مسؤوليات ماوماو بين الطب والسياسة والأسرار.",
+  "episodes_count": 12,
+  "release_year": 2026,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kusuriya-no-hitorigoto-3rd-season.webp",
+  "episodes": "https://animeslayer.to/e/Kusuriya-no-Hitorigoto-3rd-Season",
+  "playback": {
+   "host": "server.sanime.net",
+   "series_hash": "Video",
+   "video_url": "https://server.sanime.net/Video/12004/{ep}.mp4",
+   "page_url": "https://animeslayer.to/e/Kusuriya-no-Hitorigoto-3rd-Season"
+  }
+ },
+ {
+  "id": "nichijou",
+  "title": "Nichijou",
+  "title_ar": "حياتي اليومية العادية",
+  "season": 1,
+  "genres": [
+   "كوميدي",
+   "شريحة من الحياة",
+   "مدرسي"
+  ],
+  "story": "حياة مدرسية عادية تتحول في كل حلقة إلى مواقف عبثية، بين فتيات المدرسة وروبوت صغيرة وأستاذ غريب.",
+  "episodes_count": 26,
+  "release_year": 2011,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/nichijou.webp",
+  "episodes": "https://animeslayer.to/e/Nichijou",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "52f586dd4e42dfe8d86e3de5c1d66b2c",
+   "video_url": "https://videos.play-vid.pro/52f586dd4e42dfe8d86e3de5c1d66b2c/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Nichijou"
+  }
+ },
+ {
+  "id": "sora-yori-mo-tooi-basho",
+  "title": "Sora yori mo Tooi Basho",
+  "title_ar": "أبعد من السماء",
+  "season": 1,
+  "genres": [
+   "مغامرة",
+   "شريحة من الحياة",
+   "دراما"
+  ],
+  "story": "أربع فتيات يقررن السفر إلى القارة القطبية الجنوبية، ويبدأن رحلة تدريب طويلة تختبر صداقتهن وأحلامهن.",
+  "episodes_count": 13,
+  "release_year": 2018,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/sora-yori-mo-tooi-basho.webp",
+  "episodes": "https://animeslayer.to/e/Sora-yori-mo-Tooi-Basho",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "591e88de47b2b1cfc2469b61643cbb2e",
+   "video_url": "https://videos.play-vid.pro/591e88de47b2b1cfc2469b61643cbb2e/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Sora-yori-mo-Tooi-Basho"
+  }
+ },
+ {
+  "id": "nippon-sangoku",
+  "title": "Nippon Sangoku",
+  "title_ar": "اليابان الثلاثية",
+  "season": 1,
+  "genres": [
+   "أكشن",
+   "تاريخي",
+   "دراما"
+  ],
+  "story": "في يابان مقسمة إلى ثلاث قوى، يتصارع القادة على السلطة، ويجد شاب من عامة الناس نفسه في قلب الصراع.",
+  "episodes_count": 12,
+  "release_year": 2026,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/nippon-sangoku.webp",
+  "episodes": "https://animeslayer.to/e/Nippon-Sangoku",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "fc5078408ebc5a096e0a845cb0d1d63b",
+   "video_url": "https://segments.veldox.xyz/fc5078408ebc5a096e0a845cb0d1d63b/{ep}/ar_sub/1080p/v4/master.mp4",
+   "page_url": "https://animeslayer.to/e/Nippon-Sangoku"
+  }
  }
 ]
