@@ -5280,5 +5280,258 @@
    "video_url": "https://segments.veldox.xyz/0d9c485894ad316c7ffab6451ca599af/{ep}/ar_sub/1080p/v1/master.mp4",
    "page_url": "https://animeslayer.to/e/Shigatsu-wa-Kimi-no-Uso"
   }
+ },
+ {
+  "id": "shingeki-no-kyojin-season-3",
+  "title": "Shingeki no Kyojin Season 3",
+  "title_ar": "هجوم العمالقة: الموسم الثالث",
+  "season": 1,
+  "genres": [
+   "أكشن",
+   "دراما",
+   "عسكري"
+  ],
+  "story": "يتحول الصراع إلى داخل الأسوار، ويكشف فيلق الاستطلاع مؤامرة في قلب الحكومة قبل أن يعود إلى المعركة الحقيقية.",
+  "episodes_count": 12,
+  "release_year": 2018,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/shingeki-no-kyojin-season-3.webp",
+  "episodes": "https://animeslayer.to/e/Attack-on-Titan-S03-P1",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "320814902a72aa6e31d253cd976c37b8",
+   "video_url": "https://segments.veldox.xyz/320814902a72aa6e31d253cd976c37b8/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Attack-on-Titan-S03-P1"
+  }
+ },
+ {
+  "id": "tu-bian-yingxiong-x",
+  "title": "Tu Bian Yingxiong X",
+  "title_ar": "أن تصبح بطلاً X",
+  "season": 1,
+  "genres": [
+   "أكشن",
+   "خارق للطبيعة",
+   "كوميدي"
+  ],
+  "story": "موسم جديد من حكاية الأبطال الغريبين، حيث تعود القدرات الخاصة وتعود معها الفوضى الكوميدية.",
+  "episodes_count": 24,
+  "release_year": 2025,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/tu-bian-yingxiong-x.webp",
+  "episodes": "https://animeslayer.to/e/Tu-Bian-Yingx0liong-x0u",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "75b1aabdf8e116360da212d6a9b53535",
+   "video_url": "https://segments.veldox.xyz/75b1aabdf8e116360da212d6a9b53535/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Tu-Bian-Yingx0liong-x0u"
+  }
+ },
+ {
+  "id": "cyberpunk-edgerunners",
+  "title": "Cyberpunk: Edgerunners",
+  "title_ar": "سايبربانك: إيدجرانرز",
+  "season": 1,
+  "genres": [
+   "أكشن",
+   "خيال علمي",
+   "دراما"
+  ],
+  "story": "في مدينة نايت سيتي ينجرف فتى فقير إلى عالم المرتزقة المحسّنين، ويحاول النجاة مع فرقة من الخارجين على القانون.",
+  "episodes_count": 10,
+  "release_year": 2022,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/cyberpunk-edgerunners.webp",
+  "episodes": "https://animeslayer.to/e/Cyberpunkx3-Edgerunners",
+  "playback": {
+   "host": "server.sanime.net",
+   "series_hash": "Video2",
+   "video_url": "https://server.sanime.net/Video2/11143/{ep}.mp4",
+   "page_url": "https://animeslayer.to/e/Cyberpunkx3-Edgerunners"
+  }
+ },
+ {
+  "id": "kenpuu-denki-berserk",
+  "title": "Kenpuu Denki Berserk",
+  "title_ar": "بيرسيرك",
+  "season": 1,
+  "genres": [
+   "أكشن",
+   "دراما",
+   "فانتازيا"
+  ],
+  "story": "غاتس محارب منفرد ينضم إلى فرقة الصقر، وتتحول صداقته مع غريفيث إلى طريق من الطموح والخيانة والانتقام.",
+  "episodes_count": 25,
+  "release_year": 1997,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/kenpuu-denki-berserk.webp",
+  "episodes": "https://animeslayer.to/e/Kenpuu-Denki-Berserk",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "ca4547364722a40dfac4cc74edb0e4cf",
+   "video_url": "https://segments.veldox.xyz/ca4547364722a40dfac4cc74edb0e4cf/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Kenpuu-Denki-Berserk"
+  }
+ },
+ {
+  "id": "made-in-abyss",
+  "title": "Made in Abyss",
+  "title_ar": "صنع في الهاوية",
+  "season": 1,
+  "genres": [
+   "مغامرة",
+   "دراما",
+   "فانتازيا"
+  ],
+  "story": "طفلة وروبوت ينزلان إلى هاوية عملاقة مليئة بالمخلوقات والآثار، وكل طبقة أعمق تدفع ثمناً أكبر.",
+  "episodes_count": 13,
+  "release_year": 2017,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/made-in-abyss.webp",
+  "episodes": "https://animeslayer.to/e/Made-in-Abyss",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "b5f5a761ab628bd42bcef2f82ebb22c9",
+   "video_url": "https://segments.veldox.xyz/b5f5a761ab628bd42bcef2f82ebb22c9/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Made-in-Abyss"
+  }
+ },
+ {
+  "id": "odd-taxi",
+  "title": "Odd Taxi",
+  "title_ar": "تاكسي غريب",
+  "season": 1,
+  "genres": [
+   "غموض",
+   "دراما",
+   "شريحة من الحياة"
+  ],
+  "story": "سائق تاكسي يستمع إلى قصص ركابه، وتتشابك حكاياتهم حول اختفاء فتاة في المدينة.",
+  "episodes_count": 13,
+  "release_year": 2021,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/odd-taxi.webp",
+  "episodes": "https://animeslayer.to/e/Odd-Tax0li",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "bf5f39fcdd7b19841730b0b0c4e54fab",
+   "video_url": "https://videos.play-vid.pro/bf5f39fcdd7b19841730b0b0c4e54fab/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Odd-Tax0li"
+  }
+ },
+ {
+  "id": "hajime-no-ippo-rising",
+  "title": "Hajime no Ippo: Rising",
+  "title_ar": "بداية الملاكمة: الصعود",
+  "season": 1,
+  "genres": [
+   "رياضي",
+   "دراما",
+   "كوميدي"
+  ],
+  "story": "يواصل إيبو طريقه في الحلبة العالمية، ويواجه خصوماً جدداً بينما يتغير جيل الملاكمة من حوله.",
+  "episodes_count": 25,
+  "release_year": 2013,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/hajime-no-ippo-rising.webp",
+  "episodes": "https://animeslayer.to/e/Hajime-no-Ippox3-Rising",
+  "playback": {
+   "host": "videos.play-rift.pro",
+   "series_hash": "501f956ef40713a0894864ee94336acf",
+   "video_url": "https://videos.play-rift.pro/501f956ef40713a0894864ee94336acf/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Hajime-no-Ippox3-Rising"
+  }
+ },
+ {
+  "id": "shiguang-dailiren-ii",
+  "title": "Shiguang Dailiren II",
+  "title_ar": "الرسول الزمني: الموسم الثاني",
+  "season": 1,
+  "genres": [
+   "غموض",
+   "خيال علمي",
+   "دراما"
+  ],
+  "story": "يعود تشانغشي وشريكه إلى قضايا أعقد، ويقتربان من سرّ أكبر مما ظنا في الماضي.",
+  "episodes_count": 12,
+  "release_year": 2023,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/shiguang-dailiren-ii.webp",
+  "episodes": "https://animeslayer.to/e/Shiguang-Dailiren-II",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "47e411d3c6685f4ab26367a68b323653",
+   "video_url": "https://segments.veldox.xyz/47e411d3c6685f4ab26367a68b323653/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Shiguang-Dailiren-II"
+  }
+ },
+ {
+  "id": "bungou-stray-dogs-5th-season",
+  "title": "Bungou Stray Dogs 5th Season",
+  "title_ar": "كلاب الأدب الضالة: الموسم الخامس",
+  "season": 1,
+  "genres": [
+   "أكشن",
+   "غموض",
+   "خارق للطبيعة"
+  ],
+  "story": "يشتد الصراع بين وكالة المحققين وأعدائهم، ويصل أتسوشي إلى مواجهة تحدد مصير الجميع.",
+  "episodes_count": 11,
+  "release_year": 2023,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/bungou-stray-dogs-5th-season.webp",
+  "episodes": "https://animeslayer.to/e/Bungou-Stray-Dogs-5th-Season",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "9d314fab35491dde98b57df9487a430c",
+   "video_url": "https://segments.veldox.xyz/9d314fab35491dde98b57df9487a430c/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Bungou-Stray-Dogs-5th-Season"
+  }
+ },
+ {
+  "id": "made-in-abyss-retsujitsu-no-ougonkyou",
+  "title": "Made in Abyss: Retsujitsu no Ougonkyou",
+  "title_ar": "صنع في الهاوية: المدينة الذهبية",
+  "season": 1,
+  "genres": [
+   "مغامرة",
+   "دراما",
+   "فانتازيا"
+  ],
+  "story": "يواصل ريكو ورفاقها النزول إلى مدينة ذهبية في أعماق الهاوية، حيث تنتظرهم حكاية ماضٍ قاسية.",
+  "episodes_count": 12,
+  "release_year": 2022,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/made-in-abyss-retsujitsu-no-ougonkyou.webp",
+  "episodes": "https://animeslayer.to/e/Made-in-Abyssx3-Retsujitsu-no-Ougonkyou",
+  "playback": {
+   "host": "segments.veldox.xyz",
+   "series_hash": "f0ac7eb9d1b2470ed915fe56aac03a52",
+   "video_url": "https://segments.veldox.xyz/f0ac7eb9d1b2470ed915fe56aac03a52/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Made-in-Abyssx3-Retsujitsu-no-Ougonkyou"
+  }
+ },
+ {
+  "id": "dungeon-meshi",
+  "title": "Dungeon Meshi",
+  "title_ar": "طعام الزنزانة",
+  "season": 1,
+  "genres": [
+   "مغامرة",
+   "كوميدي",
+   "فانتازيا"
+  ],
+  "story": "لايوس ورفاقه ينزلون إلى الزنزانة لإنقاذ أخته، ويطبخون الوحوش التي يقتلونها في رحلة طعام ومغامرة.",
+  "episodes_count": 24,
+  "release_year": 2024,
+  "status": "مكتمل",
+  "image": "https://kin-bot-3tv9.onrender.com/reader/posters/dungeon-meshi.webp",
+  "episodes": "https://animeslayer.to/e/Dungeon-Meshi",
+  "playback": {
+   "host": "videos.play-vid.pro",
+   "series_hash": "db1a0d18f0989e16095a3834a126f9dc",
+   "video_url": "https://videos.play-vid.pro/db1a0d18f0989e16095a3834a126f9dc/{ep}/ar_sub/1080p/v1/master.mp4",
+   "page_url": "https://animeslayer.to/e/Dungeon-Meshi"
+  }
  }
 ]
