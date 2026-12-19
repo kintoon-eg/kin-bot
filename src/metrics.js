@@ -54,7 +54,7 @@ export function createOpenMetrics({ url, token, salt = '', logger = console } = 
   // Diagnostics the app posts on every play attempt. A ring, not a log: the
   // newest 3000 lines, so a phone in a bad mood cannot fill the store.
   const DIAG_KEY = 'kinbot:diag';
-  const DIAG_MAX = 3000;
+  const DIAG_MAX = 500;
   async function commandJson(args) {
     const res = await fetch(url, {
       method: 'POST',
@@ -84,6 +84,13 @@ export function createOpenMetrics({ url, token, salt = '', logger = console } = 
 
   return {
     // Never throws: a diagnostic that breaks the caller is worse than no diagnostic.
+    sourceHash(ip) {
+      try {
+        return sourceOf(ip);
+      } catch {
+        return '';
+      }
+    },
     async diagPush(line) {
       if (!enabled) return false;
       try {

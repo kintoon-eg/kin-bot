@@ -154,14 +154,21 @@ export async function handleReaderPublic({ req, res, url, store, base, metrics =
       } catch {
         raw = '';
       }
-      const line = `${new Date().toISOString()} ${clientIp ? `${String(clientIp).slice(0, 40)} ` : ''}${String(raw || '').slice(0, 4000)}`;
-      console.log(`reader: diag ${line.slice(0, 200)}`);
+      // No raw address in the store: the same salted source hash the counter uses,
+      // which is enough to tell two phones apart and useless on its own.
+      const source = metrics?.sourceHash ? metrics.sourceHash(clientIp) : '';
+      const line = `${new Date().toISOString()} ${source ? `${source} ` : ''}${String(raw || '').slice(0, 4000)}`;
       if (metrics?.diagPush) Promise.resolve(metrics.diagPush(line)).catch(() => {});
       res.writeHead(200, { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({ ok: true }));
       return true;
     }
     if (req.method === 'GET' || req.method === 'HEAD') {
+      // Reading is not public: same secret as the metrics route, and a 404 rather
+      // than a 401 so the route does not announce that it exists.
+      const expected = String(process.env.AI_SELFTEST || '');
+      const given = String(req.headers['x-selftest'] || '');
+      if (!expected || given.length !== expected.length || given !== expected) return missing();
       const rows = metrics?.diagList ? await metrics.diagList(50).catch(() => []) : [];
       res.writeHead(200, { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ count: rows.length, entries: rows }));
