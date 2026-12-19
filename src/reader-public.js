@@ -168,7 +168,13 @@ export async function handleReaderPublic({ req, res, url, store, base, metrics =
       // than a 401 so the route does not announce that it exists.
       const expected = String(process.env.AI_SELFTEST || '');
       const given = String(req.headers['x-selftest'] || '');
-      if (!expected || given.length !== expected.length || given !== expected) return missing();
+      if (!expected || given.length !== expected.length || given !== expected) {
+        // Inline, not the shared helper: this branch runs before that helper is
+        // defined, and calling it took the whole service down once already.
+        res.writeHead(404, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(NOT_FOUND);
+        return true;
+      }
       const rows = metrics?.diagList ? await metrics.diagList(50).catch(() => []) : [];
       res.writeHead(200, { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ count: rows.length, entries: rows }));
