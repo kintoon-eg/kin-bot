@@ -4630,10 +4630,10 @@
   "image": "https://cdn.myanimelist.net/images/anime/1582/136325.jpg",
   "episodes": "https://animeslayer.to/e/Suki-na-Ko-ga-Megane-wo-Wasureta",
   "playback": {
-   "host": null,
-   "series_hash": null,
-   "video_url": null,
-   "page_url": null
+   "host": "server.sanime.net",
+   "series_hash": "Video3/11314",
+   "video_url": "https://server.sanime.net/Video3/11314/{ep}.mp4",
+   "page_url": "https://animeslayer.to/e/Suki-na-Ko-ga-Megane-wo-Wasureta"
   }
  },
  {
@@ -4653,10 +4653,10 @@
   "image": "https://cdn.myanimelist.net/images/anime/1240/133638.jpg",
   "episodes": "https://animeslayer.to/e/Otonari-no-Tenshix4sama-ni-Itsunomanika-Dame-Ningen-ni-Sareteita-Ken",
   "playback": {
-   "host": null,
-   "series_hash": null,
-   "video_url": null,
-   "page_url": null
+   "host": "server.sanime.net",
+   "series_hash": "Video3/11225",
+   "video_url": "https://server.sanime.net/Video3/11225/{ep}.mp4",
+   "page_url": "https://animeslayer.to/e/Otonari-no-Tenshix4sama-ni-Itsunomanika-Dame-Ningen-ni-Sareteita-Ken"
   }
  },
  {
@@ -4677,10 +4677,10 @@
   "image": "https://cdn.myanimelist.net/images/anime/1899/117237.jpg",
   "episodes": "https://animeslayer.to/e/Komix4san-wax2-Komyushou-Desu",
   "playback": {
-   "host": null,
-   "series_hash": null,
-   "video_url": null,
-   "page_url": null
+   "host": "server.sanime.net",
+   "series_hash": "Video2/4349",
+   "video_url": "https://server.sanime.net/Video2/4349/{ep}.mp4",
+   "page_url": "https://animeslayer.to/e/Komix4san-wax2-Komyushou-Desu"
   }
  }
 ]
