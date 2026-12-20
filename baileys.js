@@ -22,6 +22,8 @@ import { searchImages } from './src/images.js';
 import { providerFromEnv, providerChainFromEnv } from './src/ai/provider.js';
 import { videoToVoiceSticker, VOICE_STICKER_SECONDS } from './src/voice-sticker.js';
 import { keepAliveConfigFromEnv, startKeepAlive } from './src/keepalive.js';
+import { probeVoice } from './src/ai/voice-probe.js';
+import { pcmToVoiceNote } from './src/voice.js';
 import { READER_CATALOG, createChapterStoreFromEnv } from './src/reader.js';
 import { handleReaderPublic } from './src/reader-public.js';
 import { clientIpOf, createOpenMetrics } from './src/metrics.js';
@@ -281,6 +283,83 @@ export function createStatusServer({ config, state, responder }) {
         clientIp: clientIpOf(req),
       })
     ) {
+      return;
+    }
+
+    // Token-guarded probe: one real text-to-audio round trip, so the voice the
+    // app will speak in can be heard from this server before any app ships it.
+    // Read-only: it calls the model and hands the audio back, nothing is stored.
+    if ((req.method === 'GET' || req.method === 'POST') && url.pathname === '/voice-test') {
+      const expected = String(process.env.AI_SELFTEST || '');
+      const given = String(req.headers['x-selftest'] || '');
+      if (!expected || given.length !== expected.length || given !== expected) {
+        res.writeHead(404, { 'Content-Type': 'text/plain' });
+        res.end('not found');
+        return;
+      }
+      const key = String(process.env.AI_API_KEY || '').trim();
+      const text = String(url.searchParams.get('text') || '').trim();
+      const style = String(url.searchParams.get('style') || '').trim();
+      const voice = String(url.searchParams.get('voice') || 'Aoede').trim();
+      const model = String(url.searchParams.get('model') || '').trim();
+      const format = String(url.searchParams.get('format') || 'wav').toLowerCase();
+      if (!key) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'AI_API_KEY is not set on this service' }));
+        return;
+      }
+      if (!text) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'text is required' }));
+        return;
+      }
+      const started = Date.now();
+      try {
+        const out = await probeVoice({ text, style, voice, apiKey: key, ...(model ? { model } : {}) });
+        let audio = out.audio;
+        let mime = out.mime;
+        let encodeMs = 0;
+        if (format === 'ogg') {
+          const at = Date.now();
+          const note = await pcmToVoiceNote({ pcm: out.audio, sampleRate: out.sampleRate, mime: out.mime });
+          audio = note.buffer;
+          mime = note.mimetype;
+          encodeMs = Date.now() - at;
+        }
+        // The log keeps sizes and timings only: the text he speaks and the reply
+        // are not written down.
+        console.log(
+          `voice-test: model=${out.model} voice=${out.voice} text=${out.textChars}ch style=${out.styleChars}ch ` +
+            `upstream=${out.upstreamMs}ms encode=${encodeMs}ms bytes=${audio.length} seconds=${out.seconds.toFixed(2)}`,
+        );
+        res.writeHead(200, {
+          'Content-Type': mime,
+          'Content-Length': String(audio.length),
+          'Cache-Control': 'no-store',
+          'X-Voice-Id': out.voiceId,
+          'X-Model': out.model,
+          'X-Text-Chars': String(out.textChars),
+          'X-Style-Chars': String(out.styleChars),
+          'X-Upstream-Ms': String(out.upstreamMs),
+          'X-Encode-Ms': String(encodeMs),
+          'X-Total-Ms': String(Date.now() - started),
+          'X-Audio-Bytes': String(audio.length),
+          'X-Audio-Seconds': out.seconds.toFixed(2),
+        });
+        res.end(audio);
+      } catch (err) {
+        console.log(`voice-test: failed ${String(err.message).slice(0, 200)}`);
+        res.writeHead(502, { 'Content-Type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            ok: false,
+            error: String(err.message || 'failed'),
+            status: err.status || null,
+            upstreamMs: err.upstreamMs || null,
+            totalMs: Date.now() - started,
+          }),
+        );
+      }
       return;
     }
 
