@@ -133,32 +133,14 @@ export async function handleReaderPublic({ req, res, url, store, base, metrics =
     res.end();
     return true;
   }
-  // The app posts one line per play attempt so a failure on a phone can be read
-  // from here instead of guessed at. Nothing about this route may fail the
-  // caller: it accepts any body, any content type, and always answers 200.
+  // The app used to post one line per play attempt here. It does not any more:
+  // the builds that carry this code are on other people's phones now, and none
+  // of those people agreed to send their viewing history to this server. The
+  // route still answers exactly what it answered before, so an installed app
+  // keeps playing, and it keeps nothing: no store, no log line, no counter.
   if (pathname === '/reader/diag') {
     if (req.method === 'POST') {
-      let raw = '';
-      try {
-        raw = await new Promise((resolve) => {
-          let size = 0;
-          const chunks = [];
-          req.on('data', (chunk) => {
-            size += chunk.length;
-            if (size <= 64 * 1024) chunks.push(chunk);
-          });
-          req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-          req.on('error', () => resolve(''));
-          setTimeout(() => resolve(Buffer.concat(chunks).toString('utf8')), 2000);
-        });
-      } catch {
-        raw = '';
-      }
-      // No raw address in the store: the same salted source hash the counter uses,
-      // which is enough to tell two phones apart and useless on its own.
-      const source = metrics?.sourceHash ? metrics.sourceHash(clientIp) : '';
-      const line = `${new Date().toISOString()} ${source ? `${source} ` : ''}${String(raw || '').slice(0, 4000)}`;
-      if (metrics?.diagPush) Promise.resolve(metrics.diagPush(line)).catch(() => {});
+      req.resume(); // drain the body and throw it away
       res.writeHead(200, { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({ ok: true }));
       return true;

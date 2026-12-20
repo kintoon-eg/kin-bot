@@ -110,6 +110,18 @@ export function createOpenMetrics({ url, token, salt = '', logger = console } = 
         return [];
       }
     },
+    // The payloads already stored came from phones whose owners never agreed to
+    // send them, so they are deleted rather than kept. Idempotent, and it runs
+    // on every boot because nothing writes that key any more.
+    async diagPurge() {
+      if (!enabled) return false;
+      try {
+        await commandJson(['DEL', DIAG_KEY]);
+        return true;
+      } catch {
+        return false;
+      }
+    },
     enabled,
 
     // One request, whatever it asked for. A launch is decided here, not by the

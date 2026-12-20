@@ -655,6 +655,12 @@ async function main() {
     token: config.store?.token,
     salt: process.env.AI_SELFTEST || '',
   });
+  // The stop: the app's diagnostic POST stores nothing now, and the lines it
+  // stored before came from other people's phones, so they go. One DEL on boot,
+  // and no secret has to leave the service to do it.
+  Promise.resolve(state.openMetrics.diagPurge())
+    .then((done) => { if (done) console.log('diag: stored payloads purged'); })
+    .catch(() => {});
   state.readerChapter = async ({ workId, chapter }) => chapterStore.getChapter({ workId, chapter });
   state.readerPoster = async ({ workId }) => chapterStore.getPoster({ workId });
   state.readerList = async ({ workId, declared }) => chapterStore.listChapters({ workId, declared });
