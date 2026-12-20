@@ -243,7 +243,7 @@ By hand instead:
 
 1. Push this repository to GitHub.
 2. New > Web Service > the repository > Language **Docker**.
-3. Set the Dockerfile path to `Dockerfile.baileys`. The default `Dockerfile` builds
+3. The root `Dockerfile` is the linked-device build. `Dockerfile.cloud-api` builds
    the Cloud API app, which will crash here without Meta's variables.
 4. Instance type **Free**.
 5. Environment variables from `.env.example.baileys`: the two Upstash values,

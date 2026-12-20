@@ -195,6 +195,9 @@ export function createDownloader(config, logger = console) {
   const attempts = buildAttempts(Math.max(limits.videoBytes, limits.documentBytes || 0));
 
   async function attemptAll(url) {
+    // A switch for hosts that cannot afford yt-dlp and ffmpeg in memory. Off
+    // means the command answers instead of killing the process.
+    if (config.downloadEnabled === false) throw new DownloadError('disabled');
     if (platformOf(url) === 'unsupported') throw new DownloadError('unsupported_platform');
 
     let lastCode = 'failed';

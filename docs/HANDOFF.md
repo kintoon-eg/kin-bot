@@ -7,7 +7,7 @@ source of truth for what the bot answers.
 ## What runs where
 
 - Repo: `github.com/kintoon-eg/kin-bot`, branch `main`, Docker build from
-  `Dockerfile.baileys` (the linked-device build, not the Cloud API one).
+  the root `Dockerfile` (the linked-device build; the Cloud API one is `Dockerfile.cloud-api`).
 - Host: Render free web service `kin-bot`, id `srv-dcdik1mk1f9s738n2kr0`, region
   Frankfurt, `https://kin-bot-3tv9.onrender.com`.
 - WhatsApp: a linked device on Kin's own number (`+201125649962`). The bot's

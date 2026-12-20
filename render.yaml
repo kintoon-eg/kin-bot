@@ -1,11 +1,12 @@
 # Render blueprint for the linked-device (Baileys) build.
-# Render reads this when the repo is deployed as a Blueprint, which removes the
-# trap of the default Dockerfile (that one builds the Cloud API app).
+# Render reads this when the repo is deployed as a Blueprint. The root Dockerfile
+# is the linked-device (Baileys) build, which is the app that actually runs; the
+# Cloud API build is kept as Dockerfile.cloud-api and is not deployed anywhere.
 services:
   - type: web
     name: kin-bot
     runtime: docker
-    dockerfilePath: ./Dockerfile.baileys
+    dockerfilePath: ./Dockerfile
     plan: free
     region: frankfurt
     healthCheckPath: /health

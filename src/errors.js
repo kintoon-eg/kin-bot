@@ -21,6 +21,8 @@ export function messageForError(err) {
         return M.noVideoFound();
       case 'format':
         return M.formatUnsupported();
+      case 'disabled':
+        return M.downloadOff();
       default:
         return M.downloadFailed();
     }

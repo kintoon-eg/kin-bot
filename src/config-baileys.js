@@ -39,6 +39,9 @@ export function loadBaileysConfig(env = process.env) {
     ytdlpBin: String(env.YTDLP_BIN || 'yt-dlp').trim(),
     cookiesFile: String(env.YTDLP_COOKIES_FILE || '').trim(),
     downloadConcurrency: Number(env.DOWNLOAD_CONCURRENCY || DEFAULTS.downloadConcurrency),
+    // 256 MB hosts cannot survive a yt-dlp download plus ffmpeg, so the command
+    // can be switched off without touching code: DOWNLOAD_ENABLED=0.
+    downloadEnabled: String(env.DOWNLOAD_ENABLED ?? '1') !== '0',
     downloadTimeoutMs: Number(env.DOWNLOAD_TIMEOUT_MS || DEFAULTS.downloadTimeoutMs),
     videoBytes: Number(env.VIDEO_MAX_BYTES || DEFAULTS.videoBytes),
     documentBytes: Number(env.DOCUMENT_MAX_BYTES || DEFAULTS.documentBytes),

@@ -31,6 +31,9 @@ export const unsupportedPlatform = () =>
 export const tooLarge = (megabytes = 16) =>
   `الفيديو أكبر من ${megabytes} ميجا، وده أكبر حجم واتساب بيقبل يتبعت هنا. جرب مقطع أقصر أو رابط تاني.`;
 
+export const downloadOff = () =>
+  'التحميل مش شغال دلوقتي. باقي الأوامر كلها شغالة.';
+
 export const rateLimited = () =>
   'استنى شوية. الحد 3 تحميلات كل 10 دقايق عشان الرقم ميتقفلش.';
 
