@@ -125,6 +125,11 @@ function sendPdf(res, { req, buffer, workId, chapter }) {
 
 // Handles the whole /reader/ namespace and answers true when it did. Anything
 // under it that is not one of the four shapes is a 404, never a fallthrough.
+// The header value the app ships. It is not a secret and must not be one: an APK
+// can be unpacked, so anything inside it is public. It only keeps scanners and
+// stray requests off the route; the gate that matters is on the read side.
+export const APP_MISS_KEY = 'kin-anime';
+
 export async function handleReaderPublic({ req, res, url, store, base, metrics = null, clientIp = '' }) {
   const pathname = url.pathname;
   if (pathname !== '/reader/catalog.json' && !pathname.startsWith('/reader/')) return false;
@@ -163,6 +168,94 @@ export async function handleReaderPublic({ req, res, url, store, base, metrics =
       return true;
     }
   }
+  // The assistant promises "I will go and tell the app maker Kin" when a title is
+  // not in the catalogue, so the miss has to land somewhere Kin can read. One
+  // short line per miss: the title as typed, when, and which app version. No
+  // address, no user agent, no free text, and a capped list.
+  //
+  // The write side accepts the app's own header, a fixed public string because a
+  // secret cannot ship inside an APK, and the self-test secret as well. The read
+  // side is the self-test secret only, so the list is not public.
+  if (pathname === '/reader/miss') {
+    const expected = String(process.env.AI_SELFTEST || '');
+    const appKey = String(process.env.APP_MISS_KEY || APP_MISS_KEY);
+    if (req.method === 'POST') {
+      const given = String(req.headers['x-selftest'] || '');
+      const app = String(req.headers['x-kin-app'] || '');
+      const allowed = (expected && given.length === expected.length && given === expected) || (appKey && app === appKey);
+      if (!allowed) {
+        res.writeHead(404, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(NOT_FOUND);
+        return true;
+      }
+      // Any body, any content type, and never a 500: the app must not break
+      // because its own reporting route did.
+      let raw = '';
+      try {
+        raw = await new Promise((resolve) => {
+          let size = 0;
+          const chunks = [];
+          req.on('data', (chunk) => {
+            size += chunk.length;
+            if (size <= 4096) chunks.push(chunk);
+          });
+          req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+          req.on('error', () => resolve(''));
+          setTimeout(() => resolve(Buffer.concat(chunks).toString('utf8')), 2000);
+        });
+      } catch {
+        raw = '';
+      }
+      let body = null;
+      try {
+        body = JSON.parse(raw);
+      } catch {
+        body = null;
+      }
+      // The title is the only text kept: folded to one line, no control
+      // characters, capped. Everything else is dropped.
+      const title = String((body && (body.title || body.name)) || '')
+        .replace(/[\u0000-\u001f\u007f]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 120);
+      if (title && metrics?.missPush) {
+        const at = Number(body?.ts);
+        const when = Number.isFinite(at) && at > 0 ? new Date(at).toISOString() : new Date().toISOString();
+        const version = String((body && body.version) || '')
+          .replace(/[^0-9A-Za-z._-]/g, '')
+          .slice(0, 20);
+        const line = JSON.stringify({ t: title, ts: when, v: version });
+        Promise.resolve(metrics.missPush(line)).catch(() => {});
+        console.log(`reader: miss recorded chars=${title.length} v=${version || 'none'}`);
+      } else {
+        console.log(`reader: miss ignored (no usable title) bytes=${raw.length}`);
+      }
+      res.writeHead(200, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true }));
+      return true;
+    }
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      const given = String(req.headers['x-selftest'] || '');
+      if (!expected || given.length !== expected.length || given !== expected) {
+        res.writeHead(404, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(NOT_FOUND);
+        return true;
+      }
+      const rows = metrics?.missList ? await metrics.missList(100).catch(() => []) : [];
+      const entries = rows.map((row) => {
+        try {
+          return JSON.parse(row);
+        } catch {
+          return { t: String(row).slice(0, 120) };
+        }
+      });
+      res.writeHead(200, { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ count: entries.length, entries }));
+      return true;
+    }
+  }
+
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { ...CORS, Allow: 'GET, HEAD', 'Content-Type': 'application/json; charset=utf-8' });
     res.end(JSON.stringify({ ok: false, error: 'method not allowed' }));

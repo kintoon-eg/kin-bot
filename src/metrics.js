@@ -55,6 +55,10 @@ export function createOpenMetrics({ url, token, salt = '', logger = console } = 
   // newest 3000 lines, so a phone in a bad mood cannot fill the store.
   const DIAG_KEY = 'kinbot:diag';
   const DIAG_MAX = 500;
+  // Misses are a queue to read, not a log to keep: the newest 200 are enough to
+  // act on, and the oldest fall off on their own.
+  const MISS_KEY = 'kinbot:miss';
+  const MISS_MAX = 200;
   async function commandJson(args) {
     const res = await fetch(url, {
       method: 'POST',
@@ -105,6 +109,28 @@ export function createOpenMetrics({ url, token, salt = '', logger = console } = 
       if (!enabled) return [];
       try {
         const rows = await commandJson(['LRANGE', DIAG_KEY, 0, Math.max(0, count - 1)]);
+        return Array.isArray(rows) ? rows : [];
+      } catch {
+        return [];
+      }
+    },
+    // A title someone typed that the catalogue did not have, so "I will tell the
+    // app maker Kin" is a thing the system actually does. One short line per
+    // miss, capped, and nothing else: no address, no user agent, no free text.
+    async missPush(line) {
+      if (!enabled) return false;
+      try {
+        await commandJson(['LPUSH', MISS_KEY, String(line).slice(0, 300)]);
+        await commandJson(['LTRIM', MISS_KEY, 0, MISS_MAX - 1]);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    async missList(count = 100) {
+      if (!enabled) return [];
+      try {
+        const rows = await commandJson(['LRANGE', MISS_KEY, 0, Math.max(0, count - 1)]);
         return Array.isArray(rows) ? rows : [];
       } catch {
         return [];
