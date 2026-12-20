@@ -140,3 +140,100 @@ export async function probeVoice(
     clearTimeout(timer);
   }
 }
+
+// Streaming probe: same request with stream:true, but nothing is played back.
+// It answers the only question that decides whether this can feel like a person
+// talking: how long until the first audio arrives, not how long the whole file
+// takes. Chunks are counted and thrown away.
+export async function probeVoiceStream(
+  {
+    text,
+    style = '',
+    voice = 'Aoede',
+    model = VOICE_PROBE_MODEL,
+    apiKey,
+    baseUrl = VOICE_PROBE_BASE,
+    fetchImpl = fetch,
+    timeoutMs = 45000,
+  } = {},
+) {
+  const said = String(text || '').trim();
+  if (!said) throw new Error('nothing to say');
+  if (!apiKey) throw new Error('no key');
+  const instructions = String(style || '').trim();
+  const body = {
+    model,
+    input: [
+      {
+        type: 'user_input',
+        content: [
+          {
+            type: 'text',
+            text: said,
+            ...(instructions ? { annotations: [{ type: 'speech_metadata', style: instructions }] } : {}),
+          },
+        ],
+      },
+    ],
+    response_format: { type: 'audio', mime_type: 'audio/l16', sample_rate: 24000 },
+    generation_config: { speech_config: [{ voice }] },
+    stream: true,
+  };
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const started = Date.now();
+  try {
+    const response = await fetchImpl(`${String(baseUrl).replace(/\/+$/, '')}/interactions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      const raw = await response.text().catch(() => '');
+      const err = new Error(`tts ${response.status} ${String(raw).replace(/\s+/g, ' ').slice(0, 300)}`.trim());
+      err.status = response.status;
+      throw err;
+    }
+    let buffer = '';
+    let chunks = 0;
+    let bytes = 0;
+    let firstAudioMs = null;
+    const decoder = new TextDecoder();
+    for await (const piece of response.body) {
+      buffer += decoder.decode(piece, { stream: true });
+      let cut = buffer.indexOf('\n');
+      while (cut !== -1) {
+        const line = buffer.slice(0, cut).trim();
+        buffer = buffer.slice(cut + 1);
+        cut = buffer.indexOf('\n');
+        if (!line.startsWith('data:')) continue;
+        const payload = line.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        let event;
+        try {
+          event = JSON.parse(payload);
+        } catch {
+          continue;
+        }
+        const delta = event?.delta || event?.event?.delta;
+        if (delta?.type === 'audio' && delta?.data) {
+          chunks += 1;
+          bytes += Buffer.byteLength(delta.data, 'base64');
+          if (firstAudioMs === null) firstAudioMs = Date.now() - started;
+        }
+      }
+    }
+    return {
+      firstAudioMs,
+      totalMs: Date.now() - started,
+      chunks,
+      bytes,
+      seconds: bytes / (2 * 24000),
+      model,
+      voice,
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}

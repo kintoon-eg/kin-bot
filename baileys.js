@@ -22,7 +22,7 @@ import { searchImages } from './src/images.js';
 import { providerFromEnv, providerChainFromEnv } from './src/ai/provider.js';
 import { videoToVoiceSticker, VOICE_STICKER_SECONDS } from './src/voice-sticker.js';
 import { keepAliveConfigFromEnv, startKeepAlive } from './src/keepalive.js';
-import { probeVoice } from './src/ai/voice-probe.js';
+import { probeVoice, probeVoiceStream } from './src/ai/voice-probe.js';
 import { pcmToVoiceNote } from './src/voice.js';
 import { READER_CATALOG, createChapterStoreFromEnv } from './src/reader.js';
 import { handleReaderPublic } from './src/reader-public.js';
@@ -315,6 +315,18 @@ export function createStatusServer({ config, state, responder }) {
       }
       const started = Date.now();
       try {
+        // stream=1 answers the latency question only: when does the first audio
+        // arrive. Nothing is returned to play, and nothing is stored.
+        if (url.searchParams.get('stream') === '1') {
+          const out = await probeVoiceStream({ text, style, voice, apiKey: key, ...(model ? { model } : {}) });
+          console.log(
+            `voice-test: stream model=${out.model} voice=${out.voice} firstAudio=${out.firstAudioMs}ms ` +
+              `total=${out.totalMs}ms chunks=${out.chunks} bytes=${out.bytes}`,
+          );
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+          res.end(JSON.stringify({ ok: true, ...out }));
+          return;
+        }
         const out = await probeVoice({ text, style, voice, apiKey: key, ...(model ? { model } : {}) });
         let audio = out.audio;
         let mime = out.mime;
